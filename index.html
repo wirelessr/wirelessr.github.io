@@ -274,7 +274,7 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <p><img src="https://cdn-images-1.medium.com/max/2150/1*H_8HBezyfMKwffLeQoEpxA.png"></p>
+          <p><img src="https://miro.medium.com/v2/resize:fit:700/1*H_8HBezyfMKwffLeQoEpxA.png"></p>
 <p>Lately, I have been thinking about how to measure the AI adoption level of my team members. Right now, most companies adopt AI by simply providing model quotas and specific tools. However, they rarely offer clear guidelines on how to use these tools or how to integrate them into existing workflows.</p>
 <p>This leads to a common problem. People who are good at using AI see massive productivity gains. Meanwhile, those who struggle with it lack the motivation or skills to close the gap.</p>
 <p>As an architect, I want to understand how my team actually uses these tools and where the gaps are. That way, I can help level up the whole team. After some thought, I came up with seven questions, ranging from basic to advanced. Here is what I am looking for with each one.</p>
@@ -390,7 +390,7 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <p><img src="https://cdn-images-1.medium.com/max/600/1*dT6VqwOMzPn8Tpg6arjbw.png"></p>
+          <p><img src="https://miro.medium.com/v2/resize:fit:700/1*dT6VqwOMzPn8Tpg6arjwbw.png"></p>
 <p>A recent paper dove deep into most of the coding agents on the market. One interesting insight was that most of them do not use open source frameworks like LangGraph or AutoGen. Instead, they build their own custom state machine engines.</p>
 <p>You can read the paper here: <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2609.00006">https://arxiv.org/abs/2609.00006</a></p>
 <p>This aligns closely with my recent experience. If you read my blog regularly, you know I have built a few agents over time. These include an agent for analyzing large codebases, an agent that runs SDD to write code, and my own AI digital twin.</p>
@@ -398,7 +398,7 @@
 <p>Most agents exist for a single, focused purpose because every specific need requires a completely unique workflow…</p>
 <p>Customizing a framework for every subtle condition makes it overly specific anyway. At that point, building it from scratch makes more sense.</p>
 <p>When we look at agent app development, the methodology remains unchanged. Software engineering rarely invents entirely new concepts.</p>
-<ul>
+<ol>
 <li><p>Clarify the workflow</p>
 </li>
 <li><p>Break down nodes and edges, meaning the individual work units and their transition rules</p>
@@ -407,14 +407,14 @@
 </li>
 <li><p>Connect all the nodes together</p>
 </li>
-</ul>
+</ol>
 <p>This process does not mention agents or AI at all. It is virtually identical to how we have always defined workflows. We do the exact same thing whether we use Airflow DAGs, n8n, or SKILLs in the AI era.</p>
 <p>The primary difference between agent apps and traditional workflows lies in step three.</p>
 <p>Let’s dive deeper into step three. A node or work unit is an independent block with inputs, processing, and outputs. We must define what data to receive, what processing to perform, and what output to generate at this stage.</p>
 <p>In traditional workflows, we write out the processing step by step in code. We strictly define the shape of inputs and outputs, then implement the underlying business logic. In an agent app, an AI agent takes our prompt and carries out the requested behavior. That prompt still specifies the inputs, outputs, and processing steps. The only difference is that we previously used programming languages, whereas now we use natural language.</p>
 <p>Deciding which work belongs in code and which belongs to AI becomes critical.</p>
 <p>Here is my personal decision framework:</p>
-<ul>
+<ol>
 <li><p>Is the task simple? If it has clear conversion rules, like basic if-else logic or format transformations, I always write code.</p>
 </li>
 <li><p>Can the task afford to fail? AI makes mistakes because it is a probabilistic model. Can this specific node tolerate errors? If not, use code.</p>
@@ -427,7 +427,7 @@
 </li>
 <li><p>Does performance matter? If performance is critical, using AI is usually a bad idea. However, exceptions exist. We can use cheaper models, which are typically faster. Performance involves speed, frequency, and cost efficiency, making this a composite metric.</p>
 </li>
-</ul>
+</ol>
 <p>These evaluation criteria reflect the fundamental traits of AI: it streams output token by token, hallucinates, and costs money.</p>
 <p>Every node in a workflow must go through this evaluation before we connect them according to our defined flow.</p>
 <h2 id="My-Personal-Implementation"><a href="#My-Personal-Implementation" class="headerlink" title="My Personal Implementation"></a>My Personal Implementation</h2><p>I recently worked on an exercise to reshape my triage workflow, as shown in the Mermaid diagram below. The codebase is huge, so I will skip linking it here.</p>
@@ -436,7 +436,7 @@
 <p>Step three is the most critical step. We define whether each node uses traditional code or AI. I used three colors here: blue represents pure code, while orange and white represent agents.</p>
 <p>Orange and white agents serve different roles. Orange nodes act as producers. They take inputs, run complex processing, and generate complete outputs. Orange nodes typically handle open ended tasks where most of the business logic lives. White nodes act as consumers. They accept complex inputs and yield specific judgments, which usually fall under Classification, Logic, and Decision (CLD). Models like JEV or LAYA handle these quickly and effectively.</p>
 <p>Finally, connect all nodes and establish upstream and downstream relationships to complete the workflow.</p>
-<p><img src="https://cdn-images-1.medium.com/max/1568/1*jujh86WKZvDRsSNbAvQ_rw.png"></p>
+<p><img src="https://miro.medium.com/v2/resize:fit:700/1*jujh86WKZvDRsSNbAvQ_rw.png"></p>
 <p>This workflow serves a highly specific purpose: triaging production issues. Yet, the workflow itself is quite complex. Most challenges arise around data exchange between code and agents. Even complete frameworks like LangChain or AutoGen save very little effort here.</p>
 <p>I chose not to use those frameworks. Instead, I delegate individual agent tasks to harnesses like Pi or Claude Code. These harnesses already handle common agent issues, including retries, fault tolerance, SKILLs, and MCP definitions. This approach is much simpler than connecting everything manually using open source frameworks.</p>
 <p>I use code as glue to bind these agent harnesses together and dispatch them to handle their respective tasks. Upstream and downstream relationships are clearly defined in code. Code manages the overall orchestration while agents execute the business logic, allowing the entire framework to run smoothly.</p>
