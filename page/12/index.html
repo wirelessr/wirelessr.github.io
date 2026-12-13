@@ -274,79 +274,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Solving-Dogpile-Effect-Using-Python"><a href="#Solving-Dogpile-Effect-Using-Python" class="headerlink" title="Solving Dogpile Effect Using Python"></a>Solving Dogpile Effect Using Python</h3><h4 id="A-workable-code-solution"><a href="#A-workable-code-solution" class="headerlink" title="A workable code solution"></a>A workable code solution</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*R0lFWt4K4t8gxa9Q"></p>
-<p>Last time, we talked about how to solve <a target="_blank" rel="noopener" href="https://betterprogramming.pub/solving-dogpile-effect-9d869174d302">Dogpile Effect</a>.</p>
-<p>Three approaches are mentioned as follows:</p>
-<ol>
-<li>Warm Up Cache</li>
-<li>Extend Cache Time</li>
-<li>Exclusive Lock</li>
-</ol>
-<p>However, we also mentioned that each of the three approaches has its own applicable scenario and its corresponding potential risks. So is there a way to extract the advantages of each and construct a more complete solution?</p>
-<p>This article will provide an example and explain my ideas.</p>
-<h3 id="Solution-Concept"><a href="#Solution-Concept" class="headerlink" title="Solution Concept"></a>Solution Concept</h3><p>Extending the cache time effectively improves the availability of the cache. When the cache is not valid and is requested at the same time, only one request can get through the cache and into the backend system. The rest of the requests will get the original result as the cache time is extended.</p>
-<p>However, when concurrent requests occur at the same time ( which is generally uncommon), there is still the possibility of multiple requests entering the backend system, hence the exclusive lock approach.</p>
-<p>Nevertheless, the cost of using exclusive locks all the time is too high, and we should try to minimize the use of exclusive locks if possible. Then, use the exclusive lock only when the cache does not exist and there is a need to access the backend system, else just use the extend cache time.</p>
-<p>The whole process is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*5F1C1C3x8yiWirjGyOxDfg.png"></p>
-<p>First of all, determine whether the cache exists, if the cache exists we still have to determine whether the cache is expired. If everything is fine, we can just take the original value of the cache, but if the cache is expired, we must enter the process of updating the cache.</p>
-<p>In order to avoid the impact of high concurrent requests, all update cache processes should try to acquire a lock.</p>
-<p>On the other hand, if the cache does not exist from the beginning, then the process of updating the cache will be the same. Only the process is different as mentioned above, because there is no original value, so those who did not acquire the lock must wait for the lock before they can get the result.</p>
-<h3 id="Solution-Overview"><a href="#Solution-Overview" class="headerlink" title="Solution Overview"></a>Solution Overview</h3><p>Before we get into the details of the implementation, let’s look at the actual practice.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">read_aside_cached</span>(<span class="params">ttl, lock_period, race_period</span>):  </span><br><span class="line">  <span class="keyword">def</span> <span class="title function_">decorator</span>(<span class="params">func</span>):  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">wrap</span>(<span class="params">*args, **kw</span>):  </span><br><span class="line">      key = <span class="string">f&quot;<span class="subst">&#123;func.__name__&#125;</span>_<span class="subst">&#123;args&#125;</span>_<span class="subst">&#123;kw&#125;</span>&quot;</span>  </span><br><span class="line">      <span class="keyword">return</span> cache_factory(key, ttl, lock_period, race_period).handle(func, *args, **kw)  </span><br><span class="line">        </span><br><span class="line">    <span class="keyword">return</span> wrap  </span><br><span class="line">  <span class="keyword">return</span> decorator  </span><br><span class="line">  </span><br><span class="line"><span class="meta">@read_aside_cached(<span class="params"><span class="number">60</span> * <span class="number">5</span>, <span class="number">30</span>, <span class="number">60</span></span>)  </span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">foo</span>(<span class="params">a, b=<span class="number">1</span>, c=<span class="number">2</span></span>):  </span><br><span class="line">  <span class="keyword">return</span> db.query(a, b, c)</span><br></pre></td></tr></table></figure>
-
-<p>This is an example in Python where we use a decorator to encapsulate an actual database operation.</p>
-<p>This decorator requires several parameters.</p>
-<ol>
-<li>ttl, this is easy to understand, it is the expiry time of this cache.</li>
-<li>lock_period, because we need to acquire the lock, so this parameter determines how long we have to lock.</li>
-<li>race_period, this parameter is used to determine how long we want to extend the cache.</li>
-</ol>
-<p>In the above example, <code>foo</code> has a cache expiry time of 5 minutes and retains a 1 minute buffer. The lock time is 30 seconds, which is related to the expected time of the database operation.</p>
-<h3 id="Solution-Details"><a href="#Solution-Details" class="headerlink" title="Solution Details"></a>Solution Details</h3><p>Next, let’s break down the actual details of the flowchart.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">cache_factory</span>(<span class="params">key, ttl, lock_period, race_period</span>):  </span><br><span class="line">  value, expired_at = Store.get(key)  </span><br><span class="line">    </span><br><span class="line">  <span class="keyword">if</span> expired_at <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:  </span><br><span class="line">    handler = ExistedCacheHandler(key, ttl, lock_period, race_period)  </span><br><span class="line">  <span class="keyword">else</span>:  </span><br><span class="line">    handler = NonExistedCacheHandler(key, ttl, lock_period, race_period)  </span><br><span class="line">  </span><br><span class="line">  handler.set_meta(value, expired_at)  </span><br><span class="line">  <span class="keyword">return</span> handler</span><br></pre></td></tr></table></figure>
-
-<p>At the beginning of the flowchart, we need to try to get a cache first and use the results to see if we need to extend the cache time.</p>
-<p>The top and bottom paths of the flowchart are encapsulated by each class. Let’s look at the implementation of <code>ExistedCacheHandler</code> first.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">ExistedCacheHandler</span>(<span class="title class_ inherited__">BaseCacheHandler</span>):  </span><br><span class="line">  <span class="keyword">def</span> <span class="title function_">handle</span>(<span class="params">self, func, *args, **kw</span>):  </span><br><span class="line">    <span class="keyword">if</span> self.now &gt; self.expired_at <span class="keyword">and</span> Store.try_lock(self.key, self.lock_period):  </span><br><span class="line">      result = func(*args, **kw)  </span><br><span class="line">      Store.<span class="built_in">set</span>(self.key, result, self.ttl + self.race_period)  </span><br><span class="line">      Store.unlock(self.key)  </span><br><span class="line">      <span class="keyword">return</span> result  </span><br><span class="line">  </span><br><span class="line">    <span class="keyword">return</span> self.orig_val</span><br></pre></td></tr></table></figure>
-
-<p>If a cache has expired and successfully acquires a lock, it is responsible for updating the cache.</p>
-<p><a target="_blank" rel="noopener" href="https://betterprogramming.pub/solving-dogpile-effect-9d869174d302">In the previous article</a>, we introduced the Rails approach, where Rails writes the original value back to the cache again and extends the valid time slightly. But here, we directly let the cache time be <code>(ttl + race_period)</code>, so we don’t need to extend the cache time manually.</p>
-<p>On the contrary, if the cache has not expired or has not been locked, then the original result in the cache is used.</p>
-<p>On the other hand, the logic of cache not exist is more complicated.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">NonExistedCacheHandler</span>(<span class="title class_ inherited__">BaseCacheHandler</span>):  </span><br><span class="line">  <span class="keyword">def</span> <span class="title function_">handle</span>(<span class="params">self, func, *args, **kw</span>):  </span><br><span class="line">    <span class="keyword">while</span> self.expired_at <span class="keyword">is</span> <span class="literal">None</span>:  </span><br><span class="line">      <span class="keyword">if</span> Store.try_lock(self.key, self.lock_period):  </span><br><span class="line">        result = func(*args, **kw)  </span><br><span class="line">        Store.<span class="built_in">set</span>(self.key, result, self.ttl + self.race_period)  </span><br><span class="line">        Store.unlock(self.key)  </span><br><span class="line">        <span class="keyword">return</span> result  </span><br><span class="line">      <span class="keyword">else</span>:  </span><br><span class="line">        <span class="keyword">while</span> <span class="keyword">not</span> Store.try_lock(self.key, self.lock_period):  </span><br><span class="line">          time.sleep(<span class="number">0.01</span>)  </span><br><span class="line">          self.orig_val, self.expired_at = Store.get(self.key)  </span><br><span class="line">          </span><br><span class="line">        Store.unlock(self.key)  </span><br><span class="line">    <span class="keyword">else</span>:  </span><br><span class="line">      <span class="keyword">return</span> self.orig_val</span><br></pre></td></tr></table></figure>
-
-<p>When a cache is found to be non-existed, we still have to acquire the lock in order to update the cache. But if the lock is not acquired successfully, we must wait, either for the lock or for the cache to be updated.</p>
-<p>Why should we wait for either of these two conditions?</p>
-<p>The reason is the person who acquired the lock may not have released the lock for “some reason”. Our ultimate goal is to get the cache result, so even if we don’t get the lock, we still get the result. Of course, if the lock is successfully acquired, the responsibility of updating the cache will be taken up.</p>
-<p>Finally, let’s look at two common components.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Store</span>:  </span><br><span class="line"><span class="meta">  @staticmethod  </span></span><br><span class="line">  <span class="keyword">def</span> <span class="title function_">get</span>(<span class="params">k</span>):  </span><br><span class="line">    value = redis.get(k)  </span><br><span class="line">    expired_at = redis.pttl(k) / <span class="number">1000</span> + time.time() <span class="keyword">if</span> value <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span> <span class="keyword">else</span> <span class="literal">None</span>  </span><br><span class="line">    <span class="keyword">return</span> value, expired_at  </span><br><span class="line">      </span><br><span class="line"><span class="meta">  @staticmethod  </span></span><br><span class="line">  <span class="keyword">def</span> <span class="title function_">set</span>(<span class="params">k, v, ttl</span>):  </span><br><span class="line">    <span class="keyword">return</span> redis.<span class="built_in">set</span>(k, v, <span class="string">&quot;EX&quot;</span>, ttl)  </span><br><span class="line">  </span><br><span class="line"><span class="meta">  @staticmethod  </span></span><br><span class="line">  <span class="keyword">def</span> <span class="title function_">try_lock</span>(<span class="params">k, lock_period</span>):  </span><br><span class="line">    r = redis.<span class="built_in">set</span>(k, <span class="number">1</span>, <span class="string">&quot;NX&quot;</span>, <span class="string">&quot;EX&quot;</span>, lock_period)  </span><br><span class="line">    <span class="keyword">return</span> r == <span class="string">&quot;OK&quot;</span>  </span><br><span class="line"><span class="meta">  @staticmethod  </span></span><br><span class="line">  <span class="keyword">def</span> <span class="title function_">unlock</span>(<span class="params">k</span>):  </span><br><span class="line">    redis.<span class="keyword">del</span>(k)  </span><br><span class="line">      </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">BaseCacheHandler</span>:  </span><br><span class="line">  <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, key, ttl, lock_period, race_period</span>):  </span><br><span class="line">    self.key = key  </span><br><span class="line">    self.ttl = ttl  </span><br><span class="line">    self.lock_period = lock_period  </span><br><span class="line">    self.race_period = race_period  </span><br><span class="line">    </span><br><span class="line">  <span class="keyword">def</span> <span class="title function_">set_meta</span>(<span class="params">self, value, expired_at</span>):  </span><br><span class="line">    self.orig_val = value  </span><br><span class="line">    self.expired_at = expired_at</span><br></pre></td></tr></table></figure>
-
-<p>The <code>BaseCacheHandler</code> defines the constructors and a helper function.</p>
-<p><code>Store</code> is the core of the whole implementation, and I use Redis as a demonstration.</p>
-<ul>
-<li><code>get()</code>: In addition to getting the cache value, we also need to get the expiry time of the cache.</li>
-<li><code>set()</code>: Write the value and also set the expiry time.</li>
-<li><code>try_lock()</code>: Use Redis’ atomic update to lock with <code>NX</code>.</li>
-<li><code>unlock()</code>: simply removes the key.</li>
-</ul>
-<p>By assembling all these pieces, the cache decorator is complete, not only with the ability to extend the cache time but also with exclusive lock support.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This is a workable example, and we have arranged it in a more intuitive way to make it easier to understand. However, there are some things that could be refined.</p>
-<p>For example, many places currently use a single command to operate Redis directly, and it would be better to write it in <a target="_blank" rel="noopener" href="https://redis.io/docs/manual/pipelining/">Redis pipeline</a>. Moreover, it would be a good idea to write some simple logic as a script in Lua.</p>
-<p>I have to say such an implementation is actually very complex, but does a read-aside cache really need to do that?</p>
-<p>It depends on the load of the application and what we expect from the application.</p>
-<p>If the backend system is strong and can handle a sudden spike, then a regular extended cache time can work. But if the backend is weak, it is necessary to consider a more solid approach.</p>
-<p>Enhancing the caching mechanism is one option, but enhancing the backend system is also an option. There are several common ways to enhance the availability of the backend system.</p>
-<ol>
-<li>circuit breaker pattern</li>
-<li>service degradation</li>
-<li>multi-layer caching</li>
-</ol>
-<p>This article provides an option to enhance the cache, without the need to deploy new components and just modify the logic, in my opinion, it is still worth it.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/solving-dogpile-effect-completely-in-code-8ae23025866f">Medium</a></p>
-</blockquote>
-
+          <p>However, we also mentioned that each of the three approaches has its own applicable scenario and its corresponding potential risks. So is there a way to…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Solving-Dogpile-Effect-Using-Python/20221120/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -423,81 +359,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Solving-Dogpile-Effect"><a href="#Solving-Dogpile-Effect" class="headerlink" title="Solving Dogpile Effect"></a>Solving Dogpile Effect</h3><h4 id="How-to-cache-in-high-volume-scenarios"><a href="#How-to-cache-in-high-volume-scenarios" class="headerlink" title="How to cache in high-volume scenarios"></a>How to cache in high-volume scenarios</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*RDbkGUsUcA0pzMjr"></p>
-<p>We have discussed cache consistency before, and at that time we mentioned it is possible to achieve good consistency if we implement read-aside cache correctly. To further improve consistency, a more complex solution must be used, e.g., write through cache or write behind cache.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://medium.com/starbugs/consistency-between-cache-and-database-part-1-f64f4a76720">Consistency between Cache and Database, Part 1</a></li>
-<li><a target="_blank" rel="noopener" href="https://medium.com/starbugs/consistency-between-cache-and-database-part-2-e28fc7f8a7c3">Consistency between Cache and Database, Part 2</a></li>
-</ul>
-<p>Today, we are going to discuss another common scenario of caching, Dogpile Effect.</p>
-<p>Dogpile Effect means when the system is under heavy volume of traffic, whenever a cache invalidates, either by cleanup or timeout, it will have a huge impact.</p>
-<p>For example, if a cache entry is accessed by 100 requests at the same time, once the entry expires, 100 requests will hit the backend system directly, which is a serious challenge for the backend system.</p>
-<p>Therefore, let’s see what approaches are available to deal with Dogpile Effect. There are three common approaches as follows.</p>
-<ol>
-<li>Warm Up Cache</li>
-<li>Extend Cache Time</li>
-<li>Exclusive Lock</li>
-</ol>
-<p>Each of these three options has its own pros and cons, and in fact, they are already widely used.</p>
-<blockquote>
-<p><em>Question, do you know which one is the</em> <code>race_condition_ttl</code> <em>of the cache store in</em> Ruby on Rails*?*</p>
-</blockquote>
-<h3 id="Warm-Up-Cache"><a href="#Warm-Up-Cache" class="headerlink" title="Warm Up Cache"></a>Warm Up Cache</h3><p>Before we talk about this approach, let’s review the read path of the read-aside cache.</p>
-<ol>
-<li>First, all read requests are read from the cache.</li>
-<li>If the cache fails to read.</li>
-<li>Then read from the database, and write back to the cache.</li>
-</ol>
-<p>The problem occurs when the cache is missed.</p>
-<p>When there are lots of read requests under a high volume system, it will result in lots of database accesses. If we can keep the cache active anyway, can’t we solve Dogpile Effect?</p>
-<p>Thus, the approach is to replace the cache TTL with a background thread that updates all caches periodically, e.g., if the cache TTL is 5 minutes, then update all caches every 5 minutes, so that cache invalidation is no longer encountered.</p>
-<p>But such an approach has its drawbacks.</p>
-<ol>
-<li>It is very space inefficient if applied to all cache entries.</li>
-<li>In some corner cases, caching still invalidates, such as an eviction triggered by cache itself.</li>
-</ol>
-<p>Although this is a simple and brutal approach, I have to say it works very well in some situations. If we have a critical cache that has to deal with a lot of traffic and the cost of updating is high, then keeping that cache fresh is the most effective way.</p>
-<p>As long as we avoid updating all cache entries, then it won’t take up a lot of space and will be less likely to trigger corner cases.</p>
-<h3 id="Extend-Cache-Time"><a href="#Extend-Cache-Time" class="headerlink" title="Extend Cache Time"></a>Extend Cache Time</h3><p>Warm up cache can work well on specific critical cache, but if no critical cache is defined at all, then the benefits of warm up cannot be applied effectively.</p>
-<p>Therefore, the second approach is suitable for general purposes.</p>
-<p>When reading a cache, if a cache timeout is found, then extend the cache time slightly and start updating the cache. If there is a concurrent read request, the later read request will read the cache with the extended time to avoid accessing the backend database simultaneously.</p>
-<p>Assuming that the cache TTL is 5 minutes, we set each cache to have a one-minute extension time, as shown in the Gantt chart below.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*T3PfOREet6DOBKdNoI7Ukg.png"></p>
-<p>In the time interval 0–5, reading the cache will get the original value. If someone reads during the time interval 5–6, although the cache expires, the cache will be extended, so the original value will still be available. But at the same time, the first person who reads in the interval 5–6 must be responsible for updating the cache, so after the time point 6, the cache will be updated to the new value.</p>
-<p>Let’s use a sequential diagram to represent the two concurrent request scenarios.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Ct1Gead4Mz060ScHgw-c3g.png"></p>
-<p>Suppose the cache has already timed out. When <code>A</code> fetches, it finds that the cache has timed out, so it first writes the original value back to the cache and performs the regular read operation to fetch the value from the database, and finally writes the new value back to the cache.</p>
-<p>However, <code>B</code> finds that the cache has not expired when it reads, because the cache is extended, so it can get the original value.</p>
-<p>With this approach, only one of the <code>N</code> concurrent requests needs to access the backend, and the rest of the <code>N - 1</code> requests can still fetch the value from the cache.</p>
-<p>Actually, <em>Ruby on Rails</em>’s <code>race_condition_ttl</code> is this implementation. Lines 855 and 856 in the link above are the operations that extend the cache time.</p>
-<p>This approach looks like an effective way to handle high volume traffic, with only one request for access to the backend, right?</p>
-<p>The answer is, no, not really.</p>
-<p>This is obviously useless when facing a high-concurrency scenario. Let’s continue to describe the problem in a sequential diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*5NfKSOns_sXAuXcgXr_Umw.png"></p>
-<p>The same <code>A</code> and <code>B</code> as earlier, but this time <code>A</code> and <code>B</code> occurred very close to each other. As you can see from the sequential diagram, <code>B</code> has already happened when <code>A</code> tries to write the original value back to the cache, so <code>B</code> also feels he is the first one.</p>
-<p>When <code>N</code> requests arrive completely at the same time, then such an implementation still cannot solve Dogpile Effect.</p>
-<h3 id="Exclusive-lock"><a href="#Exclusive-lock" class="headerlink" title="Exclusive lock"></a>Exclusive lock</h3><p>Extending the cache time seems to have solved most of the problems, but it’s still not good enough in a high-concurrency system. Therefore, we need a way to serialize the high-concurrency scenario. Previously, we introduced the concept of the exclusive lock.</p>
-<p>In this approach, we are trying to avoid multiple concurrent requests to go through the cache by exclusive lock.</p>
-<p>First, an exclusive lock must be acquired before the cache can be updated. Only those who can acquire the lock are eligible to update the cache, i. e. access the database, while the rest of the people who do not acquire the lock must wait for one of the following two conditions.</p>
-<ol>
-<li>whether the cache has been updated</li>
-<li>whether the lock can be acquired</li>
-</ol>
-<p>The wait-and-acquire lock must also verify whether the cache has been updated in order to further avoid duplicate database accesses.</p>
-<p>Of course, there is an obvious drawback to this approach. Making the concurrent process serializable would significantly reduce concurrency. In addition, the waiting is an extra overhead that not only consumes resources but also affects performance.</p>
-<p>It’s worth mentioning that we often say Redis is not reliable, so in this scenario, is it necessary to use Redlock to further improve reliability?</p>
-<p>It depends.</p>
-<p>In general, no, even if Redis is not reliable enough to be used exactly once, the rare occurrence of a leak is not a problem in this scenario. This is not a scenario that requires strong consistency, but at best a few accesses to the database.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In order to address a common problem with caching, Dogpile Effect, we have reviewed three common approaches.</p>
-<p>The scenario where the warm up cache is applicable is the “critical cache”. Once we can narrow down the scope of the cache, then keeping it fresh is the most intuitive and easy way for us.</p>
-<p>Extending the cache time is a general-purpose approach that can effectively tackle a variety of high-volume scenarios. By providing a time buffer, the cache is allowed to serve for a long time until the cache is updated by “someone”.</p>
-<p>Exclusive lock is a high-concurrency specialization approach. In order to avoid concurrent requests from hitting the backend system, concurrent requests are turned into sequential requests through a serializable mechanism.</p>
-<p>Each of these three approaches has its own advantages and benefits, but in fact, extend cache time and exclusive lock can be combined into a total solution. I will explain the implementation details of this in code in the next article.</p>
-<p>Let’s call it a day.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/solving-dogpile-effect-9d869174d302">Medium</a></p>
-</blockquote>
-
+          <p>We have discussed cache consistency before, and at that time we mentioned it is possible to achieve good consistency if we implement read-aside cache…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Solving-Dogpile-Effect/20221113/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -574,40 +444,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Does-it-matter"><a href="#Does-it-matter" class="headerlink" title="Does it matter?"></a>Does it matter?</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*AxgedTNPoqnZlpir"></p>
-<p>This week, in our study group, there is an interesting question.</p>
-<blockquote>
-<p><em>If our service use MongoDB as the primary database and leverage ElasticSearch to benefit searching. Each request is in, our service is responsible for a dual write to update both MongoDB and ElasticSearch. Is this implementation considered CQRS?</em></p>
-</blockquote>
-<p>In fact, this implementation is indeed generating a read model for searching and a write model for domain operations. If there is any search request, we can build a search layer or a search service for that.</p>
-<p>This looks like CQRS, doesn’t it?</p>
-<p>In my opinion, such an implementation is not CQRS.</p>
-<p>There are two core concepts about CQRS.</p>
-<ol>
-<li>event sourcing</li>
-<li>responsibility segregation</li>
-</ol>
-<p>Let’s see their actual meaning.</p>
-<h3 id="Event-sourcing"><a href="#Event-sourcing" class="headerlink" title="Event sourcing"></a>Event sourcing</h3><p>Event sourcing is the most important concept for CQRS. When we have a new feature requirement, we can leverage the existed events and replay to generate a new read model so that we don’t need to modify the original code base.</p>
-<p>In other words, we can easily fulfill any query requirement without impact the production functionality.</p>
-<p>Let’s go back to the original example.</p>
-<p>If our service keeps every input event in MongoDB so that new read models can be generated in the future, then I would say it’s “very much like” CQRS.</p>
-<h3 id="Responsibility-segregation"><a href="#Responsibility-segregation" class="headerlink" title="Responsibility segregation"></a>Responsibility segregation</h3><p>The another key point is the responsibility segregation, i.e., the last two letters of CQRS.</p>
-<p>What does that mean?</p>
-<p>From my point of view, responsibility for building the read and write models must be separated.</p>
-<p>If our service is responsible for both update MongoDB and update ElasticSearch, that doesn’t sound separate at all.</p>
-<p>In order to release the burden of updating many models, CQRS introduces an event synchronization mechanism for event consumers to generate read models and make them consistent eventually.</p>
-<p>Let’s continue with the original example.</p>
-<p>If our service maintain the MongoDB’s domain states and keep every domain operation as audit logs. Then, we can build a worker who regularly digest these logs and update ElasticSearch. So, this is a CQRS definitely.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Why do we need to clarify these terminology details? Is it important to know if it is considered CQRS?</p>
-<p>Well, it depends.</p>
-<p>If we want to make the original system better, then we need to know exactly what a paradigm means. If we hastily assume that the original system is already a paradigm, then we miss the opportunity to look at it deeply.</p>
-<p>The original implementation actually works well at the moment. However, if the input request increases, updating ElasticSearch will become a bottleneck while handling domain operations. At that time, we then have to make additional improvements.</p>
-<p>Those paradigms are the indexes that provide how to improve. Because of this, we need to understand the specifics of the paradigms.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/what-pattern-is-considered-cqrs-6de7ccb13047">Medium</a></p>
-</blockquote>
-
+          <p>This week, in our study group, there is an interesting question.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/What-pattern-is-considered-CQRS/20221106/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -684,84 +529,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Explaining-how-to-achieve-end-to-end-exactly-once-guarantee"><a href="#Explaining-how-to-achieve-end-to-end-exactly-once-guarantee" class="headerlink" title="Explaining how to achieve end-to-end exactly-once guarantee"></a>Explaining how to achieve end-to-end exactly-once guarantee</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*LFngB3Juj-a2xErh"></p>
-<p>Previously, when <a target="_blank" rel="noopener" href="https://selectfrom.dev/message-queue-in-redis-9efe0de2c39c">discussing message queues</a>, we mentioned that when selecting a message queue, we should consider its delivery guarantee. Depending on the needs, there are different requirements for the delivery guarantee. The more critical the application, the higher level of guarantee is required.</p>
-<p>There are three different levels of delivery guarantees, ranging from weak to strong as follows.</p>
-<ol>
-<li>At most once</li>
-<li>At least once</li>
-<li>Exactly once</li>
-</ol>
-<p>When we define a delivery guarantee, in fact, we need to understand the scope of the guarantee. In an end-to-end delivery guarantee, there are three different paths that work together to define a complete end-to-end delivery guarantee.</p>
-<p>These three paths are as follows.</p>
-<ul>
-<li>Producer Perspective</li>
-<li>Consumer Perspective</li>
-<li>Sink Perspective</li>
-</ul>
-<p>An end-to-end delivery guarantee is actually determined by the weakest of these three paths. For example, if the producer has an exactly-once guarantee, but the consumer can only achieve at-least once, and the sink has at-least once too, then end-to-end is at-least once guaranteed.</p>
-<p>In this article, we will focus on how to achieve an exactly-once guarantee. Therefore, it is necessary to understand the meaning of these three paths and how to handle failures.</p>
-<h3 id="Producer-Perspective"><a href="#Producer-Perspective" class="headerlink" title="Producer Perspective"></a>Producer Perspective</h3><p>From the producer’s point of view, we always want any message that is sent to be delivered.</p>
-<p>Most message queues are able to tell the producer whether the message was sent successfully or not, and when the message is sent successfully, the producer will receive a response. We can be sure that if we receive a response, it was successful, and if we don’t receive it, it’s basically a failure.</p>
-<p>However, if we just lose the response but send it successfully, we have a problem.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*DHa-QK5vqP4oPqh6O2KRuA.png"></p>
-<p>The diagram above shows a common error process, so how do we avoid sending twice?</p>
-<p>There are several approaches.</p>
-<p>The first approach is for the producer to maintain a unique constraint on the message, e.g. <code>(producer_id, msg_id)</code>. When a send failure occurs, the producer goes to the broker and queries the broker’s internal storage to determine whether the send failed or the response was lost.</p>
-<p>Nevertheless, not every message queue supports this approach. If the message disappears as soon as it is taken away by the consumer, such as RabbitMQ, then this approach will not work. Conversely, systems like Kafka, which store messages as logs, can provide producers with queries.</p>
-<p>In the second approach, the producer does not identify if a response is lost, instead resending the message anyway, but leaving a GUID (globally unique ID) on the message. On the other hand, the consumer receives the message and has to determine if the GUID has been processed, or simply ignore it if it has been processed.</p>
-<p>If using Kafka, there is another approach to guarantee exactly-once, that is, through message transactions.</p>
-<p>Just like a relational database, declare <code>START TRANSACTION</code> before sending a message, and declare <code>COMMIT</code> after the message is sent. If any of the intermediate messages fail, then the producer does not <code>COMMIT</code> but simply aborts the entire transaction and resends it. In this way, a failed resend does not result in a duplicate send.</p>
-<h3 id="Consumer-Perspective"><a href="#Consumer-Perspective" class="headerlink" title="Consumer Perspective"></a>Consumer Perspective</h3><p>This is the scenario that all message queues focus on. The delivery guarantee provided by the message queue is only a part of the overall end-to-end delivery guarantee from the consumer perspective.</p>
-<p>Most message queues can only provide at-least once guarantee. Once the consumer has correctly processed the message, an acknowledgment is sent to the message queue, and the message is removed only when the message queue receives the acknowledgment.</p>
-<p>And, the flow of the problem is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*H1EtHr2h0kRGBqj5iUBbdQ.png"></p>
-<p>When Consumer 1 handles Message A and an acknowledgment is lost, then Consumer 2 can continue to get the same Message A and handle it, resulting in handling twice.</p>
-<p>Basically, this is a common problem for messages queues that are supported at-least once.</p>
-<p><em><strong>Idempotent Updates</strong></em></p>
-<p>In general, developers try to make messages as idempotent as possible so that they do not cause problems no matter how many times a message is handled.</p>
-<p>As mentioned in the previous section, putting a GUID inside each message is an obvious solution. Consumers store handled messages in a durable storage, and each consumer must verify whether a message has been handled before handling it.</p>
-<p>In addition, consumers must avoid duplicate updates when updating the storage by using transactions.</p>
-<p>Let’s take MySQL as an example.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">START</span> TRANSACTION;  </span><br><span class="line">$RET <span class="operator">=</span> <span class="keyword">UPDATE</span> event <span class="keyword">SET</span> handled <span class="operator">=</span> <span class="literal">true</span> <span class="keyword">WHERE</span> msg_id <span class="operator">=</span> <span class="number">123</span> <span class="keyword">AND</span> handled <span class="operator">=</span> <span class="literal">false</span>;  </span><br><span class="line">if $RET <span class="operator">=</span><span class="operator">=</span> <span class="number">1</span>:  </span><br><span class="line">    Do whatever you want;  </span><br><span class="line"><span class="keyword">COMMIT</span>;</span><br></pre></td></tr></table></figure>
-
-<p>Please notice in the first line after the transaction, in addition to <code>msg_id</code> in the <code>WHERE</code> clause we must also add <code>handled = false</code>, this is one of the ways to avoid MySQL having racing conditions. If we don’t add this check condition, it is still possible to process the same message twice under race conditions.</p>
-<p>There is a detailed explanation of how MySQL handles race conditions in my previous article, if you want to know the details you can refer to the following.</p>
-<p>Nevertheless, it is not easy to make the message idempotent. In addition to the consumer, it often requires the cooperation of the producer, which adds to the coupling and complexity.</p>
-<p><em><strong>Event Sourcing</strong></em></p>
-<p>Another approach is to use event sourcing. To implement event sourcing, the message queue must support querying message logs, such as Kafka.</p>
-<p>Event sourcing means that the current state of the consumer is generated by replaying all events, so any event handling failure can be recovered by simply replaying the event from the beginning.</p>
-<p>However, this approach creates two problems.</p>
-<ol>
-<li>The efficiency of replaying from scratch is not good.</li>
-<li>It is difficult to get a list of several current states.</li>
-</ol>
-<p>To solve the first problem, a checkpoint mechanism is usually used. Take snapshots of the states and record offsets at regular time intervals or for each batch of messages handled.</p>
-<p>When a problem occurs, just restore the last snapshot and replay the last offset to the latest data. Through the checkpoint mechanism, we can greatly improve the replay efficiency.</p>
-<p>The second problem is usually solved by using CQRS, so that a variety of different read requirements have a snapshot available for reference. For more information on how to evolve the CQRS architecture, please refer to my previous article.</p>
-<p>To sum up, in order to achieve an exactly-once guarantee by using event sourcing, the consumer must be able to record the handled states and offsets; when each error occurs, the consumer discards the current result and tries to replay it from the previous state snapshot to get the correct result.</p>
-<h3 id="Sink-Perspective"><a href="#Sink-Perspective" class="headerlink" title="Sink Perspective"></a>Sink Perspective</h3><p>Sink means downstream of the message. In fact, the sink perspective is a special case of the customer perspective.</p>
-<p>Suppose the sink is a database, the consumer itself can already achieve exactly-once guarantee through the event sourcing.</p>
-<p>But this is not enough, because in the process of recovering the consumer will propagate the event to the next again, resulting in downstream receiving duplicate results of the same event.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*BI7_kNugq6tdvRGX9jOQlA.png"></p>
-<p>In the above process, the consumer itself can guarantee exactly-once by restoring the state, but the downstream database has been written twice, which is still a problem.</p>
-<p>Honestly, there is no silver bullet in sink that can completely achieve exactly-once guarantee without side effects.</p>
-<p>Let’s check Solution 1, we only output the accumulated results after the consumer has successfully created a checkpoint.</p>
-<p>Since consumers are guaranteed exactly-once through the checkpoint mechanism, we only output the results when the checkpoint is created, thus ensuring consistency between consumer and sink. It is important to make the checkpoint creation and output be transactional.</p>
-<p>However, Solution 1 has an obvious drawback. The message handling loses its real-time nature and generates spikes in the database. Because the checkpoints are created in batches, not for each message, i.e., there are no current results in the database. In addition, the output process is also batch, which results in a large number of writes to the database at regular intervals.</p>
-<p>So, let’s see Solution 2, which makes the database update idempotent.</p>
-<p>It is straightforward to simply make each database update have a primary key and overwrite the rows with the same primary key.</p>
-<p>However, Solution 2 also has drawbacks. Firstly, it is not easy to define the primary key for each update. Secondly, when a consumer fails to handle and starts a replay, the saved results may time travel and be reverted back to the past then updated again.</p>
-<p>This inconsistency depends on how often the checkpoints are created and how efficiently they are replayed, which can take up to a couple of minutes.</p>
-<p>Both Solution 1 and Solution 2 have their potential risks, but if I had to choose, I would prefer Solution 2 more.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In this article, we take a closer look at the semantics of exactly-once and understand how end-to-end exactly-once can be implemented.</p>
-<p>Starting with the message producer at the beginning, the message is sent and enters the message queue, then is read and handled by the consumer, and finally the result is output downstream.</p>
-<p>I have to say exactly-once guarantee is a very difficult holy grail to achieve, and it has to be done correctly at every stage of the message flow in order to fully achieve end-to-end exactly-once guarantee.</p>
-<p>I believe there must be some original designs besides listed in this article that I have never noticed, if you have your own implementation, please feel free to share with me.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/understanding-exactly-once-semantics-338a56d8ba6a">Medium</a></p>
-</blockquote>
-
+          <p>Previously, when discussing message queues, we mentioned that when selecting a message queue, we should consider its delivery guarantee. Depending on the…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Understanding-Exactly-once-Semantics/20221030/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -838,70 +614,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Playing-PyFlink-in-a-Nutshell"><a href="#Playing-PyFlink-in-a-Nutshell" class="headerlink" title="Playing PyFlink in a Nutshell"></a>Playing PyFlink in a Nutshell</h3><h4 id="Understanding-the-power-of-PyFlink"><a href="#Understanding-the-power-of-PyFlink" class="headerlink" title="Understanding the power of PyFlink"></a>Understanding the power of PyFlink</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*93z652Elyzx7s7Or"></p>
-<p>Last week, we introduced <a target="_blank" rel="noopener" href="https://blog.devgenius.io/playing-pyflink-from-scratch-65c18908c366">how to build a PyFlink experiment environment</a>, and today we will use that experimental environment to explore the possibilities of PyFlink.</p>
-<p>PyFlink is a general purpose streaming framework and abstracts streaming processing into four levels.</p>
-<ol>
-<li>SQL</li>
-<li>Table API</li>
-<li>DataStream</li>
-<li>Stateful Stream Processing</li>
-</ol>
-<p>The closer to the bottom the more flexibility is available, but also requiring writing more code. I would like to be able to do almost everything with PyFlink, so let’s get started with the basic concepts of PyFlink development from a DataStream perspective.</p>
-<p>This article will introduce a few key points of PyFlink development with simple descriptions and examples, but will not mention the implementation details of Flink.</p>
-<h3 id="DataStream-Concept"><a href="#DataStream-Concept" class="headerlink" title="DataStream Concept"></a>DataStream Concept</h3><p>The development of DataStream will follow the following process.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*scE7_-sNF8-KvDa3x6WXOA.png"></p>
-<p>Basically, we get streaming data from a source, process it, and output it to somewhere.</p>
-<p>This is expressed in PyFlink as follows.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">ds = env.add_source(kafka_consumer)  </span><br><span class="line">ds = ds.map(transform, output_type=output_type_info)  </span><br><span class="line">ds.add_sink(kafka_producer)</span><br></pre></td></tr></table></figure>
-
-<p>Source and sink are easy to understand, but the key is what processing can be used?</p>
-<p>In the official document there is a list of all available operations.<br><a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.15/docs/dev/datastream/operators/overview/">https://nightlies.apache.org/flink/flink-docs-release-1.15/docs/dev/datastream/operators/overview/</a></p>
-<p>For the above example, we used <code>map</code>.</p>
-<p>There is also an example of the operation in the Flink artifact, the code is placed at <code>./examples/python/datastream/basic_operations.py</code>。</p>
-<h3 id="What-is-the-difference-between-map-and-flat-map"><a href="#What-is-the-difference-between-map-and-flat-map" class="headerlink" title="What is the difference between map and flat_map?"></a>What is the difference between <code>map</code> and <code>flat_map</code>?</h3><p>There are two similar operations in the operation list, <code>map</code> and <code>flat_map</code>, what is the difference between these two operations?</p>
-<p>The difference is in the number of generated outputs.</p>
-<p>In the case of <code>map</code>, an input event generates one and only one output event; on the other hand, <code>flat_map</code> can generate zero to many output events.</p>
-<p>Let’s use the actual code as an example.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">map_transform</span>(<span class="params">i: <span class="built_in">int</span></span>):  </span><br><span class="line">  <span class="keyword">return</span> i * i  </span><br><span class="line">    </span><br><span class="line"><span class="keyword">def</span> <span class="title function_">flat_map_transform</span>(<span class="params">i: <span class="built_in">int</span></span>):  </span><br><span class="line">  <span class="keyword">for</span> idx <span class="keyword">in</span> <span class="built_in">range</span>(i):  </span><br><span class="line">    <span class="keyword">yield</span> idx  </span><br><span class="line">      </span><br><span class="line">ds.<span class="built_in">map</span>(map_transform, output_type=Types.INT())  </span><br><span class="line">ds.flat_map(flat_map_transform, output_type=Types.INT())</span><br></pre></td></tr></table></figure>
-
-<p>In this example, <code>map</code> squares all the input integers and passes them out, one input corresponds to one output. However, <code>flat_map</code> outputs a series of events, and the number of output events is determined by the input events.</p>
-<p>If the input is <code>0</code>, then <code>yield</code> of <code>flat_map</code> will not be triggered, and nothing will be generated.</p>
-<h3 id="State"><a href="#State" class="headerlink" title="State"></a>State</h3><p>State is the best feature of Flink.</p>
-<p>Although we have various operations available, many of them actually produce results based on previous events. How do we keep the previous events? This is where <code>State</code> comes in.</p>
-<p>State can be considered as an internal storage in order to persist data, and the size of State is the summary of every node’s memory.</p>
-<p>Nevertheless, State can be persisted in a durable storage like <code>RocksDB</code> to gain more scalability.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">from pyflink.datastream import StreamExecutionEnvironment, EmbeddedRocksDBStateBackend</span><br></pre></td></tr></table></figure>
-
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">env = StreamExecutionEnvironment.get_execution_environment()  </span><br><span class="line">env.set_state_backend(EmbeddedRocksDBStateBackend())</span><br></pre></td></tr></table></figure>
-
-<p>To use State in Flink framework, there are two key points worth noting.</p>
-<ol>
-<li>State can only be used in “Keyed Data Stream”.</li>
-<li>State is based on operations and not able to share with others.</li>
-</ol>
-<p>All available States and the reference are listing below.<br><a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.15/docs/dev/datastream/fault-tolerance/state/">https://nightlies.apache.org/flink/flink-docs-release-1.15/docs/dev/datastream/fault-tolerance/state/</a></p>
-<p>In fact, an example at <code>./examples/python/datastream/state_access.py</code> also provides a good demonstration.</p>
-<h3 id="Connect-Shared-State"><a href="#Connect-Shared-State" class="headerlink" title="Connect (Shared State)"></a>Connect (Shared State)</h3><p>As mentioned in the previous section, states are operation-based and cannot be shared, but sometimes we indeed need to combine two different streaming states, so what should we do?</p>
-<p>Fortunately, Flink provides <code>connect</code> to enable us to share the states of different streams within the same job.</p>
-<p>By using <code>connect</code>, we can combine different streams and use the same operation, so that we can share the same operation state.</p>
-<p>To be more concrete, let me provide a practical example. There are two streams.</p>
-<ul>
-<li>Stream 1 provides a mapping between the item identifiers and the item names. When the item name changes, an event <code>(item_id, item_name)</code> is sent into the stream, so we just need to save the latest status.</li>
-<li>Stream 2 is the transaction history, including which item was sold and the number of items ordered.</li>
-</ul>
-<p>What we want to do is, when any purchase is entered, then we have to sum it up and append the latest item name to it.</p>
-<p>This is the classic streaming enrichment pattern, and I explained the enrichment design pattern in detail in <a target="_blank" rel="noopener" href="https://betterprogramming.pub/design-pattern-of-streaming-enrichment-17a9eb065eca">my previous article</a>.</p>
-<p>Here is the full program example.</p>
-<p>In <code>flat_map1</code> the stream 1 is handled, that is to say, the mapping of item number and item name is maintained, so this stream does not need to generate output events.</p>
-<p>The core of the whole application is in <code>flat_map2</code>. We take the accumulated quantity from <code>self.cnt_state</code> and not only add the new quantity but also update it back to the state. Then, in the output process, we take the corresponding name from <code>self.state</code> and finally we output the enriched events.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In the last example, we demonstrate the operation, state, and merging of streams.</p>
-<p>From this example, we can easily understand that Flink can do anything we want as long as we write the program correctly.</p>
-<p>We will continue to do some experiments on stream processing and will continue to publish any further updates if there are any.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/playing-pyflink-in-a-nutshell-3abd16467677">Medium</a></p>
-</blockquote>
-
+          <p>Last week, we introduced how to build a PyFlink experiment environment, and today we will use that experimental environment to explore the possibilities…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Playing-PyFlink-in-a-Nutshell/20221023/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -978,97 +699,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Playing-PyFlink-from-Scratch"><a href="#Playing-PyFlink-from-Scratch" class="headerlink" title="Playing PyFlink from Scratch"></a>Playing PyFlink from Scratch</h3><h4 id="Understanding-PyFlink-1-15-2-on-Kubernetes"><a href="#Understanding-PyFlink-1-15-2-on-Kubernetes" class="headerlink" title="Understanding PyFlink 1.15.2 on Kubernetes"></a>Understanding PyFlink 1.15.2 on Kubernetes</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*rV-9-Gx4yDrGNssM"></p>
-<p>I am trying to play with PyFlink recently, but there is not much information available on the Internet, and most of the information is a bit outdated. So I’ll document how I set up the environment and actually experiment with PyFlink.</p>
-<p>Before starting, let’s set the experiment goals.</p>
-<ol>
-<li>To run PyFlink instead of Flink, because I can’t code in JAVA.</li>
-<li>To run on K8s, not docker or standalone.</li>
-<li>Use the latest version of Flink, 1.15.2.</li>
-</ol>
-<p>I briefly describe the entire experimental process.</p>
-<ol>
-<li>Create a K8s cluster.</li>
-<li>Deploy PyFlink cluster.</li>
-<li>Upload the job from the local machine.</li>
-<li>Check the job status in the dashboard.</li>
-</ol>
-<p>Now, I believe you all understand the experimental process, so let’s start preparing the preconditions.</p>
-<ul>
-<li>Do not use M1 chips. <a target="_blank" rel="noopener" href="https://issues.apache.org/jira/browse/FLINK-25188">The current stable version 1.15.2 does not support M1 chips</a>, so installing PyFlink on M1 would be suffering.</li>
-<li>JAVA 11</li>
-<li>Python 3.6–3.8</li>
-</ul>
-<p>Once all is ready, let’s get started!</p>
-<h3 id="Create-a-K8s-cluster"><a href="#Create-a-K8s-cluster" class="headerlink" title="Create a K8s cluster"></a>Create a K8s cluster</h3><p>My personal preference is to use <a target="_blank" rel="noopener" href="https://k3s.io/">K3s</a> to create clusters rather than minikube.</p>
-<p>There are several reasons.</p>
-<ol>
-<li>It is easier to share the environment. My experimental environment is on EC2, so anyone who knows the location can use it.</li>
-<li>It is more resource efficient. minikube has high system requirements, while K3s itself is designed for IoT devices and is relatively resource efficient.</li>
-<li>K3s is a regular K8s, there are no special features.</li>
-</ol>
-<p>After setting up the cluster according to the <a target="_blank" rel="noopener" href="https://docs.k3s.io/quick-start">official document</a>, some extra settings are required.</p>
-<p>Create a namespace.</p>
-<ul>
-<li><code>kubectl create ns flink</code></li>
-</ul>
-<p>Create a service account.</p>
-<ul>
-<li><code>kubectl create serviceaccount flink -n flink</code></li>
-</ul>
-<p>Grant authorization for the service account.</p>
-<ul>
-<li><code>kubectl create clusterrolebinding flink-role-bind --clusterrole=edit --serviceaccount=flink:flink</code></li>
-</ul>
-<h3 id="Build-a-PyFlink-cluster"><a href="#Build-a-PyFlink-cluster" class="headerlink" title="Build a PyFlink cluster"></a>Build a PyFlink cluster</h3><p>To build a PyFlink cluster we need to prepare the container image to support PyFlink first as follows.</p>
-<p><a target="_blank" rel="noopener" href="https://hub.docker.com/r/wirelessr/pyflink">https://hub.docker.com/r/wirelessr/pyflink</a></p>
-<p>The <code>Dockerfile</code> to build the container is also available in Dockerhub.</p>
-<p>Next, download the latest stable version of flink artifact locally.</p>
-<p><a target="_blank" rel="noopener" href="https://www.apache.org/dyn/closer.lua/flink/flink-1.15.2/flink-1.15.2-bin-scala_2.12.tgz">https://www.apache.org/dyn/closer.lua/flink/flink-1.15.2/flink-1.15.2-bin-scala_2.12.tgz</a></p>
-<p>After decompression we have to add <a target="_blank" rel="noopener" href="https://stackoverflow.com/questions/68761409/jcapemkeyconverter-is-provided-by-bouncycastle-an-optional-dependency-to-use-s">some fat jar that is required</a> but not packaged into it.</p>
-<p>Download bcprov-jdk15on and bcpkix-jdk15on jar files at</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://mvnrepository.com/artifact/org.bouncycastle/bcprov-jdk15on">https://mvnrepository.com/artifact/org.bouncycastle/bcprov-jdk15on</a></li>
-<li><a target="_blank" rel="noopener" href="https://mvnrepository.com/artifact/org.bouncycastle/bcpkix-jdk15on">https://mvnrepository.com/artifact/org.bouncycastle/bcpkix-jdk15on</a></li>
-</ul>
-<p>Then move them to the folder</p>
-<blockquote>
-<p><em>.&#x2F;flink-1.15.2&#x2F;lib</em></p>
-</blockquote>
-<p>When everything is ready, we can run the PyFlink cluster on K8s.</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">./bin/kubernetes-session.sh \  </span><br><span class="line"> -Dkubernetes.namespace=flink \  </span><br><span class="line"> -Dkubernetes.jobmanager.service-account=flink \  </span><br><span class="line"> -Dkubernetes.rest-service.exposed.type=NodePort \  </span><br><span class="line"> -Dkubernetes.cluster-id=flink-cluster \  </span><br><span class="line"> -Dkubernetes.jobmanager.cpu=0.2 \  </span><br><span class="line"> -Djobmanager.memory.process.size=1024m \  </span><br><span class="line"> -Dresourcemanager.taskmanager-timeout=3600000 \  </span><br><span class="line"> -Dkubernetes.taskmanager.cpu=0.2 \  </span><br><span class="line"> -Dtaskmanager.memory.process.size=1024m \  </span><br><span class="line"> -Dtaskmanager.numberOfTaskSlots=1 \  </span><br><span class="line"> -Dkubernetes.container.image=wirelessr/pyflink:1.15.2-scala_2.12-python_3.7</span><br></pre></td></tr></table></figure>
-
-<p>There are two key points noteworthy.</p>
-<ol>
-<li><code>rest-service.exposed.type=NodePort</code>. In order to allow users to access the PyFlink cluster, and to simplify the experiment process, we choose to use <code>NodePort</code> as the external interface.</li>
-<li>We must specify the <code>container.image</code> that can support PyFlink, in this case, the <a target="_blank" rel="noopener" href="https://hub.docker.com/r/wirelessr/pyflink">Dockerhub</a> mentioned earlier.</li>
-</ol>
-<p>By using <code>kubectl get svc -n flink</code> we can know which port the dashboard (flink-cluster-rest) is running on. This dashboard location will also be the entry point for the jobs we want to submit later.</p>
-<h3 id="Submit-a-job"><a href="#Submit-a-job" class="headerlink" title="Submit a job"></a>Submit a job</h3><p>Most of the Flink examples will use <code>examples/batch/WordCount.jar</code> as the first Hello World.</p>
-<p>So we can also use this Jar file to test whether Flink can run correctly.</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">./bin/flink run \  </span><br><span class="line">  -m <span class="variable">$&#123;flink-cluster-rest&#125;</span>:<span class="variable">$&#123;port&#125;</span> \  </span><br><span class="line">  examples/batch/WordCount.jar</span><br></pre></td></tr></table></figure>
-
-<p>After submitting, we can check the result in the dashboard, normally, it will be executed successfully. But this example is JAVA-based, so we’ll proceed with a Python-based example to verify PyFlink.</p>
-<p>Before we start, we need to install the PyFlink package locally.</p>
-<blockquote>
-<p><em>pip3 install apache-flink&#x3D;&#x3D;1.15.2</em></p>
-</blockquote>
-<p>If we are not using M1 chip, this command should install successfully without any problems.</p>
-<p>Same as the WordCount example, Python also has a corresponding WordCount example in <code>examples/python/table/word_count.py</code>.</p>
-<p>However, the Python example needs to be modified a bit to work properly. Find this comment line：</p>
-<blockquote>
-<p><em>remove .wait if submitting to a remote cluster</em></p>
-</blockquote>
-<p>Follow the instructions to remove the <code>.wait</code> above, and then we try to submit the Python job.</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">./bin/flink run \  </span><br><span class="line">  -m <span class="variable">$&#123;flink-cluster-rest&#125;</span>:<span class="variable">$&#123;port&#125;</span> \  </span><br><span class="line">  -py ./examples/python/table/word_count.py</span><br></pre></td></tr></table></figure>
-
-<p>Returning to the dashboard should show the job is also performing properly.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>There is very little information about PyFLink, both in terms of environment installation and coding reference, so I hope this article will be helpful to you.</p>
-<p>However, this article does not explain the details of Flink cluster and how to develop PyFlink in detail, I’ll leave those details for a future article.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/playing-pyflink-from-scratch-65c18908c366">Medium</a></p>
-</blockquote>
-
+          <p>I am trying to play with PyFlink recently, but there is not much information available on the Internet, and most of the information is a bit outdated. So…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Playing-PyFlink-from-Scratch/20221016/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1145,50 +784,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Building-Apache-Pinot-and-Presto"><a href="#Building-Apache-Pinot-and-Presto" class="headerlink" title="Building Apache Pinot and Presto"></a>Building Apache Pinot and Presto</h3><h4 id="Working-on-streaming-database-step-by-step"><a href="#Working-on-streaming-database-step-by-step" class="headerlink" title="Working on streaming database step by step"></a>Working on streaming database step by step</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*Tn-BXidTMfiRl91I"></p>
-<p>Recently, we have been surveying some streaming database solutions and the primary target is <a target="_blank" rel="noopener" href="https://pinot.apache.org/">Apache Pinot</a>, which fits our needs from the description and is therefore the primary target.</p>
-<blockquote>
-<p><em>Apache Pinot, a real-time distributed OLAP datastore, purpose-built for low-latency high throughput analytics, perfect for user-facing analytical workloads.</em></p>
-</blockquote>
-<p>However, some of the <a target="_blank" rel="noopener" href="https://docs.pinot.apache.org/">official documents</a> are actually missing, so I found some information on the Internet and finally was able to do some experiments. These processes were not documented at that time, so I am not sure what reference materials were actually used.</p>
-<p>Currently, the entire experimental infrastructure is built with <code>docker-compose</code>, and the complete codes in Github repository is as follows.<br><a target="_blank" rel="noopener" href="https://github.com/wirelessr/pinot-plus-presto">https://github.com/wirelessr/pinot-plus-presto</a></p>
-<h3 id="Apache-Pinot"><a href="#Apache-Pinot" class="headerlink" title="Apache Pinot"></a>Apache Pinot</h3><p>To explain the core components first, let’s take a look at <code>docker-compose.yml</code>.</p>
-<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">services:</span>  </span><br><span class="line">  <span class="attr">zookeeper:</span>  </span><br><span class="line">    <span class="attr">image:</span> <span class="string">zookeeper:3.5.6</span>  </span><br><span class="line">      </span><br><span class="line">  <span class="attr">pinot-controller:</span>  </span><br><span class="line">    <span class="attr">image:</span> <span class="string">apachepinot/pinot:0.9.3</span>  </span><br><span class="line">    <span class="attr">ports:</span>  </span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;9000:9000&quot;</span>  </span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;8888&quot;</span>  </span><br><span class="line">    <span class="attr">environment:</span>  </span><br><span class="line">      <span class="attr">JAVA_OPTS:</span> <span class="string">&quot;-javaagent:/opt/pinot/etc/jmx_prometheus_javaagent/jmx_prometheus_javaagent-0.12.0.jar=8888:/opt/pinot/etc/jmx_prometheus_javaagent/configs/pinot.yml -Dplugins.dir=/opt/pinot/plugins -Xms1G -Xmx4G -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -Xloggc:gc-pinot-controller.log&quot;</span>  </span><br><span class="line">      </span><br><span class="line">  <span class="attr">pinot-broker:</span>  </span><br><span class="line">    <span class="attr">image:</span> <span class="string">apachepinot/pinot:0.9.3</span>  </span><br><span class="line">    <span class="attr">ports:</span>  </span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;8099:8099&quot;</span>  </span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;8888&quot;</span>  </span><br><span class="line">    <span class="attr">environment:</span>  </span><br><span class="line">      <span class="attr">JAVA_OPTS:</span> <span class="string">&quot;-javaagent:/opt/pinot/etc/jmx_prometheus_javaagent/jmx_prometheus_javaagent-0.12.0.jar=8888:/opt/pinot/etc/jmx_prometheus_javaagent/configs/pinot.yml -Dplugins.dir=/opt/pinot/plugins -Xms4G -Xmx4G -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -Xloggc:gc-pinot-broker.log&quot;</span>  </span><br><span class="line">      </span><br><span class="line">  <span class="attr">pinot-server:</span>  </span><br><span class="line">    <span class="attr">image:</span> <span class="string">apachepinot/pinot:0.9.3</span>  </span><br><span class="line">    <span class="attr">ports:</span>  </span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;8098:8098&quot;</span>  </span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;8888&quot;</span>  </span><br><span class="line">    <span class="attr">environment:</span>  </span><br><span class="line">      <span class="attr">JAVA_OPTS:</span> <span class="string">&quot;-javaagent:/opt/pinot/etc/jmx_prometheus_javaagent/jmx_prometheus_javaagent-0.12.0.jar=8888:/opt/pinot/etc/jmx_prometheus_javaagent/configs/pinot.yml -Dplugins.dir=/opt/pinot/plugins -Xms4G -Xmx16G -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -Xloggc:gc-pinot-server.log&quot;</span></span><br></pre></td></tr></table></figure>
-
-<p>The above are the four basic services needed to construct a Pinot, most of the same as the official document are omitted and only the parts I modified are listed. By the way, I have changed the image version to the new one, but let’s keep the official version in the example.</p>
-<p>The main changes are to the <code>ports</code> and <code>environment</code> of the three Pinot services, in order to make Pinot’s metrics available by Prometheus.</p>
-<p>Therefore, <code>ports</code> opens an additional <code>8888</code> and adds an additional <code>javaagent</code> parameter to <code>JAVA_OPTS</code>. The purpose of the <code>javaagent</code> is to enable the original Pinot JMX metrics to be web-based and exposed to Prometheus.</p>
-<p>So far, the <code>jmx_prometheus_javaagent.jar</code> in the official document does not include the version number, but I could not find the corresponding file from the official container, so I have to use the <code>jmx_prometheus_javaagent-0.12.0.jar</code> instead.</p>
-<h3 id="Monitoring"><a href="#Monitoring" class="headerlink" title="Monitoring"></a>Monitoring</h3><p>In order to observe the state of the services, we also need to build <code>Prometheus</code> and <code>Grafana</code>.</p>
-<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">prometheus:</span>  </span><br><span class="line">    <span class="attr">image:</span> <span class="string">prom/prometheus</span>  </span><br><span class="line">    <span class="attr">container_name:</span> <span class="string">monitoring-prometheus</span>  </span><br><span class="line">    <span class="attr">restart:</span> <span class="string">unless-stopped</span>  </span><br><span class="line">    <span class="attr">volumes:</span>  </span><br><span class="line">    <span class="bullet">-</span> <span class="string">monitoring-prometheus-data-1:/prometheus</span>  </span><br><span class="line">    <span class="bullet">-</span> <span class="string">./volumes/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml</span>  </span><br><span class="line">    <span class="attr">ports:</span>  </span><br><span class="line">    <span class="bullet">-</span> <span class="string">&quot;9090:9090&quot;</span>  </span><br><span class="line">  <span class="attr">grafana:</span>  </span><br><span class="line">    <span class="attr">image:</span> <span class="string">grafana/grafana</span>  </span><br><span class="line">    <span class="attr">volumes:</span>  </span><br><span class="line">    <span class="bullet">-</span> <span class="string">./volumes/grafana/provisioning:/etc/grafana/provisioning</span>  </span><br><span class="line">    <span class="bullet">-</span> <span class="string">./volumes/grafana/dashboards:/var/lib/grafana/dashboards</span>  </span><br><span class="line">    <span class="attr">ports:</span>  </span><br><span class="line">    <span class="bullet">-</span> <span class="string">&quot;3000:3000&quot;</span>  </span><br><span class="line">    <span class="attr">environment:</span>  </span><br><span class="line">      <span class="attr">GF_SERVER_ROOT_URL:</span> <span class="string">https://localhost:3000</span>  </span><br><span class="line">      <span class="attr">GF_SECURITY_ADMIN_PASSWORD:</span> <span class="string">password</span></span><br></pre></td></tr></table></figure>
-
-<p>In <code>volumes</code> we define the required configuration files for these two services.</p>
-<ul>
-<li>Prometheus needs to know where to fetch the metrics from, so it needs to set the FQDNs of the three Pinot services.</li>
-<li>Grafana requires data source settings and a Pinot-specific dashboard.</li>
-</ul>
-<p>After running <code>docker-compose</code>, we can view the dashboard from <code>https://localhost:3000</code>. The account and password are simply <code>admin</code> and <code>password</code>.</p>
-<h3 id="Apache-Presto"><a href="#Apache-Presto" class="headerlink" title="Apache Presto"></a>Apache Presto</h3><p>The last service is <a target="_blank" rel="noopener" href="https://prestodb.io/">Presto</a>.</p>
-<p>Why do we need Presto? Because Pinot supports SQL, but in fact Pinot does not support <code>JOIN</code>. If there is a need to merge two tables, it must be provided by an external SQL engine.</p>
-<p>Presto is a SQL engine that supports ANSI SQL and multiple data sources, including Pinot of course, so I chose to use Presto in my experiment.</p>
-<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">presto-coordinator:</span>  </span><br><span class="line">    <span class="attr">image:</span> <span class="string">apachepinot/pinot-presto</span>  </span><br><span class="line">    <span class="attr">restart:</span> <span class="string">unless-stopped</span>  </span><br><span class="line">    <span class="attr">ports:</span>  </span><br><span class="line">    <span class="bullet">-</span> <span class="string">&quot;18080:8080&quot;</span></span><br></pre></td></tr></table></figure>
-
-<p>Presto has two roles, coordinator and worker. In the experimental environment, we simply use the built-in worker of the coordinator.</p>
-<p>The official container <code>apachepinot/pinot-presto</code> is the coordinator by default without any settings, and already uses the FQDN <code>pinot-controller:9000</code>, so there is no need to change anything, we can use it directly.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>After cloning the Github repository, we can run <code>docker-compose up -d</code> directly to get the experimental environment up and running well.</p>
-<p>The whole experimental environment contains three key points.</p>
-<ol>
-<li>Apache Pinot: the streaming database itself.</li>
-<li>Prometheus and Grafana: the monitoring system that emulates the production environment.</li>
-<li>Apache Presto: a query capability that is not available in Pinot.</li>
-</ol>
-<p>By the way, the official document does not introduce how to use Kafka with security, only Kafka without security as an example.</p>
-<p>In the case of <a target="_blank" rel="noopener" href="https://www.confluent.io/">Confluent</a>, Kafka has built-in <code>SASL_SSL</code>, I refer to this article to set up Kafka’s account and password.<br><a target="_blank" rel="noopener" href="https://dev.startree.ai/docs/pinot/recipes/kafka-sasl">https://dev.startree.ai/docs/pinot/recipes/kafka-sasl</a></p>
-<p>This experimental environment may be expanded for some of my needs, such as adding Presto workers.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/building-apache-pinot-and-presto-bf91388c7df5">Medium</a></p>
-</blockquote>
-
+          <p>Recently, we have been surveying some streaming database solutions and the primary target is Apache Pinot, which fits our needs from the description and…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Building-Apache-Pinot-and-Presto/20221009/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1265,48 +869,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Start-from-a-small-step"><a href="#Start-from-a-small-step" class="headerlink" title="Start from a small step"></a>Start from a small step</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*iQy2PLCpXZfqodgR"></p>
-<p>Last time we talked about the <a target="_blank" rel="noopener" href="https://lazypro.medium.com/evolutionary-data-infrastructure-4ddce2ec8a7e">evolution of the data infrastructure</a>, the whole evolution process is as follows.</p>
-<ul>
-<li>Stage 0: None</li>
-<li>Stage 1: Batching</li>
-<li>Stage 2: Streaming</li>
-<li>Stage 3: Integrated</li>
-<li>Stage 4: Automation</li>
-<li>Stage 5: Decentralization</li>
-</ul>
-<p>But remember? The evolution from stage 1 to stage 2 was a bit weird in that we just dropped the batch processing we were using and built a new stream processing.</p>
-<p>In fact, a product that is already on production environment not make such a drastic change, but would choose an incremental migration process instead.</p>
-<p>Therefore, in this article, we will explain in detail how the migration from stage 1 to stage 2 will work in practice.</p>
-<h3 id="Stage-1-Batching"><a href="#Stage-1-Batching" class="headerlink" title="Stage 1: Batching"></a>Stage 1: Batching</h3><p>Let’s review the batch architecture again.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*VFCOm1n2s2IvBz_LI95seg.png"></p>
-<p>Under this architecture, we have a batch processing role responsible for archiving data from various services to the data warehouse. And batch processing also performs data pre-processing to generate structured data for accelerated analysis purposes.</p>
-<p>However, in order to support real-time analytics, we knew from the previous article that we had to introduce a streaming architecture, but at the same time we wanted to leave the original analytics functionality as is.</p>
-<p>In other words, it was necessary to add additional real-time analytics capabilities while maintaining the existing architecture and functionality.</p>
-<p>So, let’s start trying to add streaming architecture.</p>
-<h3 id="Stage-1-5-Batching-Streaming"><a href="#Stage-1-5-Batching-Streaming" class="headerlink" title="Stage 1.5: Batching + Streaming"></a>Stage 1.5: Batching + Streaming</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*-44jMZyW1Fb-yWb6q_Ihdw.png"></p>
-<p>In the previous article, we took an aggressive approach by simply dropping batch processing and replacing it with streaming. This would make the architecture simple, but comes at the cost of a complete rewrite of all the analysis, since the data from streaming is not in the same format as the data from batch processing.</p>
-<p>Therefore, we add an extra 1.5 stage to allow batch and streaming to coexist for a while until we could change the analysis framework to use streaming data sources for all subsequent analyses.</p>
-<p>The advantage of this is of course that we don’t need to do a Big Bang.</p>
-<blockquote>
-<p><em>As Martin Fowler reportedly said, “the only thing a Big Bang rewrite guarantees is a Big Bang!”.</em></p>
-</blockquote>
-<p>However, the drawback is obvious, when there is any requirement for modification, we have to implement both batch processing and streaming processing, which greatly increases the difficulty of maintenance.</p>
-<p>Therefore, although there is a 1.5 stage, it is important to realize that this is only a transition period and should not be considered as a solution.</p>
-<h3 id="Stage-2-Streaming"><a href="#Stage-2-Streaming" class="headerlink" title="Stage 2: Streaming"></a>Stage 2: Streaming</h3><p>Once we have a transition period, we can evolve more smoothly from batch processing to streaming processing. In the previous stage, we will gradually move all the functionality from batch processing to streaming processing.</p>
-<p>At the end, it’s just easier to take away the batch processing.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*ZIln13MG_xNyiLiT10GurA.png"></p>
-<p>But as I stated in <a target="_blank" rel="noopener" href="https://lazypro.medium.com/evolutionary-data-infrastructure-4ddce2ec8a7e">my previous article</a>, batch processing still has its value, so even if it is taken out of the main data pipeline, we will still have batch processing there.</p>
-<p>It will just change from being the primary data producer to a secondary one, regularly reorganizing the data in the data warehouse to improve data utilization. Of course, batch processing can also be used to move out-of-date data from the data warehouse to cold storage, further saving storage costs.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>The whole evolutionary process should be smooth and gradual.</p>
-<p>In order to avoid a Big Bang, it is a difficult choice to move from one architecture to another. Each migration should have as small impact as possible, but at the same time, it should not be too small to make the pain period too long.</p>
-<p>Overall, every organization has a different tempo. For an organization with sufficient human resources, this forward movement can be aggressive and fast, or on the contrary, measured.</p>
-<p>But in any case, it is important to understand the dilemma and come up with a reasonable enough approach and, more importantly, a complete migration plan.</p>
-<p>This planning process is actually as important as the architecture change.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/evolutionary-from-batching-to-streaming-7a9a7942922">Medium</a></p>
-</blockquote>
-
+          <p>Last time we talked about the evolution of the data infrastructure, the whole evolution process is as follows.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Evolutionary-from-Batching-to-Streaming/20221002/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1383,104 +954,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="From-Monolith-to-Self-service-Platform"><a href="#From-Monolith-to-Self-service-Platform" class="headerlink" title="From Monolith to Self-service Platform"></a>From Monolith to Self-service Platform</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*-SLCYT8CoQ_oMra8"></p>
-<p>All systems start as a small monolith. In the beginning, when resources and manpower are not sufficient, the monolith is the choice we have to make, even the data infrastructure is no exception.</p>
-<p>But as requirements increase, there are more and more scenarios that cannot be achieved by the current architecture, and the system must therefore evolve. Each time the system evolves, it is to solve the problems encountered, so it is necessary to understand the different aspects that need to be considered, and to use the most efficient engineering methods to achieve the goal.</p>
-<p>In this article, we will still start with a monolith, as we have done before.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/shift-from-monolith-to-cqrs-a34bab75617e">Shift from Monolith to CQRS</a></li>
-</ul>
-<p>But this time, our goal is not to serve a production environment, but to provide the data infrastructure behind all production environments.</p>
-<p>A data infrastructure is a “place” where all kinds of data are stored, either structured data or time series data or even raw data. The purpose of this big data (and they are really big) is to provide material for data analysis, business intelligence or machine learning.</p>
-<p>In addition to internal uses, there may also be user-facing functions, for example, a list of recommended products on an e-commerce website. The recommendation function is the most commonly used customer scenario for big data, such as recommended products in e-commerce websites and recommended videos in video platforms like Youtube. All of these are the result of analyzing, aggregating, and compiling after storing various user actions.</p>
-<p>After knowing today’s topic, let’s get to work.</p>
-<h3 id="Monolithic-architecture"><a href="#Monolithic-architecture" class="headerlink" title="Monolithic architecture"></a>Monolithic architecture</h3><p>Let’s begin with a monolithic architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*fnfQubpK1W0csgLyyeF2SQ.png"></p>
-<p>Whatever the service is, a typical monolithic architecture is a service paired with a database. All data analysis, business intelligence and machine learning run directly on this database.</p>
-<p>This is the simplest practice, but it is also the beginning of all products.</p>
-<p>Why do we show it in monolithic style? Wouldn’t it be better to do more?</p>
-<p>Well, if the product dies before it is popular, then the monolith will be enough to maintain full features. In order to avoid over-engineering and the investment cost getting exploded, we prefer to start with the easiest proof-of-concept monoliths.</p>
-<p>Of course, this architecture is sure to encounter problems. There are three common problems.</p>
-<ol>
-<li>The analysis affects the production performance.</li>
-<li>If the microservices are introduced, running analysis on each microservice’s database is suffered.</li>
-<li>It is very difficult to perform cross-service analysis.</li>
-</ol>
-<p>Various analyses inevitably take up a lot of database resources, so customers directly feel the poor performance during that time.</p>
-<p>In addition, when product requirements increase, we usually adopt microservices for rapid iteration, which means many service and database pairings are created. In order to be able to analyze various product requirements, it is necessary to build several analysis frameworks on every database.</p>
-<p>Moreover, even if each service can be analyzed individually, we cannot easily obtain a global view because the analytics are independent of each other.</p>
-<p>Therefore it is necessary to perform the first evolution.</p>
-<h3 id="Batch-processing"><a href="#Batch-processing" class="headerlink" title="Batch processing"></a>Batch processing</h3><p>We have two goals, firstly to have independent data storage so it does not directly affect the production environment, and secondly to be able to perform cross-service analysis.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_PWM4c8ojy06v3MKlfraOA.png"></p>
-<p>To achieve these goals, we set up a centralized data warehouse so that all data can be stored in one place. All analyses were migrated from the databases of each service to the data warehouse.</p>
-<p>We also need a batch processing role to collect data and even pre-process data periodically so that the data warehouse contains not only raw data but also structured data to speed up the analysis.</p>
-<p>For batch processing, I recommend using <a target="_blank" rel="noopener" href="https://airflow.apache.org/">Apache Airflow</a>, which is easy to manage and easy to script for various DAGs to address the needs of multiple batch processing scenarios.</p>
-<p>Such an architecture is simple but powerful enough to handle a wide range of analysis and reporting scenarios. Nevertheless, there are two drawbacks that cannot be easily solved.</p>
-<ol>
-<li>lack of real time</li>
-<li>lack of schema</li>
-</ol>
-<p>Due to the periodic batch tasks, we can’t do real-time analysis. If we run the task once an hour, then the data we see in the data warehouse is a snapshot of the previous hour’s data.</p>
-<p>In addition, batch tasks require knowledge of the data schema of each service in order to get the data correctly and save it to the corresponding warehouse table. Assuming our data warehouse is <a target="_blank" rel="noopener" href="https://cloud.google.com/bigquery">GCP BigQuery</a>, the schema in the warehouse table also needs to be created and modified manually.</p>
-<p>When the number of services is very large, just knowing the schema can take a lot of time, not to mention managing it.</p>
-<p>So, let’s do a second evolution.</p>
-<h3 id="Stream-processing"><a href="#Stream-processing" class="headerlink" title="Stream processing"></a>Stream processing</h3><p>To solve the real-time problem, the most straightforward idea is to use a streaming architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*MU10qBeAHHTmXSQ_kfG-Vw.png"></p>
-<p>First, all the database changes of the service are captured, then the changes are sent to the stream, and finally the stream is archived to the warehouse.</p>
-<p>But is there a way to solve the schema problem? The answer is, yes, through <a target="_blank" rel="noopener" href="https://github.com/confluentinc/kafka-connect-bigquery">KCBQ</a>.</p>
-<p>Let’s take a closer look at the internal architecture of streaming.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*9OSSVYgtWGiKqDT0luYXDQ.png"></p>
-<p>We use <a target="_blank" rel="noopener" href="https://debezium.io/">Debezium</a> to capture changes to each database and send the streams to Kafka, and later KCBQ subscribes to the Kafka streams and archives them to BigQuery.</p>
-<p>It is worth noting that KCBQ can automatically update the internal schema of BigQuery (setting needs to be enabled, and AVRO format must be used).</p>
-<p>At this stage, we have a complete data set for analysis, and we have enough data to process for all kinds of data analysis, both real time and batch. However, in the previous stage, we were able to accelerate the analysis by batching pre-processing to generate structured data, and we still want to retain this capability.</p>
-<p>In addition, although the data analysis is working properly, we are currently unable to support external customers to access the data. The main reason is the slow response time of data warehouse, which is a big problem when we need to interact with external customers. For example, if a recommendation list takes 5 minutes to be generated, the effectiveness of the recommendation will be close to zero.</p>
-<p>Furthermore, when the number of features to be provided to external customers increases, data warehouse can be difficult to handle. For example, search is a common feature, but the search performance of data warehouse is very poor.</p>
-<p>Therefore, we have to integrate batch processing and streaming processing so that this data infrastructure can flexibly support various customer-oriented functions.</p>
-<h3 id="Integrated-architecture"><a href="#Integrated-architecture" class="headerlink" title="Integrated architecture"></a>Integrated architecture</h3><p>We already have a batch architecture and a streaming architecture, now let’s integrate them properly.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*N_PMvKyt7o28zRWo3kYuwA.png"></p>
-<p>We still archive the changes from each database to the data warehouse through streaming, but we periodically use batch processing to pre-process the raw data for data analysis.</p>
-<p>At the same time, the streaming framework not only archives, but also aggregates the streams to generate real-time customer-facing data storage. For example, <code>ElasticSearch</code> is often used in search contexts, while the event-sourced view is used to provide customer-facing functions, e.g., recommendation lists.</p>
-<p>But these functions usually also require fact tables, which can be migrated from data warehouses if they are static, otherwise, they need to be implemented through <a target="_blank" rel="noopener" href="https://betterprogramming.pub/design-pattern-of-streaming-enrichment-17a9eb065eca">stream enrichment</a>.</p>
-<p>So let’s further have a look at the internals of streaming architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*fOuIl3-3-pTc9Wxk2MpRXw.png"></p>
-<p>The framework is basically the same as the previous one, but with a new role, <code>StreamAPI</code>.</p>
-<p>There is no specific framework specified in <code>StreamAPI</code>, even if using Kafka’s native library is fine.</p>
-<p>But if using the stream processing framework can save a lot of implementation efforts, such as data partitioning, fault tolerance, state persistence, and so on.</p>
-<p>Therefore, I still recommend using a streaming framework such as <a target="_blank" rel="noopener" href="https://flink.apache.org/">Apache Flink</a> or <a target="_blank" rel="noopener" href="https://kafka.apache.org/documentation/streams/">Apache Kafka Streams</a>.</p>
-<p>At this point, the entire data infrastructure is fully functional. Whether it is for internal data analysis or for external customers, this framework can meet the requirements.</p>
-<p>However, this architecture doesn’t mean that it’s done once and for all.</p>
-<p>The next problem is the management problem. So far, the most common task we need to do is not feature development, but the configuration and operation of so many middleware. For each new service, we need to build <code>Debezium</code>, add Kafka topic, configure the streaming framework, and determine the final <code>sink</code>. This process also applies to a new feature request.</p>
-<p>In addition, managing the permissions between all data stores is also a problem. When a new person comes into the organization, each participant in the framework has to grant some permissions. Similarly, when a new service or feature is launched, the permissions between services need to be managed.</p>
-<p>What’s more, when all the data is dumped into the data warehouse, we have to encrypt or mask the PII (personally identifiable information) to be compliant with legal requirements, such as GDPR.</p>
-<p>These tasks rely on a lot of manual work or semi-automatic scripts, which undoubtedly add a heavy load to a busy organization.</p>
-<h3 id="Automation-Self-service-Platform"><a href="#Automation-Self-service-Platform" class="headerlink" title="Automation (Self-service Platform)"></a>Automation (Self-service Platform)</h3><p>Therefore, it is necessary to establish a fully automated mechanism to solve all management issues of the data infrastructure.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*zfx9WYTuaqVWCX9iS7V6zg.png"></p>
-<p>Of course, this automation mechanism should ideally be self-service, and the most successful example I have seen is <a target="_blank" rel="noopener" href="https://netflixtechblog.com/keystone-real-time-stream-processing-platform-a3ee651812a">Netflix’s Keystone</a>.</p>
-<p>This automation platform involves very deep technical details, not an article can simply explain, so I only provide the features of this platform should have, as for the implementation details will depend on the practice of each organization.</p>
-<p>At the infrastructure level, in order to automate the establishment of settings and monitoring, it is necessary to achieve fully automated deployment through IaC (Infrastructure as Code).</p>
-<p>In order to address the issue of data ownership, there are three permission-related controls that should also be included in the IaC as follows.</p>
-<ul>
-<li>Identity Access Management, IAM</li>
-<li>Role Based Access Control, RBAC</li>
-<li>Access Control List, ACL</li>
-</ul>
-<p>Privacy issues require an easy-to-use interface that can be configured to determine what data must be masked. Data Loss Prevention, aka DLP, is also a very popular data privacy topic nowadays.</p>
-<p>As you can see from the above description, there are a lot of implementation details to achieve a fully automated management platform, and there are no shortcuts — implementation, implementation and lots of implementation.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This article is about the evolution of a monolithic architecture into a fully automated and fully functional data platform through continuous problem solving.</p>
-<p>However, there are still a lot of detailed technical selections in the evolution process, such as what data storage to use, what batch processing, and what real-time processing are all worthy of attention.</p>
-<p>Such an evolution requires a lot of human resources and time, so it is unlikely to be achieved in one step. If and only if we encounter a problem that cannot be solved, we will be forced to move to the next stage.</p>
-<p>In fact, even if we achieve an automated platform, the evolution is still not over.</p>
-<p>When all kinds of business requirements and all kinds of products and services have to rely on a single data engineer department, then human resources will encounter a bottleneck. How to solve it?</p>
-<p>Since we have a fully automated management platform, we can let each product department maintain its own data warehouse and data pipeline. The data engineer becomes the provider of the platform solution, not the owner of the data.</p>
-<blockquote>
-<p><em>The Data Mesh is born.</em></p>
-</blockquote>
-<p>However, there are many different approaches to the Data Mesh implementation, and there is no one-size-fits-all architecture pattern.</p>
-<p>This is all about the evolution of data infrastructure. If you have any special practices, please feel free to share them with me.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/evolutionary-data-infrastructure-4ddce2ec8a7e">Medium</a></p>
-</blockquote>
-
+          <p>All systems start as a small monolith. In the beginning, when resources and manpower are not sufficient, the monolith is the choice we have to make, even…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Evolutionary-Data-Infrastructure/20220925/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1557,50 +1039,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Archiving-MongoDB-Changes-to-AWS-S3"><a href="#Archiving-MongoDB-Changes-to-AWS-S3" class="headerlink" title="Archiving MongoDB Changes to AWS S3"></a>Archiving MongoDB Changes to AWS S3</h3><h4 id="Understanding-Hot-Cold-Separation"><a href="#Understanding-Hot-Cold-Separation" class="headerlink" title="Understanding Hot-Cold Separation"></a>Understanding Hot-Cold Separation</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*56Tzkt4dh5wRxRCi"></p>
-<p>In this article, we are going to introduce how to archive the audit logs stored in MongoDB to AWS S3, but before we start, let’s understand why we need it and the meaning of the need.</p>
-<p>Audit logs are records of user actions on the system, including signing in and out, modifying data, enabling a feature, and so on. These records are kept as part of the system security, and recent data is made available for users to view. Users may be interested in the last three months of related operations, but not in records older than that.</p>
-<p>Therefore, data that is older than three months is classified as hot data, while data that is older than three months gradually becomes warmer, i.e., rarely accessed, perhaps sometimes still. Data older than six months will be completely cold and will not be accessed except for data analysis and internal system auditing, and users will not care about the existence of such data.</p>
-<p>That is to say, if these cold data are still in the original database, it will consume a lot of resources, including hard disk space and indexes. So, we need a way to archive these data to a lower cost storage space, but we still need to make the cold data directly available when they are to be analyzed, instead of doing further migration.</p>
-<p>So, today’s title tells you that we will archive the data in MongoDB to AWS S3.</p>
-<p>There are several advantages to S3, first of all, the data in AWS S3 can be easily analyzed and SQL-compatible queries can be performed through AWS Athena.</p>
-<p>In addition, S3 is also a storage option supported by many data analytics platforms, such as Apache Spark.</p>
-<p>Furthermore, storage cost of S3 is very low. Moreover, if it is determined that the data in S3 is for preservation purposes only and not for query purposes, it can be easily transferred to much lower cost storage, such as AWS Glacier.</p>
-<h3 id="Hot-Cold-Separation-on-MongoDB"><a href="#Hot-Cold-Separation-on-MongoDB" class="headerlink" title="Hot-Cold Separation on MongoDB"></a>Hot-Cold Separation on MongoDB</h3><p>Now let’s review the requirement again.</p>
-<p>In order to reduce the storage cost, we need to move the past audit logs from MongoDB to AWS S3. In addition, we want this to be fully automated, and I don’t believe anyone wants to manually migrate data periodically.</p>
-<p>So what’s the best way to do this? Yes, through streaming.</p>
-<p>We have three things to do.</p>
-<ol>
-<li>Pass the events from the new audit log through MongoDB’s CDC (and ignore the delete events).</li>
-<li>The stream processor archives the stream events into AWS S3.</li>
-<li>Use MongoDB’s TTL index to automatically delete expired data when adding audit logs.</li>
-</ol>
-<p>By the way, the MongoDB mentioned here is not a self-hosted database, but a managed platform through Atlas. However, the same approach still applies to self-hosted databases, just with a little more setup and implementation than the managed platform.</p>
-<p>After knowing what to do, let’s work out a solution.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*84TBqEDTbTZ-ksnX.png"></p>
-<h3 id="Approach-Details"><a href="#Approach-Details" class="headerlink" title="Approach Details"></a>Approach Details</h3><p>Then, let’s explain the whole solution in detail and provide some key points worth discussing.</p>
-<p>The front services and databases are original to the architecture, only the back of the streaming chain is new. The entire chain ends with our destination, AWS S3.</p>
-<p>The first thing to do is to turn on Atlas’ built-in feature, <a target="_blank" rel="noopener" href="https://www.mongodb.com/docs/atlas/triggers/eventbridge/">EventBridge Triggers</a>, and since it is a built-in feature, it only requires a few simple settings following the official documentation. There are a few key points to note here, first we only need to send INSERT events, and we need to turn on the option to send full documents so that we can save the complete audit data.</p>
-<p>Next, we need to add a new rule to EventBridge’s third-party rules: all incoming events are sent to Kinesis, so that the source of the stream is established.</p>
-<p>In order to fully automate S3 archiving and save transmission costs as much as possible, we add Kinesis Firehose as the stream aggregator in the middle of Kinesis and S3. Through Firehose, we can aggregate a stream of events into a batch, and write to S3 in a batch process to save S3’s transmission cost.</p>
-<p>In this way, a fully automatic archiving is accomplished. All audit logs written to MongoDB will be archived into AWS S3 through streams.</p>
-<p>Let’s discuss a few topics.</p>
-<h3 id="Why-not-just-let-the-service-write-S3-directly"><a href="#Why-not-just-let-the-service-write-S3-directly" class="headerlink" title="Why not just let the service write S3 directly?"></a>Why not just let the service write S3 directly?</h3><p>There are two reasons.</p>
-<p>The first is that we can achieve the purpose without changing the original application by such modification.</p>
-<p>The other reason is that audit logs usually require transactional consistency, and it is difficult to ensure that MongoDB and AWS S3 are consistent when the primary database is MongoDB. What if writing MongoDB succeeds, but writing S3 fails?</p>
-<h3 id="Why-Kinesis-and-Firehose"><a href="#Why-Kinesis-and-Firehose" class="headerlink" title="Why Kinesis and Firehose?"></a>Why Kinesis and Firehose?</h3><p>In fact, we can retain one of them, if we want to keep only one I propose to keep Firehose, because we can reduce transmission costs through batch processing.</p>
-<p>But Kinesis has a benefit, if we later want to introduce event-driven architecture or streaming processing architecture, Kinesis can provide a very good extensibility.</p>
-<h3 id="Does-MongoDB’s-TTL-index-affect-database-performance"><a href="#Does-MongoDB’s-TTL-index-affect-database-performance" class="headerlink" title="Does MongoDB’s TTL index affect database performance?"></a>Does MongoDB’s TTL index affect database performance?</h3><p>Yes, it does, but the impact is limited in this context. This is because we will only keep the data for a certain period of time, for example, three months.</p>
-<p>Therefore, the amount of data is limited and the impact on the database is manageable.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Streaming can empower the scalability of the entire system design.</p>
-<p>Whether it’s through database CDC or events from microservices, it can effectively improve system availability and decouple business logic from data. That’s why I’ve been sharing the streaming architecture for the last few weeks.</p>
-<p>This time we experienced the convenience of streaming through the managed platform provided by AWS, a fully automated archiving system. Without the help of streaming, we would have to find a way to activate some scheduled mechanisms, such as a crontab, and get up once a day to check what audit logs needs to be moved, and to do large-scale data migration.</p>
-<p>If we use such a batch design, we will immediately encounter a problem, lack of real time. When we do data migration through periodic tasks, there is a data lag, for example, one day. Any data analysis performed on S3 will not get immediate results, but rather a snapshot of some point in time in the past, which is the biggest problem with batching.</p>
-<p>But we haven’t actually introduced some of the famous streaming framework yet, so maybe we’ll have a chance to do that in the future, but rather than actually operating streaming, I feel I’d share some more topics related to architecture and system design.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/archiving-mongodb-changes-to-aws-s3-9537f793d5a8">Medium</a></p>
-</blockquote>
-
+          <p>In this article, we are going to introduce how to archive the audit logs stored in MongoDB to AWS S3, but before we start, let’s understand why we need it…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/MongoDB/Archiving-MongoDB-Changes-to-AWS-S3/20220918/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 

@@ -274,48 +274,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="The-Mystery-of-MongoDB-Indexing"><a href="#The-Mystery-of-MongoDB-Indexing" class="headerlink" title="The Mystery of MongoDB Indexing"></a>The Mystery of MongoDB Indexing</h3><h4 id="Understand-the-ESR-Rule-and-Index-Intersection"><a href="#Understand-the-ESR-Rule-and-Index-Intersection" class="headerlink" title="Understand the ESR Rule and Index Intersection"></a>Understand the ESR Rule and Index Intersection</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*kJ-YeMcMK3K7POhJ"></p>
-<p>I believe we are all familiar with MySQL’s indexing rules. Because it is built from a B+ tree, MySQL indexes have a leftmost match rule. In order for the query to match the index, the columns used in MySQL query syntax are arranged from left to right. For example:</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> <span class="keyword">table</span> <span class="keyword">WHERE</span> a <span class="operator">=</span> <span class="number">1</span> <span class="keyword">AND</span> b <span class="operator">&gt;</span> <span class="number">2</span> <span class="keyword">ORDER</span> <span class="keyword">BY</span> c;</span><br></pre></td></tr></table></figure>
-
-<p>The most efficient index for such a query is a compound index like <code>(a, b, c)</code>. However, such an index cannot be applied to</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> <span class="keyword">table</span> <span class="keyword">WHERE</span> a <span class="operator">=</span> <span class="number">1</span> <span class="keyword">ORDER</span> <span class="keyword">BY</span> c;</span><br></pre></td></tr></table></figure>
-
-<p>This is because it lacks the necessary <code>b</code> column.</p>
-<p>This is the MySQL indexing rule, and in general, relational databases follow pretty much the same rule for implementation. However, there are subtle differences in MongoDB’s implementation with B-trees.</p>
-<h3 id="MongoDB-ESR-Rule"><a href="#MongoDB-ESR-Rule" class="headerlink" title="MongoDB ESR Rule"></a><a target="_blank" rel="noopener" href="https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-rule/#std-label-esr-indexing-rule">MongoDB ESR Rule</a></h3><p>We will continue to use the query mentioned in the previous section as a demonstration.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">db.<span class="property">table</span>.<span class="title function_">find</span>(&#123;<span class="attr">a</span>: <span class="number">1</span>, <span class="attr">b</span>: &#123;<span class="attr">$gt</span>: <span class="number">2</span>&#125;&#125;).<span class="title function_">sort</span>(&#123;<span class="attr">c</span>: <span class="number">1</span>&#125;)</span><br></pre></td></tr></table></figure>
-
-<p>Much the same as the MySQL query mentioned earlier, but with MongoDB’s MQL rewritten. However, the index that is valid for such a query is <code>(a, c, b)</code> instead of <code>(a, b, c)</code> as mentioned in the previous section.</p>
-<p>This is because MongoDB’s compound indexes must follow the ESR (Equality, Sort, Range) rule. Hence, in the above example, <code>b</code> is used for range matching and <code>c</code> is used for sorting, so the correct index order is <code>c</code> before <code>b</code>.</p>
-<h3 id="MongoDB-Index-Intersection"><a href="#MongoDB-Index-Intersection" class="headerlink" title="MongoDB Index Intersection"></a><a target="_blank" rel="noopener" href="https://www.mongodb.com/docs/manual/core/index-intersection/">MongoDB Index Intersection</a></h3><p>In addition to the ESR rules, which are different from relational databases, MongoDB has another mystery: it can use multiple (let’s say 2) indexes in the same query, which is called index intersection.</p>
-<p>Continue with the query in the previous section as an example.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">db.<span class="property">table</span>.<span class="title function_">find</span>(&#123;<span class="attr">a</span>: <span class="number">1</span>, <span class="attr">b</span>: &#123;<span class="attr">$gt</span>: <span class="number">2</span>&#125;&#125;).<span class="title function_">sort</span>(&#123;<span class="attr">c</span>: <span class="number">1</span>&#125;)</span><br></pre></td></tr></table></figure>
-
-<p>To improve the query performance, we suggest to use <code>(a, c, b)</code> compound index, but in fact, we can achieve the same result with two indexes.</p>
-<ol>
-<li>b</li>
-<li>(a, c)</li>
-</ol>
-<p>We create a single index <code>b</code> and a compound index <code>(a, c)</code>, which can also improve the query performance.</p>
-<p>Why do we use <code>(a, c)</code>? Because even index intersection must follow ESR rule, so we separate ES and R.</p>
-<p>What is the advantage of this? The biggest advantage is that the composition of the index becomes more flexible. If only one index <code>(a, c, b)</code> is created, then if <code>b</code> is queried alone, there is no matching index to use, so an additional index of <code>b</code> must be created. As we all know, indexes are actually a cost, which will take up memory and affect writing efficiency. In other words, if a more compact index can be used to cover more complex query conditions, then such an index would be more valuable.</p>
-<h3 id="MongoDB-ESR-“Hidden”-Rule"><a href="#MongoDB-ESR-“Hidden”-Rule" class="headerlink" title="MongoDB ESR “Hidden” Rule"></a><a target="_blank" rel="noopener" href="https://www.mongodb.com/docs/manual/tutorial/equality-sort-range-rule/#additional-considerations">MongoDB ESR “Hidden” Rule</a></h3><p>When using MySQL we use <code>IN</code> to do range queries, but <code>IN</code> is actually an equality in MySQL. That is to say, when the query is <code>WHERE a IN (2, 3)</code> is actually equivalent to <code>WHERE a = 2 OR a = 3</code>.</p>
-<p>However, in MongoDB, it is not.</p>
-<p>If you simply use a single column <code>$in</code> then it still has the same behavior as MySQL.</p>
-<p>For example, <code>find({a: {$in: [2, 3]}})</code> and <code>find({$or: [{a: 2}, {a: 3}]})</code> are equivalent, and both belong to E of the ESR rule.</p>
-<p>But if used with sort, then <code>$in</code> is treated as a range match, i.e. R. For instance:</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">find(&#123;a: &#123;$in: [2, 3]&#125;&#125;).sort(&#123;b: 1&#125;)</span><br></pre></td></tr></table></figure>
-
-<p>Here <code>a</code> is treated as R, so to meet such a query, the index to be created should be <code>(b, a)</code> instead of <code>(a, b)</code>.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>If you only have experience with relational databases, it’s easy to get confused by feature-rich NoSQL databases, especially since the underlying MongoDB is actually a B-tree family similar to relational databases. However, there are still significant differences in the implementation details.</p>
-<p>When creating MongoDB indexes, it is especially important to pay attention to ESR rule. Many users who have moved from MySQL can easily fall down on this rule without noticing it.</p>
-<p>In fact, even indexes using <code>(a, b, c)</code> don’t cause problems when the data volume is small; MongoDB sorts in memory, but when the data volume grows to a certain size, MongoDB can’t load the entire dataset in memory and uses hard disk accesses. Then the performance will be very tragic.</p>
-<p>Furthermore, the index intersection feature offers users more flexibility to create indexes and provides them with more diverse queries. However, it is also important to be aware of ESR rule when using index intersection in order not to lose more than you gain.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/the-mystery-of-mongodb-indexing-af61766647dc">Medium</a></p>
-</blockquote>
-
+          <p>I believe we are all familiar with MySQL’s indexing rules. Because it is built from a B+ tree, MySQL indexes have a leftmost match rule. In order for the…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/MongoDB/The-Mystery-of-MongoDB-Indexing/20220424/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -392,59 +359,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Put-on-your-software-architecture-hat"><a href="#Put-on-your-software-architecture-hat" class="headerlink" title="Put on your software architecture hat"></a>Put on your software architecture hat</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*W7YBIiPi7xBHFTvQ"></p>
-<p>Last two weeks, there was a gathering of architects, in which we talked about e-commerce websites actually having some regular patterns, so if you want to quickly provide a high-level design, how would you do it?</p>
-<p>This article is a record of that discussion, I will list our ideas based on my impressions, and then present the thinking of architects on this classic design pattern.</p>
-<h3 id="Define-Basic-Domain-Services"><a href="#Define-Basic-Domain-Services" class="headerlink" title="Define Basic Domain Services"></a>Define Basic Domain Services</h3><p>Usually, for a startup system or architecture, I would recommend starting with a monolith. After constructing the MVP (minimum viable product), the architecture evolves depending on the functional and non-functional requirements to see whether it should be decomposed into microservices or the more popular Service-oriented architecture a few years ago.</p>
-<p>But in any case, there will be a monolith as the basis for a quick launch and validation of the idea.</p>
-<p>However, for an e-commerce site, there is no need for quick validation because the success of an e-commerce site depends on the products and exposure strategy rather than the features. Therefore, for e-commerce sites, it is more important to be able to solve the problems that will be encountered in the foreseeable future.</p>
-<p>Here are a few practical examples.</p>
-<p>With the rapid growth of users, the demand for user management will increase significantly, so it is necessary for user-related functions to become a separate service to facilitate fast iteration of the development cycle.</p>
-<p>Inventory, as the number of users on the site rises, the product-related features will drive most of the traffic. Customers are always looking for the products they want on the site and viewing the inventory, so in order to handle the high volume of traffic, it must be able to scale horizontally on its own. Therefore, inventory will also become a standalone service.</p>
-<p>Another core function of an e-commerce website is the purchase and order management. When a customer places an order, external services such as cash flow and logistics must be integrated behind the scenes, and new functions such as connecting different cash flows need to be implemented continuously. However, this development cycle is obviously different from user-related functions, and the need for testing and integration is completely different from the user services, that is, the order must also become a service.</p>
-<p>Finally, we will define basic domain services as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*jtY6iexEvE_m9yN6h0SWxw.png"></p>
-<h3 id="Define-Databases"><a href="#Define-Databases" class="headerlink" title="Define Databases"></a>Define Databases</h3><p>In the previous section we mentioned that we have three independent services, User, Order and Inventory. Then we had to decide what database they should be using.</p>
-<p>For a system that is just starting up, I always recommend using the most mature technology that the team is most familiar with, while taking into account the various use cases.</p>
-<p>For this reason, I believe MySQL should be the best choice for services like Order Service and Inventory Service that require strong consistency. Although MySQL has always been criticized for its lack of horizontal scalability, there have been many new breakthroughs in recent years, and more and more distributed SQL is appearing. If the traffic of an e-commerce site rises to a bottleneck, then the pain of migrating from MySQL to distributed SQL will not be too much, after all, the applications barely need to be modified.</p>
-<p>In the case of User Service, this is more interesting. User-related management functions usually do not have strong consistency requirements, and user information and other data structures are varied and plentiful. As a document-based database, MongoDB can support various kinds of rich data presentation and provide a lot of management convenience. Of course, you can also use MySQL for User Service, but you need to put a little more effort into data normalization.</p>
-<p>Besides, if you use MongoDB to implement User Service, even if you have the need of strong consistency in the future, for example, if you want to give customers discount coupons, MongoDB can still provide enough strong consistency guarantee, since MongoDB also has transactions. However, it must be said that MongoDB transactions are not easy to code, which will increase the development effort.</p>
-<h3 id="Define-Communications"><a href="#Define-Communications" class="headerlink" title="Define Communications"></a>Define Communications</h3><p>Now we have three services in charge of their domain, but how do they communicate with each other? For instance, when a customer selects a product, then dispatches the order, billing and shipping, the three services must communicate with each other to complete the scenario.</p>
-<p>From my point of view, I would recommend that these three services be asynchronous. Although the overall process must ensure consistency, which dramatically increases the implementation effort, only asynchronization can tolerate high availability and high scalability. Availability and scalability are mandatory non-functional requirements for running an e-commerce site.</p>
-<p>For example, in the Black Friday promotion, there will be a large number of customers rushing to the website and placing a large number of orders, assuming that the three services communicate with each other synchronously, then the three services must scale at the same rate, which is obviously unreasonable.</p>
-<p>In addition, when an order must be served by all three services, and any one of them fails temporarily or the network is temporarily down, the whole order will fail. In other words, only through asynchronous communication can we ensure the availability and scalability required for e-commerce sites.</p>
-<p>At this point, we had a prototype of our system architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*x4cwl2bzztJeW-cn8c3O2w.png"></p>
-<p>However, there is one component that we haven’t decided yet, and that is what kind of queue system should be used for asynchronization. In my opinion, we should use <code>Kafka</code>. Why not use a pure message queue like <code>RabbitMQ</code>? One important reason is that, <code>Kafka</code> has higher throughput when it comes to handling large traffic from a promotion event.</p>
-<p>Moreover, for behaviors like order and payment, we all know it is sequential. To preserve the message order while a large number of messages are flooding the queue, it is necessary to scale horizontally through <code>Kafka</code>’s consumer groups so that messages can be handled faster and in order at the same time.</p>
-<h3 id="Sketch-Workflow"><a href="#Sketch-Workflow" class="headerlink" title="Sketch Workflow"></a>Sketch Workflow</h3><p>Once we have a simple system architecture, we begin to sketch out the entire order placement process.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*fiY_vLMN-fZhBOic1EEA_A.png"></p>
-<p>At the beginning, the customer places an order with the inventory service, and the inventory service only handles inventory-related tasks, e.g., pre-deducting inventory. The purpose of reducing inventory before the payment is to avoid competition when a large number of users are consuming, and if the inventory is not actually reduced until the last stage, then there is a high risk that a consumer will buy air.</p>
-<p>When the inventory service has finished processing, the order service is notified that it has taken over the entire transaction while informing the customer that the order has been placed. At this moment, only the order is established, and the payment must be redirected through the frontend so that the customer can properly communicate with the order service to proceed the billing.</p>
-<p>When the payment is completed, the order service will notify the user service. User service can then proceed with user-related tasks, like coupon issuance or user level upgrade. Finally, the inventory service and the order service are informed that the transaction has been successfully completed.</p>
-<p>Or if there is an error in the order service or user service, a message must be sent to inform the other participating services. Then the service that receives the notification can handle it accordingly, for example, the inventory service must add back the pre-reduced inventory.</p>
-<h3 id="But-Not-Enough"><a href="#But-Not-Enough" class="headerlink" title="But, Not Enough"></a>But, Not Enough</h3><p>Readers who have been subscribing to my articles should have seen this is a very typical <a target="_blank" rel="noopener" href="https://betterprogramming.pub/design-distributed-transaction-with-practical-examples-7b1d93fddb63">distributed transaction</a>, and the proper approach to distributed transaction is to always be resilient, i.e., resilient to the errors.</p>
-<p>As I described in my previous article, <a target="_blank" rel="noopener" href="https://betterprogramming.pub/implement-event-driven-architecture-with-minimal-effort-182c3bbe5524">to handle distributed transactions in an event-driven architecture</a>, an arbiter (crontab) is desired. The crontab detects periodically which events have not been handled correctly and takes corresponding actions to repair them.</p>
-<p>The specific details will not be explained again in this article. But we can know in addition to the three domain services, there is another service that monitors the entire workflow.</p>
-<h3 id="But-Still-Not-Enough"><a href="#But-Still-Not-Enough" class="headerlink" title="But, Still Not Enough"></a>But, Still Not Enough</h3><p>Because the entire transaction process is asynchronous, the user must be able to know exactly what the status of the order is, what stage it is at, and so on. Therefore, it is also necessary to have a service that subscribes to the messages sent by each service, and has its own database to record and store the status of all transactions.</p>
-<p>This approach is also known as <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/shift-from-monolith-to-cqrs-a34bab75617e">CQRS</a>. The entire workflow is observed through a standalone cross-domain service, but unlike an arbiter, this observer does not actually participate in the workflow, nor does it make any kind of changes to the workflow.</p>
-<p>The observer exists only to allow the customer to get a proper overview of the workflow.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>E-commerce websites can be considered as the textbook of all backend architectures. All kinds of problems that backend engineers need to deal with will appear on e-commerce websites, but the books currently available on the market often only provide a monolithic solution, and focus on how to implement those functional requirements.</p>
-<p>But as backend experts, we all know using a monolith to run an e-commerce site is ultimately a dead end. Unless the product is completely unsellable, it will sooner or later face the challenge of traffic and availability.</p>
-<p>Although this article is a casual conversation among architects, it is actually a look at the challenges we encounter on a daily routine from a different perspective. Why does a startup e-commerce site need to have five services?</p>
-<ul>
-<li>To add new features more quickly and to have independent integration and testing processes, microservices must be segmented into domains.</li>
-<li>To have high availability and scalability, the coupling between domains must be reduced.</li>
-<li>For better fault tolerance, a resilient error recovery mechanism must be established.</li>
-<li>For a better user experience, a comprehensive presentation of the whole picture must be implemented.</li>
-</ul>
-<p>Previously, I often mentioned the drawbacks of microservices, eg <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/original-sin-of-microservices-part-1-90461ddcefb">Original Sin of Microservices, Part 1</a> and <a target="_blank" rel="noopener" href="https://lazypro.medium.com/original-sin-of-microservices-part-2-8856c0e8426d">Original Sin of Microservices, Part 2</a>.</p>
-<p>But this does not mean I totally reject microservices, instead I hope we can all face microservices with a correct attitude, not as the holy grail but also not as the devil.</p>
-<p>The right trade-off is always the most important core concept of software architecture.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/design-an-e-commerce-website-from-a-high-level-perspective-184618741ee8">Medium</a></p>
-</blockquote>
-
+          <p>Last two weeks, there was a gathering of architects, in which we talked about e-commerce websites actually having some regular patterns, so if you want to…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Microservice/Design-an-E-commerce-Website-From-a-High-level-Perspective/20220417/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -521,79 +444,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Introduction-to-Unleash-and-LaunchDarkly-to-understand-their-capabilities"><a href="#Introduction-to-Unleash-and-LaunchDarkly-to-understand-their-capabilities" class="headerlink" title="Introduction to Unleash and LaunchDarkly to understand their capabilities"></a>Introduction to Unleash and LaunchDarkly to understand their capabilities</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*kWUD-NYxWO1v4ksv"></p>
-<p>In the <a target="_blank" rel="noopener" href="https://betterprogramming.pub/feature-toggle-introduction-68d58f5c709">previous article</a>, we introduced the timing and usage scenarios of feature toggles. In this article, we will pick two of the more well-known solutions, <a target="_blank" rel="noopener" href="https://www.getunleash.io/">Unleash</a> and <a target="_blank" rel="noopener" href="https://launchdarkly.com/">LaunchDarkly</a>, to provide a basic introduction and my experience.</p>
-<p>Before I begin, let me briefly describe the essential requirements for a feature toggle solution must be.</p>
-<ol>
-<li>Easy-to-use website.</li>
-<li>Easy to integrate SDK.</li>
-<li>Ability to implement 4 types of feature toggles.</li>
-</ol>
-<ul>
-<li>Release toggle: You can percentage rollout to achieve canary deployment.</li>
-<li>Ops toggle: Similar to the release toggle, the percentage adjustment function is also required.</li>
-<li>Experiment toggle: To be able to carry additional information within the toggle, not just true or false.</li>
-<li>Permission toggle: When making toggle judgments, it is important to be able to use additional dynamic parameters such as user id.</li>
-</ul>
-<p>Both Unleash and LaunchDarkly can satisfy these three criteria, and although there are some differences in capability, the basic operation of the feature toggle is not a problem at all.</p>
-<h3 id="Unleash"><a href="#Unleash" class="headerlink" title="Unleash"></a><a target="_blank" rel="noopener" href="https://www.getunleash.io/">Unleash</a></h3><p>Unleash is a mature solution for feature toggle, providing not only an online paid solution but also a self-hosted open-source solution. Therefore, I believe it is very suitable for internal experiments in organizations, after all, it is free. If you have good results with feature toggles, then you can consider upgrading to Unleash’s enterprise solution or switching to another solution.</p>
-<p>Unleash’s open-source solution is very simple in architecture, requiring only an API and a PostgreSQL. There is no cache in the system architecture, so you can understand that every time you get a feature toggle it is run directly on the database, but if you only apply Unleash to the backend environment and only use the server-side SDK, then this amount of usage is indeed not a big deal.</p>
-<p>On the other hand, the SDK provided by Unleash uses a polling mechanism, asking for results every 15 seconds and storing the results in each instance’s memory. This also effectively reduces the frequency of actually touching the database, but at the price of taking up to 15 seconds for changes to take effect. From my point of view, 15 seconds is not an intolerable period, so it is completely acceptable.</p>
-<p>It is also very simple to use, first initialize the Unleash instance, and then it will work properly. All the following examples use Node.js as a demonstration.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> unleash = <span class="built_in">require</span>(<span class="string">&#x27;unleash-client&#x27;</span>);</span><br></pre></td></tr></table></figure>
-
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">unleash.initialize(&#123;  </span><br><span class="line">  url: &#x27;https://YOUR-API-URL&#x27;,  </span><br><span class="line">  appName: &#x27;my-node-name&#x27;,  </span><br><span class="line">  environment: process.env.APP_ENV,  </span><br><span class="line">  customHeaders: &#123; Authorization: &#x27;SOME-SECRET&#x27; &#125;,  </span><br><span class="line">&#125;);</span><br></pre></td></tr></table></figure>
-
-<p>The initialization process needs to set <code>environment</code>, but in an open-source solution, this parameter is irrelevant because the open-source solution only provides one set of environments. Ideally, it should be possible to generate a corresponding set of settings with various online environments, eg: staging and production.</p>
-<p>In an open-source solution, the only way to distinguish between environments is by using the name of the toggle as follows.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">const stgToggle = unleash.isEnabled(&#x27;featureA-stg&#x27;);  </span><br><span class="line">const prodToggle = unleash.isEnabled(&#x27;featureA-prod&#x27;);</span><br></pre></td></tr></table></figure>
-
-<p>This can be quite useful when the number of toggles is small, but when the number of toggles becomes large, it can be challenging to manage.</p>
-<p>How to use Unleash to make an experiment toggle? We can do this by using Unleash’s <code>unleash.getVariant</code>, which is additional information that can be attached to the feature toggle and is easily configured on the Unleash web page.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">const variant = unleash.getVariant(&#x27;featureA&#x27;);</span><br></pre></td></tr></table></figure>
-
-<p>In addition, it is very simple to complete the permission toggle, just bring in the context when <code>isEnabled</code>.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> context = &#123;  </span><br><span class="line">  <span class="attr">userId</span>: <span class="string">&#x27;123&#x27;</span>,  </span><br><span class="line">  <span class="attr">sessionId</span>: <span class="string">&#x27;123123-123-123&#x27;</span>,  </span><br><span class="line">  <span class="attr">remoteAddress</span>: <span class="string">&#x27;127.0.0.1&#x27;</span>,  </span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">const enabled = isEnabled(&#x27;featureA&#x27;, context);</span><br></pre></td></tr></table></figure>
-
-<p>Furthermore, Unleash offers multiple different deployment strategies.</p>
-<ol>
-<li>Standard: Every time, the result will be the same.</li>
-<li>Gradual rollout: It can be set to a specific ratio, so that the result of each time the toggle is asked is determined by chance.</li>
-<li>UserIDs: Use <code>userId</code> in the context to enable targets that satisfy a specific <code>userId</code>.</li>
-<li>IPs: Use <code>sessionId</code> in the context to enable targets that satisfy a specific <code>sessionId</code>.</li>
-<li>Hosts: Use <code>remoteAddress</code> in the context to enable targets that satisfy a specific <code>remoteAddress</code>.</li>
-</ol>
-<p>Thus far in the introduction, we should be able to satisfy the essential use cases of feature toggles with Unleash. However, the functionality of Unleash is very simple in terms of toggling, and there are several challenges that are not easily overcome in the use of Unleash.</p>
-<ol>
-<li>There are only three special contexts that can be used for the deployment strategy, and there is only a judgment of equal or not, and there is no operator provided for either greater than or less than. If you need to implement <a target="_blank" rel="noopener" href="https://github.com/Unleash/unleash-client-node#custom-strategies">custom strategy</a>, you have to inherit the base class of SDK and implement it by yourself.</li>
-<li>Unleash supports the use of multiple policies on a single toggle, but the relationship between the policies is OR. For example, it is not possible to enable a toggle to a specific user in a specific location because the <code>userId</code> and <code>sessionId</code> cannot be AND.</li>
-<li>When choosing a gradual rollout, it can only set one specific rule. For instance, you cannot group by <code>userId</code> and have 40% of the users enabled, because you cannot mix multiple conditions. Otherwise, you can only use totally random distribution.</li>
-</ol>
-<h3 id="LaunchDarkly"><a href="#LaunchDarkly" class="headerlink" title="LaunchDarkly"></a><a target="_blank" rel="noopener" href="https://launchdarkly.com/">LaunchDarkly</a></h3><p>LaunchDarkly is another common solution. It does not provide a free open source solution, in other words, it is only available as a paid commercial solution.</p>
-<p>It is very similar to Unleash in use, and requires initialization at first.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> ld = <span class="built_in">require</span>(<span class="string">&#x27;launchdarkly-node-server-sdk&#x27;</span>);</span><br></pre></td></tr></table></figure>
-
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">const client = ld.init(&#x27;YOUR_SDK_KEY&#x27;);</span><br></pre></td></tr></table></figure>
-
-<p>Unlike Unleash, it does not need to set the environment parameters in the initialization, because the key has already defined in which environment. The next step is to pick up the corresponding feature toggles.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> user = &#123;  </span><br><span class="line">  <span class="attr">firstName</span>: <span class="string">&#x27;Bob&#x27;</span>,  </span><br><span class="line">  <span class="attr">lastName</span>: <span class="string">&#x27;Loblaw&#x27;</span>,  </span><br><span class="line">  <span class="attr">key</span>: <span class="string">&#x27;example-user-key&#x27;</span>,  </span><br><span class="line">&#125;;  </span><br><span class="line"><span class="keyword">const</span> value = <span class="keyword">await</span> client.<span class="title function_">variation</span>(<span class="string">&#x27;YOUR_FLAG_KEY&#x27;</span>, user, <span class="literal">false</span>);</span><br></pre></td></tr></table></figure>
-
-<p>Two things are worth noting here: LaunchDarkly’s user is equivalent to Unleash’s context, but LaunchDarkly’s user is more flexible; Unleash’s context is only available for those specific attributes that are predefined, but LaunchDarkly can use any attribute and only needs to be configure it on the admin page.</p>
-<p>Another point is that Unleash splits the toggle and extra information into two methods, <code>isEnabled</code> and <code>getVariant</code>, but in the LaunchDarkly world, the toggle and extra information are one and the same. That is to say, the <code>value</code> you get through <code>variation</code> already contains the extra information. The <code>value</code> can be a boolean, an integer, a string, or JSON, depending on the setting.</p>
-<p>As for the percentage rollout provided by Unleash, LaunchDarkly also provides it, and it is even more powerful. Not only setting a ratio, LaunchDarkly is a composite attribute toggle, so more than two possibilities can exist at the same time, so you can directly adjust the percentage of each possibility in the percentage setting.</p>
-<p>In addition, LanuchDarkly provides a very powerful rules engine. Unlike Unleash’s monotonous deployment strategy, LauchDarkly can freely set rules for AND, OR, IN, and other matching operations. Moreover, during the percentage rollout, it can also mix percentages and various rules to achieve a very strong conditional matching.</p>
-<p>Due to LaunchDarkly’s entirely freestyle <code>user</code> and powerful rule engine, basically, LaunchDarkly can implement any application scenario you want.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Currently, the toggle update relies on a polling mechanism, so it takes a while for the settings on the website to really reflect on the system behavior. The solution is also proposed in the new version of LaunchDarkly, which provides a streaming mechanism to get instant feedback. However, for the system, it must also consider whether the network environment can tolerate so many persistent connections. This is beyond the scope of this article, so I will not explain it further.</p>
-<p>In fact, the feature toggle solution provides much more than just the toggle itself, how to do access control, audit log, and SSO and other additional features are equally important. However, different payment solutions provide different payment functions, and those functions have actually been detached from the demands of feature toggles, so this article does not introduce those additional functions of Unleash and LaunchDarkly.</p>
-<p>In terms of feature toggling itself, Unleash provides a basic experimental environment in which you can build a feature toggling system in your organization with very little overhead. Unleash also provides all the fundamental features required for feature toggling. For an organization that is just starting up, Unleash provides a great experimental vehicle that can be used as a warm start.</p>
-<p>Once the feature toggle is integrated into an organization’s development process, LaunchDarkly is a good choice for organizations that need to customize the use of the toggle for more situations. LaunchDarkly provides a simple and intuitive experience for setting and matching customization rules.</p>
-<p>From my experience, it is sufficient for small organizations to use Unleash, and the self-hosted solution is simple but enough for most use cases. As long as there are no complex rules to match, there is no need to spend money on other commercial solutions, but if you are having more and more management needs with open source Unleash, then it is necessary to consider commercial solutions and evaluate them carefully. In my opinion, LaunchDarkly is also good.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/unleash-vs-launchdarkly-c35f586ccf49">Medium</a></p>
-</blockquote>
-
+          <p>In the previous article, we introduced the timing and usage scenarios of feature toggles. In this article, we will pick two of the more well-known…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/Unleash-vs-LaunchDarkly-A-Look-at-Feature-Toggling-Solutions/20220410/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -670,83 +529,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Introduction-to-Feature-Toggling—-Types-Use-Cases-and-Implementation"><a href="#Introduction-to-Feature-Toggling—-Types-Use-Cases-and-Implementation" class="headerlink" title="Introduction to Feature Toggling— Types, Use Cases, and Implementation"></a>Introduction to Feature Toggling— Types, Use Cases, and Implementation</h3><h4 id="Know-the-many-scenarios-where-feature-toggles-can-be-used-and-how-to-treat-them-properly"><a href="#Know-the-many-scenarios-where-feature-toggles-can-be-used-and-how-to-treat-them-properly" class="headerlink" title="Know the many scenarios where feature toggles can be used and how to treat them properly"></a>Know the many scenarios where feature toggles can be used and how to treat them properly</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*92ROY5iQcpAhd5PG"></p>
-<p>I have been using <a target="_blank" rel="noopener" href="https://lazypro.medium.com/trunk-based-development-can-help-4bb425595c00">trunk-based development</a> for some time to improve productivity in the team I supervise. In order to perform trunk-based development smoothly, feature toggle plays an important role in it, so I use this article to introduce feature toggles, what kinds of toggles are included and how to use them.</p>
-<p>But before we get to that, let’s talk about a concept that is easily confused. What is the difference between feature toggle and configuration?</p>
-<p>First, wherever a configuration is stored, such as a file, or a central storage system, such as <a target="_blank" rel="noopener" href="https://www.consul.io/docs/intro">Consul by HashiCorp</a>, it is considered static. When the system is initialized, the entire configuration file is stored in each instance’s memory to reduce unnecessary I&#x2F;O overhead. That is, if a setting is to be modified, the associated instance must be restarted in order to reload the setting into memory.</p>
-<p>On the other hand, a feature toggle does not work this way; a feature toggle calls the management system each time to get the current settings for the instance or even the feature. Therefore, the feature toggle is more dynamic than the configuration.</p>
-<p>Let’s use code as an example.</p>
-<p>If it is a configuration file, it will look like the following.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> config = <span class="title function_">loadConfigFromSomewhere</span>();  </span><br><span class="line"><span class="keyword">function</span> <span class="title function_">foo</span>(<span class="params"></span>) &#123;  </span><br><span class="line">    <span class="keyword">if</span> (config.<span class="property">featureA</span>) <span class="title function_">doA</span>();  </span><br><span class="line">    <span class="keyword">else</span> <span class="title function_">doB</span>();  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>As for the feature toggle, it is a little different.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> connection = <span class="title function_">initFeatureToggle</span>();  </span><br><span class="line"><span class="keyword">function</span> <span class="title function_">bar</span>(<span class="params"></span>) &#123;  </span><br><span class="line">    <span class="keyword">if</span> (connection.<span class="title function_">isEnabled</span>(<span class="string">&quot;featureA&quot;</span>)) <span class="title function_">doA</span>();  </span><br><span class="line">    <span class="keyword">else</span> <span class="title function_">doB</span>();  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>As you can see from the above example, the configuration is fixed after <code>loadConfigFromSomewhere</code>, and then the value is just taken from the variable. However, the feature toggle may get a different result each time when calling <code>isEnabled</code>, depending on the current environment.</p>
-<h3 id="What-kinds-of-feature-toggles-are-there"><a href="#What-kinds-of-feature-toggles-are-there" class="headerlink" title="What kinds of feature toggles are there?"></a>What kinds of feature toggles are there?</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*T7Hdo7lVIXXrxnag.png"></p>
-<p>There are four types of feature toggles.</p>
-<ol>
-<li>Release Toggles</li>
-<li>Ops Toggles</li>
-<li>Experiment Toggles</li>
-<li>Permission Toggles</li>
-</ol>
-<p>There are two dimensions in the diagram, dynamism and longevity.</p>
-<ul>
-<li>Dynamism said that the frequency of the toggle will be changed, the closer to the right side means the more frequently the toggle will be changed.</li>
-<li>Longevity refers to how long the toggle will stay in the source code, the closer to the bottom the shorter the retention time.</li>
-</ul>
-<p>The release toggle in the blue area is relatively static and is only used when a feature is released, and will be removed when the feature is stable. On the other hand, the toggles in the green area are relatively dynamic and may change according to various needs.</p>
-<h3 id="Release-Toggles"><a href="#Release-Toggles" class="headerlink" title="Release Toggles"></a>Release Toggles</h3><p>Release toggle is the most commonly used form of toggle and is intended to control the impact scope of each release.</p>
-<p>Assuming there is a new requirement for this release, the code for that new requirement should be fully encapsulated by the toggle for this release. At the moment of release, the default toggle should be off, in other words, the behavior of this release and the last release should be exactly the same.</p>
-<p>When the release is successful, the toggle can be turned on gradually on demand. At first, it may be 1% of the calls will get turned on, then 5%, then 10% and so on. In this way, the functionality is gradually opened to 100%. Such an approach is also known as the canary release.</p>
-<p>Alternatively, the toggle is turned on all the way at the beginning. Once any problem is encountered, the toggle is turned off completely to avoid a disaster affecting the entire system. The practice is known as blue-green deployment.</p>
-<p>It is important to note that the life cycle of these release toggles should be just a short period of time. These toggles should be removed from the code as soon as it is determined that the functionality is stable. If you don’t do this, the code will be filled with more and more toggles, which in return will cause a maintenance effort.</p>
-<h3 id="Ops-Toggles"><a href="#Ops-Toggles" class="headerlink" title="Ops Toggles"></a>Ops Toggles</h3><p>Ops toggles are different from release toggles because release toggles are designed to react to each release, but ops toggles are designed to handle changes to the infrastructure. When the infrastructure has to be upgraded or migrated for some purpose, it can be managed through ops toggles.</p>
-<p>For example, if a system starts with a distributed tracking system called <code>Elastic APM</code> and wants to replace it with <code>jaeger</code> for budget or maintenance reasons, then an ops toggle can be used to switch between the two systems. Until we are sure that <code>jaeger</code> can be operated correctly, the two systems will coexist, possibly with a half-monitoring ratio of 50-50. The ops toggle will remain in place until we are confident that we can replace the original system with <code>jaeger</code>, so the duration will be much longer than the release toggle.</p>
-<p>Another example of using ops toggle is a manual circuit breaker. For a high throughput system, a rate limit algorithm is usually implemented, but once the traffic reaches a certain level, it is necessary to directly cut off the excess traffic to avoid impacting the whole system. It is ideal for the system to be able to adjust and recover itself, however, such a mechanism is highly complex and difficult to do well at the beginning, so ops toggle is a good choice.</p>
-<p>This toggle will also exist for a long time until the developer has a way to implement an automatic mechanism.</p>
-<h3 id="Experiment-Toggles"><a href="#Experiment-Toggles" class="headerlink" title="Experiment Toggles"></a>Experiment Toggles</h3><p>Experiment toggles, as the name suggests, are toggles that are used to perform experiments. When a feature has two different behaviors and we want to evaluate the effectiveness of these two behaviors, we use experiment toggles, and the process of experimentation is called A&#x2F;B testing.</p>
-<p>It operates a bit like a release toggle, but unlike a release toggle that allows old and new behaviors to coexist, an experiment toggle allows two new behaviors to coexist. It may even be possible to bring in more experimental parameters through experiment toggles to make the whole experimental process more flexible and efficient.</p>
-<p>Yes, most of the feature toggles can carry additional parameters, not just true or false. Therefore, this can play the most accelerating role for the constantly changing experimental environment.</p>
-<p>Just like other toggles, the experiment toggles should be removed from the code after the experiment is done and the results are confirmed.</p>
-<h3 id="Permission-Toggles"><a href="#Permission-Toggles" class="headerlink" title="Permission Toggles"></a>Permission Toggles</h3><p>This last one is the most complex applicable case. From the diagram, we can see that it is both dynamic and long-lived.</p>
-<p>Then, what exactly is the existence of this toggle?</p>
-<p>From my point of view, it has two scenarios, one is the system-wide access control and another is the product level access control.</p>
-<p>System-wide access control means that there are certain functions or operations that are only available to specific users, thus we manage these restricted functions through permissions toggles. A little hard to imagine? I’ll provide a pseudo code.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">restrictedFunction</span>(<span class="params"></span>) &#123;  </span><br><span class="line">    <span class="keyword">const</span> metadata = &#123;userId, userLevel, userRole&#125;;  </span><br><span class="line">    <span class="keyword">if</span> (connection.<span class="title function_">isEabled</span>(<span class="string">&quot;featureA&quot;</span>, metadata))  </span><br><span class="line">        <span class="title function_">doFunction</span>();  </span><br><span class="line">    <span class="keyword">else</span> <span class="keyword">return</span>;  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>From the above example, we can know that this specific function is only allowed for certain users, and the user must verify his <code>Id</code>, <code>Level</code> and <code>Role</code> to make sure he meets the eligibility criteria before the function is available, otherwise, it will be skipped.</p>
-<p>Such a toggle seems to be very stable, right? In fact, it is not, the verification method may change, originally only <code>Id</code> and <code>Level</code> maybe required, until one day due to demand and add <code>Role</code>. So the rules of the toggle may change with requirements, and the usage context of the toggle may also change as requirements expand.</p>
-<h3 id="How-to-use-feature-toggles-correctly"><a href="#How-to-use-feature-toggles-correctly" class="headerlink" title="How to use feature toggles correctly?"></a>How to use feature toggles correctly?</h3><p>We’ve already seen what the code looks like when using the feature toggle.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> connection = <span class="title function_">initFeatureToggle</span>();  </span><br><span class="line"><span class="keyword">function</span> <span class="title function_">bar</span>(<span class="params"></span>) &#123;  </span><br><span class="line">    <span class="keyword">if</span> (connection.<span class="title function_">isEnabled</span>(<span class="string">&quot;featureA&quot;</span>)) <span class="title function_">doA</span>();  </span><br><span class="line">    <span class="keyword">else</span> <span class="title function_">doB</span>();  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>When more and more toggles are made, there will be more and more if-else in between, which actually violates most of the clean code principles. Therefore, you should be extra careful when using feature toggle and follow a few basic principles.</p>
-<ol>
-<li>Use only where needed.</li>
-<li>control the number of toggles.</li>
-<li>Toggles do not overlap with each other.</li>
-<li>Regularly clear the useless toggles.</li>
-</ol>
-<p>In addition, the code of using toggles will eventually become as follows.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">bar</span>(<span class="params"></span>) &#123;  </span><br><span class="line">    <span class="title function_">doB</span>();  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>Because of this, it is very important to be able to remove toggles easily. I recommend using the <em>Factory Method</em> and encapsulating the code with a feature toggle so that only the product inside the <em>Factory Method</em> is removed when removing toggles and not all the external callers are touched. Here is a simple demonstration.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">factory</span>(<span class="params"></span>)  </span><br><span class="line">&#123;  </span><br><span class="line">    <span class="keyword">if</span> ( connection.<span class="title function_">isEnabled</span>(<span class="string">&quot;featureA&quot;</span>, metadata) ) &#123;  </span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">NewHandler</span>();  </span><br><span class="line">    &#125; <span class="keyword">else</span> &#123;  </span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">OrigHandler</span>();  </span><br><span class="line">    &#125;  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">// qwer.js  </span><br><span class="line">factory().doA();  </span><br><span class="line">// asdf.js  </span><br><span class="line">factory().doB();  </span><br><span class="line">// zxcv.js  </span><br><span class="line">factory().doC();</span><br></pre></td></tr></table></figure>
-
-<p>Wrapping the whole feature toggle judgment in the factory method, the external caller doesn’t need to know whether he gets a new or old handler. when removing the feature toggle in the future, we only needs to modify the factory method and drop the <code>OrigHandler</code>.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">factory</span>(<span class="params"></span>)  </span><br><span class="line">&#123;  </span><br><span class="line">    <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">NewHandler</span>();  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>As a result, whether it is <code>qwer.js</code>, <code>asdf.js</code> or <code>zxcv.js</code> do not need to change.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This time we talked about the many scenarios where feature toggles can be used and how to treat them properly, and you should know why trunk-based development needs feature toggles so much because new versions are released frequently and to avoid affecting the online environment. So all unstable modifications must have a mechanism to isolate them. Feature toggles are exactly such a role.</p>
-<p>Another commonly mentioned use case in using feature toggles is that once a toggle is modified, it must immediately react to some online functionality. Such a requirement can be achieved through <em>Observer Pattern</em>, but I don’t recommend this kind of conjunction. After all, we know that these toggles will eventually be removed and they should not be involved in the whole domain model, instead, they play the role of coordinator, coordinating between people and systems.</p>
-<p>In this article, we have only discussed the use of feature toggles and their considerations, without mentioning specific solutions. Next time I will introduce two famous providers of feature toggle, <a target="_blank" rel="noopener" href="https://lazypro.medium.com/unleash-vs-launchdarkly-c35f586ccf49">LaunchDarkly and Unleash</a>, and provide some comments and guidelines based on my experience with them respectively.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/feature-toggle-introduction-68d58f5c709">Medium</a></p>
-</blockquote>
-
+          <p>I have been using trunk-based development for some time to improve productivity in the team I supervise. In order to perform trunk-based development…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/Introduction-to-Feature-Toggling-Types-Use-Cases-and-Implementation/20220403/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -823,86 +614,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Original-Sin-of-Microservices-Part-2"><a href="#Original-Sin-of-Microservices-Part-2" class="headerlink" title="Original Sin of Microservices, Part 2"></a>Original Sin of Microservices, Part 2</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*HO6bSdlPnOyQgZtl.jpg"></p>
-<p>Last time, we talked about <a target="_blank" rel="noopener" href="https://lazypro.medium.com/original-sin-of-microservices-part-1-90461ddcefb">8 fallacies of distributed computing</a> and why our systems end up being more complex than we ever imagined. In our last conclusion, we mentioned that two nodes already have a lot of aspects to consider, let alone a microservice architecture.</p>
-<p>Microservice architectures have many additional dilemmas to face. Therefore, in this article, we will introduce what are the challenges of designing a microservice architecture.</p>
-<h3 id="9-challenges-of-distributed-architecture"><a href="#9-challenges-of-distributed-architecture" class="headerlink" title="9 challenges of distributed architecture"></a>9 challenges of distributed architecture</h3><p>When designing a microservice architecture, there are 9 things that must be carefully considered, and these 9 things are the source of the complexity of microservice architecture. In order to design a microservice architecture correctly, there are many factors that must be aware, such as data consistency, architecture scalability, system availability, etc., in addition to avoiding the fallacies mentioned in the previous article.</p>
-<h3 id="Service-Granularity"><a href="#Service-Granularity" class="headerlink" title="Service Granularity"></a>Service Granularity</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*MhLAkdIGogY4Nn0pF2Ymwg.png"><img src="https://cdn-images-1.medium.com/max/800/1*6dKuJfhSY-YkwizM95a13g.png"></p>
-<p>When we want to implement a notification service, suppose that there are three types of notifications, email, sms and mobile notifications. So should the granularity of this microservice include all three types of notifications, or should the three types of notifications be separated into a standalone microservice? How to make the right choice?</p>
-<p>There are several points to deliberate. First, will these codes need to be changed very often? If not, then it seems feasible to put all notifications into the same notification service. On the contrary, if the content of emails needs to be changed very often, then perhaps emails can be separated out into a standalone microservice.</p>
-<p>In addition, if sms has a large number of notifications, then sms may need to be horizontally scaled independently, i.e., sms can be a separate microservice.</p>
-<p>How do you determine the correct granularity of microservices? It’s hard, isn’t it? This is the first challenge.</p>
-<h3 id="Shard-Functionality"><a href="#Shard-Functionality" class="headerlink" title="Shard Functionality"></a>Shard Functionality</h3><blockquote>
-<p><em>Shared service vs. Shared code</em></p>
-</blockquote>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*fIMu7U0_uedYNTKM5wG2qw.png"><img src="https://cdn-images-1.medium.com/max/800/1*FNeS9KgPX1Sr4trKWbGweg.png"></p>
-<p>When there are shared functions, how do you decide where to place them? For example, when A, B and C all have an authentication function, should there be a microservice for authentication or should the authentication code be replicated in each microservice?</p>
-<p>There are also some aspects to think about here. If there is a shared authentication service, who will authenticate the authentication service? When the authentication service goes down, will it result in a single point of failure (SPOF)? What happens when more and more services need to be authenticated and the authentication service can’t hold up?</p>
-<p>On the other hand, if the code is copied to each service, how can we make online improvements if the logic of authentication has changed? In fact, the same problem can happen to data. When there is data needed by three microservices, should the data be shared with each other in a separate database or duplicated to each service?</p>
-<p>Remember the ideal microservice mentioned at the beginning? No sharing of data. So here, I prefer to use the second approach, replicating the code instead of sharing the service.</p>
-<h3 id="Communication-Protocols"><a href="#Communication-Protocols" class="headerlink" title="Communication Protocols"></a>Communication Protocols</h3><blockquote>
-<p><em>Synchronous vs. Asynchronous</em></p>
-</blockquote>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*XcZ70vpfF-9et2gj90H8-A.png"><img src="https://cdn-images-1.medium.com/max/800/1*k0_P1Rl4nR1vlww7THFZQw.png"></p>
-<p>Should the communication between two services be synchronous or asynchronous? There are many factors to consider.</p>
-<p>Asynchronous has the obvious benefit of being more efficient and less coupled with each other. When there is a need to scale horizontally, each microservice can also scale according to its own needs.</p>
-<p>But synchronization also has the advantage that <code>Service A</code> can respond more quickly when <code>Service B</code> fails. In other words, synchronization can have higher consistency.</p>
-<p>There is no standard answer between synchronous and asynchronous, it depends on the context.</p>
-<h3 id="Workflow-Management"><a href="#Workflow-Management" class="headerlink" title="Workflow Management"></a>Workflow Management</h3><blockquote>
-<p><em>Orchestration vs. Choreography</em></p>
-</blockquote>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*gtD2WVw8lmfabO_oHtcgLw.png"><img src="https://cdn-images-1.medium.com/max/800/1*xR_gawaJknn8I-wl0mfy-w.png"></p>
-<p>Again, these are two very different types of workflow management. Similar to synchronous and asynchronous above, when orchestration is chosen, it is easier to control the entire workflow, and when any task fails, the top <code>Service A</code> has a way to know and take the correct action, i.e., orchestration makes it easier to get higher data consistency.</p>
-<p>On the other hand, choreography can have better scalability and availability because of the low coupling between each other. Even when there are functions that need to be implemented, choreography is more productive because it does not need to be initiated by <code>Service A</code>. Each microservice communicates with each other through messages and only needs to implement new message processors.</p>
-<h3 id="Monolithic-Decomposition"><a href="#Monolithic-Decomposition" class="headerlink" title="Monolithic Decomposition"></a>Monolithic Decomposition</h3><blockquote>
-<p><em>Component-based vs. Tactical forking</em></p>
-</blockquote>
-<p>When we want to decompose a monolith to microservices, there are two different strategies that can be used. Component-based decomposition is a traditional domain-driven development that first correctly recognizes the function and size of each component, then analyzes the dependencies between the components, and finally tries to decompose the components according to a domain-based manner and generate domain-sized microservices.</p>
-<p>In contrast, tactical forking is a completely different process.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*rwte3OBqsYpQ8FkM5JMlXw.png"></p>
-<p>First insert a proxy between the original client and the monolith. Have you noticed? The topology is not immutable, in order to compose the microservice, the topology is changed. Then, the original monolith is replicated exactly, and the two different functions are pointed to different targets in the proxy. Finally, according to the characteristics of the two functions, the original monolith is individually reduced to produce two different microservices.</p>
-<p>Similarly, the two different strategies also have their own advantages and disadvantages. If component-based decomposition is used, there is a longer lead time, but the whole system can be decomposed with the right domain perspective, and in fact, the process must involve refactoring. In opposite, tactical forking does not have this refactoring process, but in return it is a much faster modification process.</p>
-<h3 id="Contract-Management"><a href="#Contract-Management" class="headerlink" title="Contract Management"></a>Contract Management</h3><blockquote>
-<p><em>Strict vs. Loose</em></p>
-</blockquote>
-<p>Contract management refers to what kind of data format should be used to communicate between two services? If you use a loose contract, such as JSON or XML, the coupling between the services will be tighter, and it will not be easy to manage the versioning and achieve forward-backward compatibility. But the advantage is that it is easier to develop, especially since JSON is already the main data format for frontend and backend communication, so JSON will also work more naturally with the service.</p>
-<p>On the other hand, using a strict contract, such as Avro or protocol buffer, then the services only need to understand each other through the schema. The old and new versions of the service can also coexist easily.</p>
-<h3 id="Database-Style"><a href="#Database-Style" class="headerlink" title="Database Style"></a>Database Style</h3><p>This is also a very popular topic. First you have to choose from PACELC, then ACID or BASE, and finally there are various options depending on the storage structure, such as K-V, columnar, row-based or graph.</p>
-<p>The biggest drawback of choosing a relational database in the past was its lack of horizontal scalability, but recently there has been a new breakthrough with more distributed SQL options. But again, there is no perfect solution, you still need to understand what distributed SQL can do and what it lacks.</p>
-<p>Behind each of these choices is a lot of experience and domain knowledge, and it’s really hard.</p>
-<h3 id="Architecture-Style"><a href="#Architecture-Style" class="headerlink" title="Architecture Style"></a>Architecture Style</h3><p>Choosing the architecture type is interesting. There are many types of architectures alone, such as service-oriented architectures, microservice architectures, event-driven architectures, and so on.</p>
-<p>In fact, a system does not have only one architecture style, but usually a hybrid system. There are many aspects to determine when choosing event-driven and when choosing microservices for a “function”.</p>
-<h3 id="Distributed-Transaction"><a href="#Distributed-Transaction" class="headerlink" title="Distributed Transaction"></a>Distributed Transaction</h3><p>The last challenge is distributed transactions. I mentioned in <a target="_blank" rel="noopener" href="https://betterprogramming.pub/design-distributed-transaction-with-practical-examples-7b1d93fddb63">my previous article</a> that there are 3 factors should be considered when designing a distributed transaction.</p>
-<ul>
-<li>Consistency: Atomic vs. Eventual Consistency</li>
-<li>Communication: Synchronous vs. Asynchronous</li>
-<li>Coordination: Orchestration vs. Choreography</li>
-</ul>
-<p>Therefore, there are 8 combinations, each of which has a different structure also pros and cons. According to the conclusion of <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/distributed-transaction-introduction-1cd105c830a2">distributed transaction introduction</a>, we should choose between eventual consistency and asynchronous, but then we still have to choose between orchestration and choreography.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_pxrC5YVDm5FEmp1SYGPUw.png"><img src="https://cdn-images-1.medium.com/max/800/1*aYjvID-xwNRRmKjykJHwVg.png"></p>
-<p>In the conclusion of the last article, it was stated that if you choose choreography you can get a better decouple and better scalability, but there will be a higher complexity of implementation. This is because it is very difficult to maintain the workflow of the whole transaction in choreography.</p>
-<h3 id="Complexity-is-killing-software-developers"><a href="#Complexity-is-killing-software-developers" class="headerlink" title="Complexity is killing software developers"></a><a target="_blank" rel="noopener" href="https://www.infoworld.com/article/3639050/complexity-is-killing-software-developers.html">Complexity is killing software developers</a></h3><p>After discussing so many challenges and fallacies, I’m sure you’ll agree how difficult and complex it is to design a microservice system correctly, right? So, in recent seminars, the topic has slowly shifted from microservices implementation to microservices challenges.</p>
-<p>Complexity is the pitfall of modern software architectures. But how do we evaluate complexity? We’ve talked about a lot of complex stuff today, so I’ll just offer a simple suggestion to measure it from my own experience.</p>
-<blockquote>
-<p><em>When you want to make a change but are very hesitant because you don’t know the consequences of doing so.</em></p>
-</blockquote>
-<p>Then, the complexity is pretty high.</p>
-<p>Are there any specific evaluation criteria? Yes, there are. One of the methods is to analyze the degree of coupling. I have introduced instability in <a target="_blank" rel="noopener" href="https://betterprogramming.pub/how-to-prepare-a-design-review-like-an-expert-85d2ab85d7f5">a previous article</a>. This is one of the formulas to evaluate the coupling degree.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*vPqm1fbneYU-V42WcnepHw.png"></p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>We talked a lot about the challenges and problems of designing a microservice architecture, or a distributed system. Every architect has had a journey from believing in microservices to questioning them. In order to prove the change of architect’s mindset, I list the sessions of <em>Worldwide Software Architecture Summit ’22</em> I cited in these two articles, and also provide you with a reference.</p>
-<ul>
-<li>Software architecture in a non-enterprise world — a practical approach</li>
-<li>Correctly Built Distributed Systems</li>
-<li>What not to do on your next cloud-native architecture</li>
-<li>Software observability: Visualize Code Quality at Scale</li>
-<li>Designing Pragmatic Observability that Works: Avoiding Pitfalls</li>
-<li>Complexity is the Problem</li>
-<li>Microservices anti-patterns and pitfalls</li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/original-sin-of-microservices-part-2-8856c0e8426d">Medium</a></p>
-</blockquote>
-
+          <p>Last time, we talked about 8 fallacies of distributed computing and why our systems end up being more complex than we ever imagined. In our last…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Microservice/Original-Sin-of-Microservices-Part-2/20220327/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -979,70 +699,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Original-Sin-of-Microservices-Part-1"><a href="#Original-Sin-of-Microservices-Part-1" class="headerlink" title="Original Sin of Microservices, Part 1"></a>Original Sin of Microservices, Part 1</h3><ul>
-<li>Part 1, 8 fallacies of distributed computing</li>
-<li><a target="_blank" rel="noopener" href="https://lazypro.medium.com/original-sin-of-microservices-part-2-8856c0e8426d">Part 2, 9 challenges of distributed architecture</a></li>
-</ul>
-<p>This series of articles is a summary of <code>Worldwide Software Architecture Summit&#39;22</code>, thus most of the contents are coming from the seminar. Of course, there are also some insights from my understanding.</p>
-<p>Microservice architecture had been a popular topic for several years, and there were various sessions to talk about how to deploy, manage and implement microservices at every seminar about software architecture. However, such a trend in the last six months to a year of time sharply frozen, more and more people noticed that although microservices is a good approach, but not a total solution.</p>
-<p>It is beneficial to use microservices, but it also comes at a cost, such as complexity.</p>
-<h3 id="What’s-the-ideal-microservice"><a href="#What’s-the-ideal-microservice" class="headerlink" title="What’s the ideal microservice?"></a>What’s the ideal microservice?</h3><p>Before talking about the original sin of microservices, let’s define what the ideal microservice would look like.</p>
-<p>Ideally,</p>
-<ul>
-<li>Non-shared code</li>
-<li>Non-shared data</li>
-<li>With bounded context in a specific domain</li>
-<li>Deployment separately</li>
-<li>Single responsibility principle</li>
-</ul>
-<p>It may look like as follows in an architecture diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*E-YJ9HTcDZSOcN_eg7E-Gw.png"></p>
-<p>When clients communicate with backend services, backend usually routes the request to the corresponding microservice through a <code>API gateway</code>. And, this microservice is able to process this request correctly by its own data and response to the clients.</p>
-<h3 id="What’s-the-real-world"><a href="#What’s-the-real-world" class="headerlink" title="What’s the real world?"></a>What’s the real world?</h3><p>But the real world is often not as rosy as we think.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*opqk8tbPJg1HfF1s.jpg"></p>
-<p>Do you know what kind of animal this is?</p>
-<p>As far as I know, there are at least three possibilities, which could be a horse, a donkey or a mule.</p>
-<p>Why is it painted like this?</p>
-<p>At first, we designed the whole architecture according to our ideal or textbook style and started to implement it, and everything looked so perfect. But as time went on, more and more requirements were added and we were forced to make it work in a limited time frame, even if there were mistakes to be fixed. In the end, the horse-like animal became more and more sketchy.</p>
-<p>If there was a good design and planning, we can at least tell from the back half that it might have been a horse. On the other hand, if there was no design at all, no one would probably know what you were trying to draw.</p>
-<p>If we represent it in an architecture diagram, it would probably look something like this. Welcome to the real world.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*qCGHy6219nV_w97fzztK7g.png"></p>
-<p>A, B and C all have their own responsibility to handle their own bounded context, but as the requirement grows, A finds that it needs B’s data, and B needs C’s cooperation, and even C has to call A. Finally, it becomes a big ball of mud.</p>
-<p>There are several reasons.</p>
-<ol>
-<li>Usually, there are no architects. So there is no way to evolve the system correctly with each requirement.</li>
-<li>Even because there was no architect, architecture is not clearly defined.</li>
-<li>Focus on fast delivery of features, and ignore non-functional requirements.</li>
-<li>Feedback cycle is very short, and we must respond to requests or incidents within a short period of time.</li>
-<li>It’s all online and real-time without any downtime until the requirements are eliminated.</li>
-</ol>
-<h3 id="8-fallacies-of-distributed-computing"><a href="#8-fallacies-of-distributed-computing" class="headerlink" title="8 fallacies of distributed computing"></a>8 fallacies of distributed computing</h3><p>After understanding why systems, in reality, are the way they are, let’s look at 8 fallacies of distributed computing. These are the most commonly overlooked pitfalls of microservice architecture.</p>
-<h3 id="The-network-is-reliable"><a href="#The-network-is-reliable" class="headerlink" title="The network is reliable"></a>The network is reliable</h3><p>People wishfully assume that the network between two endpoints is reliable. But the truth is that packets may drop and connections may be broken. Therefore, there should be a retry mechanism between the two endpoints to improve the reliability as much as possible.</p>
-<h3 id="Latency-is-zero"><a href="#Latency-is-zero" class="headerlink" title="Latency is zero"></a>Latency is zero</h3><p>There is an unconscious belief that the latency between two endpoints is zero, and this leads to many simple functions being spread out to other endpoints. Unfortunately, the latency between any endpoints is never zero, even on an intranet. So when making remote calls, it is always important to consider setting a timeout, even for connections to internal databases.</p>
-<p>In addition, when frequent operations are required on Redis, mechanisms such as Redis pipeline are always used to reduce the round trip time (RTT) between endpoints.</p>
-<h3 id="Bandwidth-is-infinite"><a href="#Bandwidth-is-infinite" class="headerlink" title="Bandwidth is infinite"></a>Bandwidth is infinite</h3><p>People usually feel that the network bandwidth between two endpoints is unlimited, so there is no restraint when transferring data. In fact, the bandwidth is much smaller than you think.</p>
-<p>In particular, if you use MySQL’s <code>select *</code> often, you may run out of bandwidth without realizing it. As a MySQL table grows with requirements, there may be many more costs you don’t realize, such as BLOB or TEXT, and such data structures often store huge amounts of data to further consume bandwidth.</p>
-<h3 id="The-network-is-secure"><a href="#The-network-is-secure" class="headerlink" title="The network is secure"></a>The network is secure</h3><p>This is a very common pitfall, people always believe that the intranet is secure. But this is absolutely unrealistic, and this is why the concept of zero trust has been proposed in recent years.</p>
-<h3 id="Topology-doesn’t-change"><a href="#Topology-doesn’t-change" class="headerlink" title="Topology doesn’t change"></a>Topology doesn’t change</h3><p>This fallacy is a bit interesting. People feel that the topology of a network does not change, meaning that the two endpoints are always written to each other’s location, whether it is FQDN or IP, but in reality, network topology changes for many reasons, such as VPC segmentation, public cloud migration, and even system evolution.</p>
-<h3 id="There-is-one-administrator"><a href="#There-is-one-administrator" class="headerlink" title="There is one administrator"></a>There is one administrator</h3><p>You would expect that there would be at least one administrator maintaining each service, right? Usually, in every organization, there is an operation role that is responsible for maintaining the system. Therefore, operation plays the role of an administrator, and if there is a problem with the system, operation is definitely the first to know.</p>
-<p>Wrong, absolutely wrong.</p>
-<p>Any system must implement its own observability, and system developers must have the ability to identify potential problems from these observabilities. There are four most common types of observability.</p>
-<ol>
-<li>Logging: The logs left by system execution are usually related to system behavior.</li>
-<li>Tracing: The execution cycle of a task. If it is a distributed system, you must be able to track the telemetries on each system, e.g., jaeger or OpenTracing.</li>
-<li>Metrics: The measurable status left by the system run, such as the number of API executions, the number of failures, etc.</li>
-<li>Profiling: Resource consumption behind the system like CPU and memory, etc.</li>
-</ol>
-<h3 id="Transport-cost-is-zero"><a href="#Transport-cost-is-zero" class="headerlink" title="Transport cost is zero"></a>Transport cost is zero</h3><p>This is absolutely the most serious fallacy. You have to understand that any remote call has a cost, especially on a public cloud, which is even more pricey. Even if it’s a database access or an outbound HTTP call, these all cost money.</p>
-<p>So, no matter what the remote call is, it must always be optimized, both in terms of frequency and data size.</p>
-<h3 id="The-network-is-homogeneous"><a href="#The-network-is-homogeneous" class="headerlink" title="The network is homogeneous"></a>The network is homogeneous</h3><p>This is an easy pitfall to overlook. The network is absolutely heterogeneous, so when one endpoint calls another endpoint in series, you cannot guarantee that the order of arrival is the same as the order you sent it. In other words, any assumptions about order should not exist.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Alright, after this discussion, I believe we can all agree that distributed systems are really complex. There are so many factors that must be considered for just two endpoints, not to mention microservices.</p>
-<p>Microservices are composed of countless endpoints, and each endpoint has to consider just those factors, and at the same time, microservice architectures have their own issues to face, such as data consistency, system scalability, and so on.</p>
-<p>Since this article is already a bit overloaded, I will schedule the challenges of microservices for the next article. In that time, we will discuss how difficult it is to design a microservice correctly, and we will also recognize why the recent seminars are emphasizing the shortcomings of microservices.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/original-sin-of-microservices-part-1-90461ddcefb">Medium</a></p>
-</blockquote>
-
+          <p>This series of articles is a summary of Worldwide Software Architecture Summit'22, thus most of the contents are coming from the seminar. Of course, there…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Microservice/Original-Sin-of-Microservices-Part-1/20220320/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1119,101 +784,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="What-a-design-review-actually-looks-like"><a href="#What-a-design-review-actually-looks-like" class="headerlink" title="What a design review actually looks like"></a>What a design review actually looks like</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*AFKbOvu2LxfS5Dlq"></p>
-<p>Last time, we have discussed, <a target="_blank" rel="noopener" href="https://betterprogramming.pub/how-to-prepare-a-design-review-like-an-expert-85d2ab85d7f5">how to prepare a design review like an expert</a>. There are three items that should be prepared:</p>
-<ul>
-<li>C4 model</li>
-<li>User stories and use cases</li>
-<li>Design decisions</li>
-</ul>
-<p>In this article, I will use a practical example to show you what is a design review looks like. Some discussions with too many details will be skipped, and only demonstrate the critical designs.</p>
-<h3 id="User-Stories"><a href="#User-Stories" class="headerlink" title="User Stories"></a>User Stories</h3><p>First, we are going to define the user story. Like the previous article mentioned, user story aligns with the context perspective in C4 model. Therefore, we write down the user stories clearly.</p>
-<p>This time we are going to do the function of giving gifts. And, the whole story is as follows.</p>
-<ul>
-<li>A User can decide how many of the same gifts they want to give to others at a time.</li>
-<li>As long as the user has enough money, then there is no limit to the number of people giving gifts.</li>
-<li>After finishing giving gifts, it must inform both sender and receivers that everything has been done.</li>
-</ul>
-<h3 id="Use-cases"><a href="#Use-cases" class="headerlink" title="Use cases"></a>Use cases</h3><p>The entire gift-giving scene is clearly described in the user story, however, there are some details that are not sufficiently described. For example,</p>
-<ul>
-<li>If the user’s balance is not enough, then all gifts will fail and cannot be partially successful.</li>
-<li>Finishing giving gifts represents all receivers have received the gift.</li>
-<li>The content of the notification must contain sender, total amount of gifts and all receivers.</li>
-<li>No matter how many people to give, the entire process should be finished in a few minutes.</li>
-</ul>
-<p>As we can see above, in the use cases, we added details that were not in the story, and presented the whole scene in more detail.</p>
-<h3 id="C4-Model"><a href="#C4-Model" class="headerlink" title="C4 Model"></a>C4 Model</h3><p>Now, we can draw the C4 model of the entire design.</p>
-<h3 id="Context"><a href="#Context" class="headerlink" title="Context"></a>Context</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*WFOdotUY2mTKPaBZiGhM6Q.png"></p>
-<p>Based on the user story, we draw a context to describe the interaction between the user and the system. From the context, we know that there are several key points that must be fully discussed.</p>
-<ol>
-<li>The line that contains the <code>gift</code></li>
-<li>Behavior of the <code>Server</code> itself</li>
-<li>The line containing the <code>notify</code></li>
-</ol>
-<p>You may ask how about the <code>notification service</code> and <code>receivers</code>. The answer is simple. That is a third party service, and we cannot control its behavior. Therefore, there is no need to discuss it in a design review on the topic of giving gifts. Of course, if there is any concern about the notification, we can hold another design review to dig in.</p>
-<h3 id="Container"><a href="#Container" class="headerlink" title="Container"></a>Container</h3><p>Once we have the context, we start to dive into the three points listed above and expand them in the form of a container.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*QREa2DjREx-ZIYZL_vdLjA.png"></p>
-<p>Finally we got this diagram, this is what it looks like when it is finished. There are many design decisions here, but in this section, I will only introduce the meaning of this diagram. As for the design decisions, we will leave the analysis in depth in the later sections.</p>
-<ol>
-<li>Users send gift requests, including what to send and whom to send.</li>
-<li>After receiving the request, <code>Server</code> first debits the user’s wallet and responds directly to <code>nak</code> if the balance is not enough, then divides the request into batches of fixed size and writes the batch information to the database. After that, the batch task is sent to the worker for execution asynchronously with the serial number of the transaction.</li>
-<li>Although the process is not complete, the preparations have been done, so reply to the user <code>ack</code> to show that the whole process is in progress.</li>
-<li>When the worker receives the command, it focuses on the batch task it is assigned, and when it finishes, it deducts the <code>counter</code> from the database. If the worker encounters any errors, just retry the task itself.</li>
-<li>When the <code>counter</code> is found to be 0 after deducting the counter, which means everyone has finished the task, then the last worker will notify all the receivers.</li>
-</ol>
-<h3 id="Component-and-Code"><a href="#Component-and-Code" class="headerlink" title="Component and Code"></a>Component and Code</h3><p>From the perspective of the container, the next steps are component and code, but these are already related to some implementation details, and each system faces different problems, so I won’t go into more detail here.</p>
-<h3 id="Design-Decisions"><a href="#Design-Decisions" class="headerlink" title="Design Decisions"></a>Design Decisions</h3><p>We found many details in the container diagram. As I did in the previous article, we will use the <code>why do A instead of B</code> formula to ask a lot of questions.</p>
-<ol>
-<li>Why sender and server communicate with each other in a semi-asynchronous way (between synchronous and asynchronous)?</li>
-<li>Why is the server divided into an orchestration and workers?</li>
-<li>Why orchestration and workers are completely asynchronous?</li>
-<li>Why is the worker notifying the receivers?</li>
-<li>Maybe you are able to consider some questions I have never listed.</li>
-</ol>
-<p>All of these questions should be told from the original architecture.</p>
-<p>At the beginning, we have already the feature of giving a gift to a person. So, the simplest way is performing a for-loop to send all receivers through the one-to-one gift regardless of the receiver number.</p>
-<p>This is fine when there are only a few receivers, but once the number of receivers starts to increase, performance will be a serious challenge. In our measurements, it takes about <code>100-200 ms</code> to deliver a person, not including notifications, which means that when the number of people reaches <code>10</code>, it will reach the second-magnitude. This is obviously unacceptable.</p>
-<p>It seems that the batching is inevitable, so someone drew up the first architecture diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*lkjVYSjjwNEJgKtUhMU65g.png"></p>
-<p>From the diagram, we can find that the orchestration has already been appeared. However, the communication with the worker is still synchronized, and the notification will be sent only when all the tasks are done. It will not reply to the user until all the tasks are finished. This may seem to have significantly reduced the performance bottleneck, but it hasn’t gotten better at all.</p>
-<p>Let’s do a simple math. Suppose we want to send gifts to 1000 people, how do we set the batch size and the number of workers?</p>
-<p>To finish it in seconds, the maximum batch size is <code>10</code>, so <code>100</code> workers need to be generated at the same time to handle a gift request. This is a very strict challenge for the system, and it is not an easy task to generate <code>100</code> workers in an instant. Because of this, it is difficult to keep users waiting in a fully synchronized manner. So, what happens when it is completely asynchronized?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*xvFJZLlgVPS_x_8rO5WicQ.png"></p>
-<p>In the second attempt, we changed the orchestration to choreography, so that the user could get the response in a very quick time and the gift could be sent smoothly. But, is it really so?</p>
-<p>What happens if the middle worker fails? The whole chain is broken, and the user may not feel it without notification. It is fine, but for the giver, the middle successful worker has already deducted the user’s money, but the notification is not sent. Moreover, back to the first point of the use cases, partial success is not allowed.</p>
-<p>Choreography compared to orchestration will indeed have better performance and better scalability, but will get more complex workflow control. Therefore, in this use case, orchestration would be more appropriate.</p>
-<p>So let’s implement full asynchronization through orchestration.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*o3UlbgaffqqfhnWNL_5KoA.png"></p>
-<p>This architecture encounters two problems immediately.</p>
-<ol>
-<li>Who should send the notification?</li>
-<li>How to do if the money is not enough in the half way?</li>
-</ol>
-<p>The problem of sending notifications is well solved, as in the previous container view in the C4 model, has actually solved the problem of who to send notifications. Nevertheless, it is basically impossible to handle the error in the half way to a completely asynchronous architecture.</p>
-<p>Due to this reason, we finally adopted a semi-asynchronous approach. First, the orchestration determines whether the balance is enough to send, and in order to avoid the racing condition, the money is deducted directly. So the worker only needs to handle sending the gift, not to deduct the money from the giver, not even to check the balance.</p>
-<h3 id="Error-Handle-and-Disaster-Recovery"><a href="#Error-Handle-and-Disaster-Recovery" class="headerlink" title="Error Handle and Disaster Recovery"></a>Error Handle and Disaster Recovery</h3><p>Under the such architecture, there is a huge trouble.</p>
-<blockquote>
-<p><em>How about the worker failed?</em></p>
-</blockquote>
-<p>If it is occurred due to database congestion, it should be okay after just retrying several times. Otherwise, if there is a malfunction in the implementation, it cannot be resolved even though retry many times.</p>
-<p>As a result, an additional monitoring system needs to exist to periodically check which asynchronous tasks have failed, and retry those that can be retried, or notify human intervention if they cannot recover by retries. The <a target="_blank" rel="noopener" href="https://betterprogramming.pub/implement-event-driven-architecture-with-minimal-effort-182c3bbe5524">applicable solution</a> is in a previous article I have already introduced, so I won’t explain too much here.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>To sum up, the system breaks down gift-giving into several steps.</p>
-<ol>
-<li>The user sends the request synchronously and the balance is deducted in advance.</li>
-<li>All processes of giving gifts are performed asynchronously.</li>
-<li>The process of giving gifts can be consistent eventually, and the money deducted is equal to the money issued.</li>
-</ol>
-<p>In this article, we discuss challenges while designing a distributed system in a practical example.</p>
-<ul>
-<li>Synchronous vs. Asynchronous</li>
-<li>Orchestration vs. Choreography</li>
-<li>Atomic vs. Eventual consistency</li>
-</ul>
-<p>In fact, those items are the trade-offs in a typical distributed transaction as well. These aspects can significantly affect the overall distributed transaction model. I have introduced distributed transactions in <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/distributed-transaction-introduction-1cd105c830a2">my previous article</a>. Next time, I’ll take a closer look at the challenges and issues faced when designing a distributed system.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/design-distributed-transaction-with-practical-examples-7b1d93fddb63">Medium</a></p>
-</blockquote>
-
+          <p>Last time, we have discussed, how to prepare a design review like an expert. There are three items that should be prepared:</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Design-Distributed-Transaction-With-Practical-Examples/20220313/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1290,47 +869,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Books-that-Developers-Should-Read"><a href="#Books-that-Developers-Should-Read" class="headerlink" title="Books that Developers Should Read"></a>Books that Developers Should Read</h3><p>There are many posts on medium that are recommending must-read books for developers, but I find that most of the lists are biased towards specific technologies or specific languages, like <em>Fluent Python</em> or <em>Microservices Patterns</em>.</p>
-<p>I don’t deny that these books are really good, but not everyone needs to learn a specific language or a specific technology. In the case of microservices, many seminars in the past few years have talked about how to manage, how to deploy, how to develop, but more recently, more and more seminars are talking about</p>
-<blockquote>
-<p><em>Complexity is killing software developers.</em></p>
-</blockquote>
-<p>by <a target="_blank" rel="noopener" href="https://www.infoworld.com/article/3639050/complexity-is-killing-software-developers.html">Scott Carey</a>.</p>
-<p>Therefore, building the right background knowledge is far more important than studying a particular technology.</p>
-<p>In the next section, I will recommend books for the two stages of a developer’s career, first from junior developer to senior developer, and then from senior developer to the next milestone, perhaps architect or principle engineer.</p>
-<h3 id="Junior-Developer-to-Senior-Developer"><a href="#Junior-Developer-to-Senior-Developer" class="headerlink" title="Junior Developer to Senior Developer"></a>Junior Developer to Senior Developer</h3><p>In the junior phase, developers need to write code well and build a proper understanding of the system. So there are several types of books that you can try to read.</p>
-<p>For example, to improve the ability to write programs.</p>
-<h3 id="Refactoring-Improving-the-Design-of-Existing-Code"><a href="#Refactoring-Improving-the-Design-of-Existing-Code" class="headerlink" title="Refactoring: Improving the Design of Existing Code"></a>Refactoring: Improving the Design of Existing Code</h3><p>by Martin Fowler</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*AI3h9a8lVusrgM2q.png"></p>
-<p>Or, to improve knowledge of the architecture and to design applications that can be easily modified and extended.</p>
-<h3 id="Clean-Architecture-A-Craftsman’s-Guide-to-Software-Structure-and-Design"><a href="#Clean-Architecture-A-Craftsman’s-Guide-to-Software-Structure-and-Design" class="headerlink" title="Clean Architecture: A Craftsman’s Guide to Software Structure and Design"></a>Clean Architecture: A Craftsman’s Guide to Software Structure and Design</h3><p>by Robert C. Martin</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*bK67tv-HS6yawcuF.jpg"></p>
-<p>Even, in order to speed up software development, you need to know what background knowledge is available, such as telemetries, CI&#x2F;CD pipelines, feature toggles, etc.</p>
-<h3 id="The-DevOps-Handbook：-How-to-Create-World-Class-Agility-Reliability-and-Security-in-Technology-Organizations"><a href="#The-DevOps-Handbook：-How-to-Create-World-Class-Agility-Reliability-and-Security-in-Technology-Organizations" class="headerlink" title="The DevOps Handbook： How to Create World-Class Agility, Reliability, and Security in Technology Organizations"></a>The DevOps Handbook： How to Create World-Class Agility, Reliability, and Security in Technology Organizations</h3><p>by Gene Kim</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*QoNNwY6n4TvT-LJt.jpg"></p>
-<h3 id="Senior-Developer-to-Architect"><a href="#Senior-Developer-to-Architect" class="headerlink" title="Senior Developer to Architect"></a>Senior Developer to Architect</h3><p>Then, when you have become proficient in development and understand the entire development process and background knowledge of the application, you are ready to be promoted to senior developer.</p>
-<p>What you need at this stage is to be able to design the system architecture correctly, understand the strengths and weaknesses behind each design, and make the right trade-offs.</p>
-<p>This requires an understanding of the different architectural paradigms and the risks behind distributed systems.</p>
-<h3 id="Fundamentals-of-Software-Architecture-An-Engineering-Approach"><a href="#Fundamentals-of-Software-Architecture-An-Engineering-Approach" class="headerlink" title="Fundamentals of Software Architecture: An Engineering Approach"></a>Fundamentals of Software Architecture: An Engineering Approach</h3><p>by Mark Richards</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*TCOghpauPyd9TbuA.png"></p>
-<h3 id="Software-Architecture-The-Hard-Parts-Modern-Trade-Off-Analyses-for-Distributed-Architectures"><a href="#Software-Architecture-The-Hard-Parts-Modern-Trade-Off-Analyses-for-Distributed-Architectures" class="headerlink" title="Software Architecture: The Hard Parts: Modern Trade-Off Analyses for Distributed Architectures"></a>Software Architecture: The Hard Parts: Modern Trade-Off Analyses for Distributed Architectures</h3><p>by Neal Ford</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*Igo-Qrt6g3n4enit.png"></p>
-<p>Once you have a proper understanding of distributed systems, it’s time to understand the details of distributed storage.</p>
-<h3 id="Designing-Data-Intensive-Applications"><a href="#Designing-Data-Intensive-Applications" class="headerlink" title="Designing Data-Intensive Applications"></a>Designing Data-Intensive Applications</h3><p>by Martin Kleppmann</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*6JB3XMksRhgtbeOc.png"></p>
-<p>At this point, you should already have good technical skills and the ability to make the right decision, but also to evolve the system.</p>
-<p>In addition, an engineer who specializes in development needs to have not only technical skills, but also a lot of soft skills.</p>
-<h3 id="The-Pragmatic-Programmer"><a href="#The-Pragmatic-Programmer" class="headerlink" title="The Pragmatic Programmer"></a>The Pragmatic Programmer</h3><p>by Andrew Hunt</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*YbIsMSviqsDfSSRF.png"></p>
-<h3 id="The-Effective-Engineer-How-to-Leverage-Your-Efforts-In-Software-Engineering-to-Make-a-Disproportionate-and-Meaningful-Impact"><a href="#The-Effective-Engineer-How-to-Leverage-Your-Efforts-In-Software-Engineering-to-Make-a-Disproportionate-and-Meaningful-Impact" class="headerlink" title="The Effective Engineer: How to Leverage Your Efforts In Software Engineering to Make a Disproportionate and Meaningful Impact"></a>The Effective Engineer: How to Leverage Your Efforts In Software Engineering to Make a Disproportionate and Meaningful Impact</h3><p>by Edmond Lau</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*qULGMiOoPV0SE_fv.png"></p>
-<p>Of course, there are many other good books that should be read. But everyone has different career goals, so I’ll just list the soft&#x2F;hard skills needed to move from a novice developer to a significant position.</p>
-<p>My normal articles are a compilation of materials I’ve accumulated through leading teams. But this week I’m at Worldwide Software Architecture Summit 22, and I don’t have much time with the team. So I take this opportunity to compile a list of books that I’ve been asked to read in order to become an architect.</p>
-<p>If anyone would like to hear about a specific topic or discuss a design problem you’ve encountered, please feel free to DM me on twitter, @LazyProMedium.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/books-that-developers-should-read-24ce2d3a8028">Medium</a></p>
-</blockquote>
-
+          <p>There are many posts on medium that are recommending must-read books for developers, but I find that most of the lists are biased towards specific…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Career/Books-that-Developers-Should-Read/20220306/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1407,80 +954,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="How-to-Prepare-a-Design-Review-Like-an-Expert"><a href="#How-to-Prepare-a-Design-Review-Like-an-Expert" class="headerlink" title="How to Prepare a Design Review Like an Expert?"></a>How to Prepare a Design Review Like an Expert?</h3><h4 id="Know-the-three-main-items-of-a-good-design-review"><a href="#Know-the-three-main-items-of-a-good-design-review" class="headerlink" title="Know the three main items of a good design review"></a>Know the three main items of a good design review</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*7Ryt_IvNlgSGjBFg.png"></p>
-<p>This article will take backend development as an example, but the same concepts can be applied to various fields.</p>
-<p>Before explaining how to prepare a good design review, let’s first introduce what a design review should have. As an architect, I’m going to tell you what I want to see.</p>
-<ol>
-<li><a target="_blank" rel="noopener" href="https://c4model.com/">C4 model</a></li>
-<li><a target="_blank" rel="noopener" href="https://betterprogramming.pub/how-to-design-in-clean-architecture-way-part-2-8524e76f2720">User stories and use cases</a></li>
-<li>Design decisions</li>
-</ol>
-<p>As an architect, what I want to see the most is the above three items, not code flow nor database schema even nor RESTful API spec.</p>
-<p>And the most important of them is the C4 model.</p>
-<h3 id="C4-Model"><a href="#C4-Model" class="headerlink" title="C4 Model"></a>C4 Model</h3><p>Why is the C4 model so important? Before explaining, let’s briefly introduce the C4 model.</p>
-<p>The C4 model contains four <strong>C</strong>s.</p>
-<ol>
-<li>Context: This is an overview of the system that describes how users interact with whole system. It will be displayed from the user’s view, so the details of the system will not be shown.</li>
-<li>Container: Containers here do not refer to container virtualization like docker. A container in the C4 model refers to an entity that can be deployed separately, such as an API server, database, message queue, etc.</li>
-<li>Component: Components are the modules under a container. It contains the interaction between modules or the association between domains in the domain-driven design.</li>
-<li>Code: The last is the source code under the component. But when describing the architecture, we will not show the details of the code, it is enough to be able to describe the relationship between objects.</li>
-</ol>
-<p>From above description, the purpose of the C4 model is to explain interactions and relationships within the system. From the largest unit, user interaction, to the interaction between objects and objects, these interactions help architects get a complete picture of the entire system and know if such interactions are appropriate.</p>
-<p>For example, a small application might look like this from the container’s perspective.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*PEkVngC60vSac2xHYD-8zA.png"></p>
-<p>Some developers may think that such a diagram is too simple, however, such a simple diagram is enough for architects to discover possible problems.</p>
-<ol>
-<li>Scalability: When the number of users increases, is there any way for the API to handle it? Even if API can satisfy the throughput, what about the database?</li>
-<li>Reliability: When the API crashes, is there a risk of a SPOF (single point of failure)?</li>
-<li>Efficiency: When the amount of data increases and the response time of the database becomes slower, how will users feel?</li>
-</ol>
-<p>Such non-functional requirements can be analyzed from a relationship diagram. The above are just a few common non-functional requirements, see the full list in <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Non-functional_requirement">wiki</a>.</p>
-<p>Then, take the perspective of components as an example. A simple social media might be as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*AVAlLR9vrguTtn3Ni5aaZA.png"></p>
-<p>This is also a very intuitive diagram. It looks like it just lists the various modules. Is such a diagram really worth it?</p>
-<p>Yes. Absolutely.</p>
-<p>When we assess the degree of coupling of an architecture, we usually use <code>instability</code> as an indicator.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*5z0QY1a4vuQL0fqUSBFtVQ.png"></p>
-<p><code>Ce</code> refers to the number of efferent couplings and <code>Ca</code> refers to the number of afferent couplings. The closer to <code>0</code> the more stable the module is, and vice versa. Regarding coupling, <a target="_blank" rel="noopener" href="https://betterprogramming.pub/temporal-coupling-in-code-e74899f7a48f">I have an article</a> that specifically describes the problem of coupling.</p>
-<p>For this social media, its <code>instability</code> of Recommendation module is <code>0.8</code>. This means that the recommendation is unstable. As long as any dependency module is modified, no matter the interface or behavior, it will directly or indirectly affect the recommendation system.</p>
-<p>The architect analyzes the entire architecture through such a simple diagram. Based on different fields and different architectures, there will be completely different decoupling methods. Without a complete view of the existing architecture, the architect can only provide some innocuous comments.</p>
-<h3 id="User-stories-and-use-cases"><a href="#User-stories-and-use-cases" class="headerlink" title="User stories and use cases"></a>User stories and use cases</h3><p>How to write good user stories and use cases I have covered in <a target="_blank" rel="noopener" href="https://betterprogramming.pub/how-to-design-in-clean-architecture-way-part-2-8524e76f2720">previous article</a>.</p>
-<p>In this section I just echo the C4 model above. In fact, the user story also corresponds to the context in the C4 model. To have a good story, there is a way to draw the correct context.</p>
-<h3 id="Design-decisions"><a href="#Design-decisions" class="headerlink" title="Design decisions"></a>Design decisions</h3><p>Design decisions are at the heart of the entire design review. The whole design review is about examining whether each design decision is the right one. The C4 model, user stories and use cases mentioned earlier are only meant to provide background information for the whole review, in order to understand the meaning and risks behind each decision.</p>
-<p>But what is the design decision?</p>
-<p>It feels like a simple word, but in practice it is hard to feel it. So I offer a simple formula:</p>
-<blockquote>
-<p><em>Why do</em> A <em>(instead of</em> B*)?*</p>
-</blockquote>
-<p>For instance,</p>
-<ol>
-<li>Why use MySQL instead of MongoDB?</li>
-<li>Why use cache? (instead of accessing the database directly)</li>
-<li>Why use the synchronous restful API instead of the asynchronous CQRS?</li>
-</ol>
-<p>The questions mentioned above are a bit broad, so let’s continue to narrow them down.</p>
-<ol>
-<li>Why do we want the recommendation system to use synchronous calls to get data from the post system?</li>
-<li>Why is this function split into two sub-functions?</li>
-<li>Why is this line of source code written like this?</li>
-</ol>
-<p>Have you noticed? It’s all design decisions, from system orientation to the reason for each line of code, except that in a design review you may not actually be asked what the reason for each line is. Thus, what kind of decisions should be brought up for discussion?</p>
-<p>My opinion is that the first three <strong>C</strong>’s of the C4 model are worthy targets for discussion. By writing down the C4 model and listing the purpose and reason for each line and block, architects will be able to identify potential problems and hidden risks among the many functional and non-functional requirements.</p>
-<p>As for the last <strong>C</strong>, code, let’s leave it to the developers to find out during the code review.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This article explains the three main items of a good design review. The C4 model gives the architect a quicker overview of the system; then the user stories and use cases that the feature will address so that the architect understands what the functional requirements are; and finally the developers’ design decisions so that the architect knows the trade-offs behind each decision.</p>
-<p>In this way, everyone is on the same page. The architect can make his recommendations and point out the risks behind the system, and the developers can understand the direction of the system’s evolution and the problems that need to be solved.</p>
-<p>It’s important to remember to provide enough information so that the architect can make the right recommendations, otherwise you’ll just get hot air.</p>
-<p>In my previous articles, I have actually explained the different design decisions, hoping that the analysis will make you aware of where decisions need to be made and how they should be made.</p>
-<ul>
-<li>Why do we need to define a repo? <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/whats-difference-between-unit-test-and-integration-test-aae6ef13220">Dependency Injection</a></li>
-<li>Why do we need layers? <a target="_blank" rel="noopener" href="https://lazypro.medium.com/layered-architecture-clarification-e55b69d60e98">Layered Architecture</a></li>
-<li>How to evolve a system? <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/shift-from-monolith-to-cqrs-a34bab75617e">Shift from Monolith to CQRS</a></li>
-<li>How to decouple? <a target="_blank" rel="noopener" href="https://betterprogramming.pub/temporal-coupling-in-code-e74899f7a48f">Event-driven architecture</a></li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-prepare-a-design-review-like-an-expert-85d2ab85d7f5">Medium</a></p>
-</blockquote>
-
+          <p>This article will take backend development as an example, but the same concepts can be applied to various fields.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/How-to-Prepare-a-Design-Review-Like-an-Expert/20220228/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1557,51 +1039,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Implement-Event-driven-Architecture-With-Minimal-Effort"><a href="#Implement-Event-driven-Architecture-With-Minimal-Effort" class="headerlink" title="Implement Event-driven Architecture With Minimal Effort"></a>Implement Event-driven Architecture With Minimal Effort</h3><h4 id="Temporal-coupling-is-the-most-overlooked-pitfall"><a href="#Temporal-coupling-is-the-most-overlooked-pitfall" class="headerlink" title="Temporal coupling is the most overlooked pitfall"></a><em>Temporal coupling is the most overlooked pitfall</em></h4><p><img src="https://cdn-images-1.medium.com/max/800/0*WLldaPqvSOjRmN8s"></p>
-<p>Last time, we <a target="_blank" rel="noopener" href="https://betterprogramming.pub/temporal-coupling-in-code-e74899f7a48f">explained that temporal coupling</a> can be effectively solved through event-driven architecture. Among them, we discussed the three approaches separately. Starting with the lowest reliability, simply using the event emitter can solve most of the cases with the least effort; secondly, in order to further improve the reliability, a message queue can be introduced to ensure that the event will be executed at least once. Finally, implement event sourcing to ensure that events are not lost at all.</p>
-<p>Nevertheless, in organizations with some resource constraints, message queues seem to be out of reach. The resources here include human resources and organizational budget, whether there is no extra manpower to maintain a new messaging service or no extra funds to start a messaging service. Message queuing is one of the high price systems in restricted organizations.</p>
-<p>Therefore, in this article, I will introduce how to achieve decoupling through event-driven architecture with minimal resources.</p>
-<h3 id="System-Overview"><a href="#System-Overview" class="headerlink" title="System Overview"></a>System Overview</h3><p>Why this topic is born? Because one of our products belongs to this restricted organization. Therefore, in the process of system evolution, we gradually improve the reliability by making lots of design decisions.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*K25enigwiBGTjRrQnfCPDQ.png"></p>
-<p>The overall architecture above is the final look of our system. We can see from the picture, there is no message queue. Even so, we still achieve high reliability. At least, if something goes wrong, there is a way to recover.</p>
-<p>The components, alert manager, crontab and DB are all existing in the system, and no additional components are added. We just split the unit originally executed by a function into an emitter and a handler.</p>
-<p>In the next section, I’ll explain how we did it step by step.</p>
-<h3 id="System-Evolution"><a href="#System-Evolution" class="headerlink" title="System Evolution"></a>System Evolution</h3><p>The entire system evolution process has gone through four stages, and we have gradually improved the reliability of the entire system.</p>
-<ul>
-<li>Best effort: In the beginning, we simply split the function into emitter and handler, that’s all. This is the most basic practice, all events are fire-and-forget. Of course, if there is no accident occurred, such an implementation is actually not bad. Decoupling can be done with minimal resources. But as mentioned in the previous article, there are two main problems, <strong>event loss</strong> and <strong>emit loss</strong>.</li>
-<li>Integrate with Alert Manager: Then we add an alert when the handler fails to execute. By writing the necessary information into <code>Elastic Search</code> and presenting it on <code>Kibana</code>, the person in charge can take corresponding actions after receiving an alert from slack. That is to say, we resolve <strong>event loss</strong> through manual recovery.</li>
-</ul>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*iOo7d75YrvR94pEsY9U0LA.png"></p>
-<ul>
-<li>Event sourcing: In order to track events more completely to avoid <strong>event loss</strong> and <strong>emit loss</strong>, we use the existing database to implement a simplified version of event sourcing. Before emitting the event, the emitter writes a metadata into the database and marks the expected handler. If the writing to the database fails, it is regarded as an event emission failure, and the alert manager will be triggered. The handler also updates itself into the database when it completes the event. For the example mentioned above, the metadata of the event looks like this:</li>
-</ul>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&#123;  </span><br><span class="line">    eventName: &quot;purchased&quot;,  </span><br><span class="line">    createAt: &quot;2022/01/01 1:11:11&quot;,  </span><br><span class="line">    expected: [&quot;giveCoupon&quot;, &quot;lottery&quot;],  </span><br><span class="line">    status: 0, // 0: emitted, 1: timeout, 2: processed  </span><br><span class="line">    done: [],  </span><br><span class="line">    args: [&quot;user A&quot;, 5000]  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p><img src="https://cdn-images-1.medium.com/max/800/1*EURDW5EBuwGQbdqIsU692A.png"></p>
-<ul>
-<li>Apply crontab plus event idempotency: At this moment, it is the same as the previous complete architecture diagram. All the above steps have a fatal flaw, and it needs to be manually recovered by humans. Although this can make sure that the problem can be solved eventually, the mean time to recovery (MTTR) will be pretty long. Therefore, the entire recovery mechanism can be further enhanced, through the workflow event pattern introduced in <a target="_blank" rel="noopener" href="https://lazypro.medium.com/design-patterns-of-event-driven-architecture-bf0121cfda7b">my previous article</a>. Periodically check which events are not executed correctly through a crontab, and then rerun it.</li>
-</ul>
-<p>There are two important points worth noting. First, the processing of each event must be idempotent, which is very important even when using message queues. Because message queues provide the guarantee of at-least-once, not exactly-once. Second, even with idempotency, there should be an upper bound on retries. If the retry fails several times, we still have to notify the person in charge to deal with follow-up matters.</p>
-<h3 id="Trade-off"><a href="#Trade-off" class="headerlink" title="Trade-off"></a>Trade-off</h3><p>In fact, the above architecture has a lot to discuss. For example,</p>
-<ul>
-<li>Know which handlers are expected when the emitter writes to the database. In other words, the emitter is somehow coupled to the handler. However, in my opinion, such coupling is acceptable. As long as the coupling can be reduced through appropriate coding, for instance, there is a global mapping table to have the relationship between each event and handlers, so this can be regarded as a configuration rather than a coupling.</li>
-<li>Retry in the handler instead of crontab. Each has its own advantages. Retrying in the handler can recover the error as soon as possible, but sometimes the main reason for the failure of the handler is database congestion, and retrying immediately will further increase the load on the database.</li>
-<li>The data are inconsistent. The handler executes successfully but the update fails. Using idempotency to ensure that even repeated execution will not cause problems. On the other hand, the task of the emitter is executed successfully but fails to write to the database, which has to be re-emitted manually. This can be done with a more complex mechanism to implement automatic retries, but at the cost of more complexity, I don’t feel it’s worth it for the corner case where the write fails.</li>
-</ul>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In this article, we discuss some of the trade-offs some restricted organizations face with event-driven architecture. It has to be said that event-driven architecture itself is a highly complex architecture, and whether it is really suitable in small organizations has always been a matter of debate. However, this article provides a simple way to implement event-driven architecture on a small system. In addition to not creating new components, it does not generate too much coding complexity, and it is an easy-to-practice implementation.</p>
-<p>Still, it’s not easy to find the right approach for each organization in this long list of design decisions. Behind every straightforward answer, there are many considerations and possible risks. When I’m designing a system, especially a distributed system, I always remind myself to be careful with FLP Theorem.</p>
-<blockquote>
-<p><em>No completely asynchronous consensus protocol can tolerate even a single unannounced process death</em></p>
-</blockquote>
-<p>In simple english, it is Murphy’s law.</p>
-<blockquote>
-<p><em>Anything that can go wrong will go wrong.</em></p>
-</blockquote>
-<p>How to be as reliable as possible with limited resources, whether in terms of time, manpower, or cost, is the most interesting part of system design.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/implement-event-driven-architecture-with-minimal-effort-182c3bbe5524">Medium</a></p>
-</blockquote>
-
+          <p>Last time, we explained that temporal coupling can be effectively solved through event-driven architecture. Among them, we discussed the three approaches…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Implement-Event-driven-Architecture-With-Minimal-Effort/20220220/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 

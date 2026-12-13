@@ -274,68 +274,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Understand-Temporal-Coupling-in-Code"><a href="#Understand-Temporal-Coupling-in-Code" class="headerlink" title="Understand Temporal Coupling in Code"></a>Understand Temporal Coupling in Code</h3><h4 id="We-often-talk-about-coupling-what-exactly-is-coupling"><a href="#We-often-talk-about-coupling-what-exactly-is-coupling" class="headerlink" title="We often talk about coupling, what exactly is coupling?"></a><em>We often talk about coupling, what exactly is coupling?</em></h4><p><img src="https://cdn-images-1.medium.com/max/800/0*UrvZqN0L9uK6XzO4"></p>
-<p>Generally, there are three types of component coupling.</p>
-<ol>
-<li>Afferent coupling: The task of the A component must depend on the implementation of B, C, and D.</li>
-</ol>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*SSCMX0zM8-8Gws4VXwep5g.png"></p>
-<ol start="2">
-<li>Efferent coupling: After the task of the A component is completed, B, C, D must be executed.</li>
-</ol>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*rLqf9u2kJOHIGL8LcEBgVg.png"></p>
-<ol start="3">
-<li>Temporal coupling: After the task of the A component is completed, B and C must be executed. In addition, B is earlier than C.</li>
-</ol>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*tjkqnGevNGSW5zLVn-sJkw.png"></p>
-<p>The components mentioned here can be source code level, module level or even service level based on the granularity.</p>
-<p>In this article we will dive into the temporal coupling in particular, because this is the most common and most overlooked pitfall. First we describe in Node.js as follows:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*toZFte37Li_5D7I_g203bw.png"></p>
-<p>At this point, we found that this is really generic. Almost all of our code looks like this. It is normal to do three things in sequence in a method, isn’t it?</p>
-<p>Let’s take a more concrete example. Suppose we have an e-commerce with a function, <code>purchase</code>. Therefore, we begin to code in a simple way.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Bq3Btv9FvTOmWN0h4hKuMQ.png"></p>
-<p>First summarize the price of all items in the cart. And then call the payment service to deal with the credit card. Simple, right?</p>
-<p>Alright, the marketing team wants to let people who spend over 1,000 dollars get a discount coupon, so we continue to modify our <code>purchase</code>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*LlZYz55Pw54uoS6Zsy2CaA.png"></p>
-<p>This feature is also quite common, and then the sales team found that coupon is a good promotion method, so they proposed that people who reached 5,000 dollars could get a lottery chance. This <code>purchase</code> keeps growing.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*izql41NdZm2gQhxaFdCGyQ.png"></p>
-<p>This is a temporal coupling. Either <code>giveCoupon</code> or <code>lottery</code> actually depend on <code>purchase</code>, which must be done within the life cycle of <code>purchase</code>. Once the feature requirement becomes larger and larger, the performance of the entire <code>purchase</code> will be continuously dragged down. Especially, the <code>lottery</code> usually requires huge calculations, and the <code>purchase</code> is forced to wait for the <code>lottery</code> success to be considered a success.</p>
-<h3 id="De-couple-timing-by-domain-events"><a href="#De-couple-timing-by-domain-events" class="headerlink" title="De-couple timing by domain events"></a>De-couple timing by domain events</h3><p>From the previous section, we learned that <code>purchase</code> should only need to process payments, the rest of the behavior is additional, and should not be in the same life cycle as <code>purchase</code>. In other words, even if the <code>giveCoupon</code> fails, it should not affect <code>purchase</code> or <code>lottery</code>.</p>
-<p>There is a method in domain-driven development called domain events. When a task is completed, it will issue an event, and the handler that cares about the event can take the corresponding action after receiving the event. By the way, this approach is also called the <em>Observer Pattern</em> in the design pattern. In domain-driven development, the “notification” contains the domain’s ubiquitous language, hence the notification is named domain events.</p>
-<p>Therefore, let’s modify <code>purchase</code> a little bit in the Node’s way.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*0lcfBJKz0ywUgRvhfb-kFg.png"></p>
-<p>With events, we can completely decouple <code>giveCoupon</code> and <code>lottery</code> from <code>purchase</code>. Even if any one of the handler fails, it does not impact the original payment flow.</p>
-<p>Whereas <code>purchase</code> only needs to concentrate on the payment process. When the payment is successful, emit the event and let other functions take over.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*6UY2qnE1kDwMGvAvxIij7w.png"></p>
-<p>If there are more needs in the future, there is no need to change the original <code>purchase</code>, just add a new handler. And this is the concept of decoupling. Here we remove the code-level coupling and timing-level coupling.</p>
-<h3 id="How-to-handle-event-loss"><a href="#How-to-handle-event-loss" class="headerlink" title="How to handle event loss"></a>How to handle event loss</h3><p>In <a target="_blank" rel="noopener" href="https://towardsdev.com/resilient-caching-in-redis-a5b3c1a49f14">my previous article</a>, we mentioned that whenever failures can happen, we have to expect them and handle them gracefully. This is called <a target="_blank" rel="noopener" href="https://www.bmc.com/blogs/resilience-engineering/">resilience engineering</a>.</p>
-<p>When we decouple the coupons and lottery through domain events, we will immediately face a problem. What if the event is lost? The payment is finish, but the coupon has not been issued, which is definitely a big problem for the customer.</p>
-<p>In other words, how do we ensure that the emitted event will be executed. This is exactly why message queues were introduced into the system.</p>
-<p>We discussed the <a target="_blank" rel="noopener" href="https://selectfrom.dev/message-queue-in-redis-9efe0de2c39c">message queue</a> before, there are three different levels of guarantees in message delivery, which are:</p>
-<ul>
-<li>At most once</li>
-<li>At least once</li>
-<li>Exactly once</li>
-</ul>
-<p>Most message queues have the at-least-once guarantee. That is to say, through the message queue we can make sure that all events can be executed at least once. This also ensures that messages are not lost.</p>
-<p>Thus, to avoid event loss, we will change <code>emitter.emit</code> to a queue submission with like RabbitMQ or Kafka. At this stage, we have introduced decoupling at the system level, i.e., make event producers and consumers belong to different execution units.</p>
-<h3 id="How-to-handle-emitting-loss"><a href="#How-to-handle-emitting-loss" class="headerlink" title="How to handle emitting loss"></a>How to handle emitting loss</h3><p>The story isn’t over yet. We can already ensure that emitted events are executed. What if the event isn’t sent at all? Continue to take <code>purchase</code> as an example, when <code>payByCreditCard</code> has been successful, but it doesn’t send the event due to the system crashes for unexpected reasons. Then, even with a message queue, we still get the incorrect result.</p>
-<p>In order to avoid this problem, we can leverage the event sourcing. In <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/distributed-transaction-introduction-1cd105c830a2">Distributed Transaction</a> and <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/shift-from-monolith-to-cqrs-a34bab75617e">CQRS</a>, I have described the core concept of event sourcing.</p>
-<p>Before the event is emitted, store the event into a storage first. After the handler finishes processing the event, then mark the event in the storage as “processed”.</p>
-<p>There is one thing should be aware, the writing of events and the payment must be under the same transaction. In this way, as long as the payment is successful, the event will also be written successfully. Finally, we can periodically monitor for overdue events to know what went wrong.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This time we are still going through a step-by-step evolution of the system as we did in <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/shift-from-monolith-to-cqrs-a34bab75617e">Shift from Monolith to CQRS</a> to let you know how to decouple when systems become large and complex. At the beginning, we first decoupled source code and execution timing through domain events; then we introduced message queues with message producers and consumers to achieve system-level decoupling.</p>
-<p>As I said before, a system evolves to solve a problem, but it also creates new problems. We can only choose the most acceptable solution and seek compromises in complexity, performance, productivity and other factors.</p>
-<p>Splitting a complete action into different execution units must encounter inconsistencies. In resolving inconsistencies, there are many considerations, such as:</p>
-<ul>
-<li>Regardless of whether the event will be lost or not, just use the simplest architecture, <code>EventEmitter</code>. This approach is the simplest, and there may be no problem in 80% of the cases, but what should we do if there is a problem?</li>
-<li>Attempting to be as reliable as possible, so introduce message queues, which should be 99% sure that there will be no problems. But there is still 1%, is such a risk bearable?</li>
-<li>Implementing event sourcing comes at the cost of increased complexity and performance may be affected. Is this acceptable?</li>
-</ul>
-<p>Just like I always say, there is no perfect solution to system design. Each organization has a different level of risk tolerance. In various indicators, we look for the most acceptable solution for ourselves and think about the risks and failures we face at any time. As a result, everyone should be able to build a resilient system.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/temporal-coupling-in-code-e74899f7a48f">Medium</a></p>
-</blockquote>
-
+          <p>2. Efferent coupling: After the task of the A component is completed, B, C, D must be executed.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Understand-Temporal-Coupling-in-Code/20220213/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -412,66 +359,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="How-Kanban-Works-and-Why-I-Prefer-It-Over-Scrum"><a href="#How-Kanban-Works-and-Why-I-Prefer-It-Over-Scrum" class="headerlink" title="How Kanban Works and Why I Prefer It Over Scrum"></a>How Kanban Works and Why I Prefer It Over Scrum</h3><h4 id="Improve-work-productivity-by-using-Agile-development"><a href="#Improve-work-productivity-by-using-Agile-development" class="headerlink" title="Improve work productivity by using Agile development"></a>Improve work productivity by using Agile development</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*YYnxYV9xvzWkFkwd"></p>
-<p>We have talked about using <a target="_blank" rel="noopener" href="https://lazypro.medium.com/trunk-based-development-can-help-4bb425595c00">trunk-based development</a> to improve software development productivity. In fact, to dramatically increase productivity, you must apply multiple methods, which is why there are so many agile methodologies, two of which are well-known agile methods: Scrum and Kanban.</p>
-<p>Scrum is currently the most used by most organizations. Nevertheless, it is not easy to use Scrum well. In the many agile methodologies, Scrum is the most variant, and it can be said that there are a hundred Scrum practices in a hundred organizations.</p>
-<p>This is because the original Scrum has many “rules”, which cannot perfectly match the existing organizational structure of each organization. According to <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Conway%27s_law">Conway’s law</a>, most software architectures are closely related to organizational structures, resulting in various agile methods that can only provide the prototype and cannot be applied entirely.</p>
-<p>This article will briefly introduce the purpose of the agile method and Scrum, as well as the problems encountered by running Scrum, and then describe the main topic: Kanban.</p>
-<h3 id="Why-not-Waterfall"><a href="#Why-not-Waterfall" class="headerlink" title="Why not Waterfall?"></a>Why not Waterfall?</h3><blockquote>
-<p><em>Why do we need agile methods?<br>What exactly needs to be agile?</em></p>
-</blockquote>
-<p>First, let’s define what agile is.</p>
-<p>The purpose of agile is to generate value “faster”. So, what is the value? Frankly speaking, it is something that can make money. In other words, it usually exists in the form of features on a product. That is to say, only when the feature or product is delivered to the customer can generate the real value, and the purpose of agile development is to accelerate the delivery of this value stream.</p>
-<p>When we evaluate the delivery speed of the value stream, one indicator is usually used: lead time. The entire time from a feature request is generated to the requirement is actually delivered to the customer is called lead time.</p>
-<p>Under traditional waterfall development, this lead time can take several months, which doesn’t sound agile at all. Moreover, if this requirement is implemented halfway, it turns out that this is not what the customer wants, then all the resources invested are wasted.</p>
-<p>Therefore, modern software development focuses on dividing requirements into small pieces, and each small pieces has its own value. By continuously delivering these small values, the product iteration cycle can be faster.</p>
-<h3 id="Scrum"><a href="#Scrum" class="headerlink" title="Scrum"></a>Scrum</h3><p>I believe most of you have heard or even experienced the Scrum development process. From the conclusion of the previous section, we can know the core spirit of Scrum is to decompose large requirements into small requirements through a preset short cycle: Sprint. And, each small requirement is mapped in the form of a user story. It is important to have deliverable outputs at the end of each Sprint.</p>
-<p>There are three roles in Scrum.</p>
-<ol>
-<li>Product Owner: Obviously, this role is the owner of the product . He is like the traditional PM and sales, as a gateway between the development team and the customer, to find out what the customer desires.</li>
-<li>Scrum Master: The person, who is the most familiar with the Scrum process in the Scrum team, is responsible for hosting every “Scrum-defined” event, and must also act as the coordinator of product requirements and the development teams.</li>
-<li>Functional Teams: This role represents the development teams, the people who implement the product requirements. There are many different divisions depending on the team size and nature of the teams, such as frontend, backend, QA, etc.</li>
-</ol>
-<p>A Sprint consists of several different events.</p>
-<ol>
-<li>Planning: This event is used to decide what requirements should be taken in this Sprint. At this stage, each small requirement is usually made into a card with its cost points. Each fixed Sprint is equipped with a fixed number of points, that is to say, in this cycle, which tasks should be completed according to the number of points and priorities.</li>
-<li>Developing: After each member receives the assigned card, they start to work.</li>
-<li>Retroactive: At the end of Sprint, review the status of everyone’s cards and ensure the value that this Sprint can deliver, as well as review the performance of this Sprint.</li>
-</ol>
-<p>The above description briefly describes a complete Scrum development process. As far as we know, Scrum is complex, there are many dedicated roles and events, and there are many overheads for Scrum. Taking the team I used to work for as an example, Planning will take half a day, and Retroactive will also take half a day, plus there are regular meetings such as stand-up in the morning, the basic expenses alone can take two working days.</p>
-<p>In addition, estimating the number of points is also an imprecise practice. Who should set the price? Who will assign it? How much points can a cycle handle? It takes a long time to get used to each other before we can gradually get on the right way.</p>
-<p>Furthermore, how should the allocation of roles be configured? Each organization usually already has a basic organizational structure, and it is extremely difficult to extract roles that can adapt to Scrum.</p>
-<p>All of the above situations are even worse if there are several parallel Scrums. Especially when someone is in multiple Scrum teams, regular meetings can take up most of the time.</p>
-<h3 id="Kanban"><a href="#Kanban" class="headerlink" title="Kanban"></a>Kanban</h3><p>To sum up, Scrum is not efficient for small teams. Therefore, the teams I lead use another agile method: Kanban.</p>
-<p>Compared with Scrum, Kanban is used by fewer teams. The main reason is that most teams don’t use Kanban correctly and thus don’t see the benefits of Kanban. Most people just plan the various stages of the Kanban board, and then place the cards on the lanes like Scrum, and then move them through stage by stage. In the end, they didn’t get any benefit, just using Kanban in form, and then going back to Scrum, after all, the card making method is the same.</p>
-<p>Because of this, in this section I will first introduce the purpose of Kanban, then explain the key to using Kanban, and finally describe the development process of Kanban.</p>
-<h3 id="Objective"><a href="#Objective" class="headerlink" title="Objective"></a>Objective</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*JXSc23QMyPMqu92dBPKZvg.png"></p>
-<p>Kanban is just like its appearance, it is actually a view of the value stream, and each stage of the value stream should be presented in Kanban. Assuming that your organization’s development process is, analysis, design, implementation, testing, and release, then there should be five stages on the Kanban board.</p>
-<p>As mentioned in the first section, the agile method is to accelerate the value stream; therefore, Kanban presents the entire value stream in a concrete way, and can also see the spending time of each task. When there is a card that cannot move to the next stage for a long time, it means that there is a problem, and the task status should be checked immediately and appropriate measures should be taken right away.</p>
-<p>For example, If the task content covered by the card is too large, the card should be divided into two immediately. And, let someone take over the small cards that are divided out. By checking the status of each card, the delivery of value can be accelerated.</p>
-<h3 id="Keys"><a href="#Keys" class="headerlink" title="Keys"></a>Keys</h3><p>There are only three key points to using Kanban correctly without any defined events.</p>
-<ol>
-<li>Cards can only be moved backward, not forward. Each stage of Kanban represents the stage of the value stream. Like the flow of water, water only flows down, and value only flows up to the customer. For instance, suppose one of the stages is development and the other is testing, even if a bug is found during testing, the card will not go back to development, instead, it should remain in testing.</li>
-<li>Define the Definition of Done (DoD): DoD is important for Kanban, what conditions must be met to go from one stage to the next is about quality. Taking development and testing as an example again, if the condition of DoD is that the unit test coverage reaches 80%, the card cannot enter the testing phase until this condition is met. On the other hand, it is also important to define a “measurable” DoD. It is recommended to turn the DoD of each stage into a checklist, which can make sure that every card movement is compliant and qualified.</li>
-<li>Determine Work-in-Progress (WIP): WIP is arguably the most important concept of using Kanban. Each stage must define its WIP, that is, the maximum number of cards that can be accepted. If the WIP of the next stage is full, even if the DoD has been completed, the card still cannot move to the next stage. The purpose of WIP is to be able to see at a glance where the value stream is stuck. As mentioned in the previous section, once a value stream gets stuck, immediate action must be taken. How do you know it’s stuck? The spending time of a certain card is an indicator, but when the number of cards is large, this indicator is easily ignored. Therefore, WIP is a more effective enforcement measure, as long as you see that the WIP is full and the card is forced to wait, then there is something blocking.</li>
-</ol>
-<h3 id="Working-Flow"><a href="#Working-Flow" class="headerlink" title="Working Flow"></a>Working Flow</h3><p>In this section, I will explain how my team uses Kanban. First of all, the Kanban boards we used are: open, to-do, design, develop, test, released, and closed.</p>
-<ul>
-<li>Open: All the feature requirements will be placed here after they are issued. At this time, the content of this card will be huge, and the time-consuming and so on are not estimated.</li>
-<li>To-do: According to the priority, the cards are taken out from the open, evaluated and split, and a large card will be split into several small cards and put into to-do. The working time per card is about 1–2 weeks. The WIP of the to-do will be set slightly larger, which represents the capacity of my team. We will queue up to do it. If the to-do is full, it means that my team has currently exceeded the load.</li>
-<li>Design: In the to-do stage, the due date of each card should be planned, and the design stage will further determine the spending time of the card in each stage. If it gets stuck on a stage in the future, it means that something is wrong. The DoD in the design stage is to produce the design documents included in the user story and use cases mentioned in <a target="_blank" rel="noopener" href="https://betterprogramming.pub/how-to-design-in-clean-architecture-way-part-2-8524e76f2720">my previous article</a>.</li>
-<li>Develop: After entering the development stage, it is the time for the feature development. At this time, the focus is whether the expected time and WIP are exceeded. WIP is defined here as roughly twice the size of the team. As for DoD, the unit test is completed, and the integration test on the local environment must be passed.</li>
-<li>Test: Cards in this stage have actually deployed to the staging or pre-production environment. Due to <a target="_blank" rel="noopener" href="https://lazypro.medium.com/trunk-based-development-can-help-4bb425595c00">trunk-based development</a>, every code commits into the trunk, and each test environment is released from the trunk. It is tested by QA in a pre-production environment, and after completion, it is ready to the release stage.</li>
-<li>Released: The feature has deployed to the production environment. At this stage, we will pay attention to a period of time to clarify whether the feature is working properly, and the time is DoD. If the observation time is satisfied, the card will enter the final stage: closed.</li>
-<li>Closed: Features in this stage are basically working normally, and every once in a while we will review the number of deliveries as our performance and then achieve.</li>
-</ul>
-<h3 id="Why-do-I-Prefer-Kanban"><a href="#Why-do-I-Prefer-Kanban" class="headerlink" title="Why do I Prefer Kanban?"></a>Why do I Prefer Kanban?</h3><p>As you know from the description in previous sections, the use of Kanban is flexible and can be easily applied regardless of the organizational structure. There will be no fixed regular meetings and no dedicated roles, and everyone can still develop like before. The Kanban board is just a visual tool that provides managers with an intuitive view of the progress of the work.</p>
-<p>The whole Kanban approach has no complicated rules, just the value stream, DoD, and WIP defined by each organization based on their existed working processes. By mastering the purpose and principles of Kanban, it is easy for organizations to implement their own customizations on Kanban, which is also the benefit of Kanban.</p>
-<p>As a leader experienced with Scrum and Kanban, I will continue to lead my team with the Kanban method in the future. After all, meetings are such a waste of time.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/improve-the-productivity-by-using-agile-development-778c7f069c6a">Medium</a></p>
-</blockquote>
-
+          <p>We have talked about using trunk-based development to improve software development productivity. In fact, to dramatically increase productivity, you must…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/How-Kanban-Works-and-Why-I-Prefer-It-Over-Scrum/20220206/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -548,85 +444,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Explained-with-a-code-sample"><a href="#Explained-with-a-code-sample" class="headerlink" title="Explained with a code sample"></a>Explained with a code sample</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*M0ppuIun1CRj3WJX"></p>
-<p>This article is the last of this series. We have already described the problem encountered in <a target="_blank" rel="noopener" href="https://betterprogramming.pub/how-to-design-in-clean-architecture-way-part-1-36c3e558517b">data-oriented design</a>. In this article, we will introduce a better way to tackle a feature requirement.</p>
-<p>We continue the previous example, a sign-in mission, and try a different design flow. Before we start, let’s review the onion architecture again.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*xAqzUzJ40tAvdG2Q.jpg"></p>
-<p>In order to make it easier to understand the process to be introduced later, let’s first define several important legends of this diagram.</p>
-<ul>
-<li>Entity: In clean architecture, entity means the business logic. Different from the entity in domain-driven design, the entity here can be realized as the domain in domain-driven design.</li>
-<li>Use cases: With the domain, the outer layer is use cases, which refers to clients who use domain knowledge to fulfill specific needs. In domain-driven design, it is also known as the domain service.</li>
-<li>Controller: The Controller is quite simple. It is responsible for managing the ingress and egress of the entire domain, including input checking, and converting domain knowledge into a data structure that is presented on the client side.</li>
-<li>DB: The outermost layer is the external dependencies of the system, including the database.</li>
-<li>Arrows: The arrow pointing from the outside to the inside is a reference. The outer module can reference the inner module, but it cannot be referenced from the inside to the outside.</li>
-</ul>
-<p>According to this description, we can know that the order of design should be from the inside to the outside. After the inner layer is established, and then it is able to be referenced by the outer layer. In other words, to complete a design in a clean architecture way, the domain behavior must be defined first, and the database design should be the last. This is the exact opposite of data-oriented design.</p>
-<h3 id="Domain-driven-Design"><a href="#Domain-driven-Design" class="headerlink" title="Domain-driven Design"></a>Domain-driven Design</h3><p>Before starting the actual design, let me explain my usual design process, which also echos the onion architecture.</p>
-<ol>
-<li>Discover user stories (entities)</li>
-<li>Design use cases</li>
-<li>Model domain objects</li>
-<li>Implement unit tests</li>
-<li>Code</li>
-</ol>
-<p>In later sections, I will also design with this process. The problem we want to solve is to build a sign-in mission mentioned earlier.</p>
-<h3 id="Discover-user-stories"><a href="#Discover-user-stories" class="headerlink" title="Discover user stories"></a>Discover user stories</h3><p>To start a design, we must be able to understand the whole picture of the entire requirement, and user stories are a language that can describe the requirements. In our needs this time, the stories are similar to the following.</p>
-<ol>
-<li>Get corresponding rewards when you sign in consecutively.</li>
-<li>Display the sign-in status and received rewards for this cycle.</li>
-<li>Get 100 diamonds when opening the gift box.</li>
-</ol>
-<p>We convert the descriptions in the requirements document into semantics that developers can understand through an ubiquitous language. With any requirement, there must be a story behind it, and the designer’s job is to discover those stories. On the other hand, for the developers, they implement those stories in coding.</p>
-<h3 id="Design-use-cases"><a href="#Design-use-cases" class="headerlink" title="Design use cases"></a>Design use cases</h3><p>With the story, then we need design the use cases that the story faces. Unlike a story, a use case refers to the outcome of a given user scenario. For example:</p>
-<ol>
-<li>Sign in: When a user signs in for four consecutive days, the first sign-in on the fifth day can get 30 diamonds and a gift box. But the second sign-in got nothing.</li>
-<li>Open the gift box: When opening the gift box, you can get 100 diamonds, but it cannot be opened again.</li>
-</ol>
-<p>From the above description, use cases are actually an extension of user stories and describe details that are not defined in the story. Therefore, from the use cases, we can draw a flowchart to explain the whole user scenario in detail. Let’s take sign-in as an example with a flowchart.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*WtFC6OlXrCqrmlsffaYV4g.png"></p>
-<p>Starting from the top starting point, it is the moment when the sign-in action occurs, so it is represented by <code>SignIn: now</code>. Next, we need to know how long is the difference between this sign-in and the “last sign-in” in days. If it is 0 days, it means that you have already signed in, and there is no reward to get. Or the difference is greater than 1, indicating that the sign-in is not continuous this time, and the entire cycle needs to be reset. In case of 1 exactly, it is continuous sign-in, thus the continuous date is incremented, and the current time is recorded.</p>
-<p>Finally, check the table according to the number of consecutive days to know how many rewards you will get.</p>
-<p>It is also easy to display how many consecutive days you have signed in. Suppose we use list to represent the signed-in records.</p>
-<ul>
-<li>Only sign in for one day: <code>[1, 0, 0, 0, 0, 0, 0]</code></li>
-<li>Sign in for three consecutive days: <code>[1, 1, 1, 0, 0, 0, 0]</code></li>
-</ul>
-<p>Therefore, we can know how many <code>1</code> to insert to the list from <code>counter</code>.</p>
-<p>The flow of opening the gift box is similar, so I won’t explain too much here. The final code will include opening the gift box.</p>
-<h3 id="Model-domain-objects"><a href="#Model-domain-objects" class="headerlink" title="Model domain objects"></a>Model domain objects</h3><p>From the use cases we can know that we will need two very important variables: <code>counter</code> and <code>last</code>. In fact, the rest of the state is determined by these two variables, so we can start modeling.</p>
-<p>In order to describe the entire sign-in mission, I believe that each user will have its own state, so we encapsulate the user state into a domain object called <code>SignInRepo</code>. The Repository in <code>DDD</code> is used here. Then with the user state, we can describe the whole story. There are two actions in the story, <code>signIn</code> and <code>getTimeline</code>, which represent story 1 and story 2 respectively.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*7Ayrd6xhBnn8UefYeG6oQg.png"></p>
-<p>Because <code>SignInRepo</code> is defined on the basis of use cases, it is part of the entity in the onion architecture. According to the flowchart, it has two private variables and two public methods. The reason why <code>update</code> has a parameter is that we can see from the flowchart that we only have one operation <code>counter++, set last=now</code>, and <code>now</code> must be passed in from the outside. As for <code>SignInService</code>, it can be known from the name that it belongs to the domain service.</p>
-<p>Once we have domain objects, we can start developing in test-driven development, TDD.</p>
-<h3 id="Implement-unit-tests"><a href="#Implement-unit-tests" class="headerlink" title="Implement unit tests"></a>Implement unit tests</h3><p>In the development process of TDD, we write the corresponding tests according to our user stories at first, and then the actual coding is carried out. Hence, in this section, we’ll explain how to write unit tests with our defined stories and models. Let’s take a regular story as an example, suppose we’ve signed in for six days continuously, and on the seventh day, we’ll get 100 diamonds and a gift box.</p>
-<p>First, write a test based on our story.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="title function_">describe</span>(<span class="string">&quot;step1&quot;</span>, <span class="function">() =&gt;</span> &#123;  </span><br><span class="line">  <span class="title function_">it</span>(<span class="string">&quot;continuous 6d and signin 7th day&quot;</span>, <span class="function">() =&gt;</span> &#123;  </span><br><span class="line">    <span class="keyword">const</span> user = <span class="string">&quot;User A&quot;</span>;  </span><br><span class="line">    <span class="keyword">const</span> now = <span class="string">&quot;2022-01-07 1:11:11&quot;</span>;  </span><br><span class="line">    <span class="keyword">const</span> service = <span class="keyword">new</span> <span class="title class_">SignInService</span>(user);  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">const</span> timeline1 = service.<span class="title function_">getTimeline</span>();  </span><br><span class="line">    <span class="title function_">expect</span>(timeline1).<span class="property">to</span>.<span class="property">deep</span>.<span class="title function_">equal</span>([<span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">0</span>]);  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">const</span> result = service.<span class="title function_">signIn</span>(now);  </span><br><span class="line">    <span class="title function_">expect</span>(result).<span class="property">to</span>.<span class="property">be</span>.<span class="title function_">equal</span>(<span class="number">100</span>);  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">const</span> timeline2 = service.<span class="title function_">getTimeline</span>();  </span><br><span class="line">    <span class="title function_">expect</span>(timeline2).<span class="property">to</span>.<span class="property">deep</span>.<span class="title function_">equal</span>([<span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>]);  </span><br><span class="line">        </span><br><span class="line">    <span class="keyword">const</span> result = service.<span class="title function_">signIn</span>(now);  </span><br><span class="line">    <span class="title function_">expect</span>(result).<span class="property">to</span>.<span class="property">be</span>.<span class="title function_">equal</span>(<span class="number">0</span>);  </span><br><span class="line">  &#125;);  </span><br><span class="line">&#125;);</span><br></pre></td></tr></table></figure>
-
-<p>One of the stories is briefly described above, there is a user, A, who has signed in for six consecutive days, and when he signs in at <code>2022-01-07 1:11:11</code>, it is the seventh day to sign in. He gets 100 diamonds as our expectation.</p>
-<p>But such a story is not complete, because six consecutive sign-ins have not been defined. So let’s modify the test a bit.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line"><span class="title function_">describe</span>(<span class="string">&quot;step2&quot;</span>, <span class="function">() =&gt;</span> &#123;  </span><br><span class="line">  <span class="title function_">it</span>(<span class="string">&quot;continuous 6d and signin 7th day&quot;</span>, <span class="function">() =&gt;</span> &#123;  </span><br><span class="line">    <span class="keyword">const</span> user = <span class="string">&quot;User A&quot;</span>;  </span><br><span class="line">    <span class="keyword">const</span> now = <span class="string">&quot;2022-01-07 1:11:11&quot;</span>;  </span><br><span class="line">    <span class="keyword">const</span> repo = <span class="keyword">new</span> <span class="title class_">SignInRepo</span>(user);  </span><br><span class="line">    repo.<span class="title function_">restoreSingInRecord</span>(<span class="number">6</span>, <span class="string">&quot;2022-01-06 5:55:55&quot;</span>);  </span><br><span class="line">    <span class="keyword">const</span> service = <span class="keyword">new</span> <span class="title class_">SignInService</span>(repo);  </span><br><span class="line">  </span><br><span class="line">    <span class="keyword">const</span> timeline1 = service.<span class="title function_">getTimeline</span>();  </span><br><span class="line">    <span class="title function_">expect</span>(timeline1).<span class="property">to</span>.<span class="property">deep</span>.<span class="title function_">equal</span>([<span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">0</span>]);  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">const</span> result = service.<span class="title function_">signIn</span>(now);  </span><br><span class="line">    <span class="title function_">expect</span>(result).<span class="property">to</span>.<span class="property">be</span>.<span class="title function_">equal</span>(<span class="number">100</span>);  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">const</span> timeline2 = service.<span class="title function_">getTimeline</span>();  </span><br><span class="line">    <span class="title function_">expect</span>(timeline2).<span class="property">to</span>.<span class="property">deep</span>.<span class="title function_">equal</span>([<span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>]);  </span><br><span class="line">        </span><br><span class="line">    <span class="keyword">const</span> result = service.<span class="title function_">signIn</span>(now);  </span><br><span class="line">    <span class="title function_">expect</span>(result).<span class="property">to</span>.<span class="property">be</span>.<span class="title function_">equal</span>(<span class="number">0</span>);  </span><br><span class="line">  &#125;);  </span><br><span class="line">&#125;);</span><br></pre></td></tr></table></figure>
-
-<p>In order to restore the entire use cases, we newly defined a repo and added an auxiliary method: <code>restoreSingInRecord</code>. This helper can also be used as an interface to retrieve values from the database in future implementations. Subsequently, such a story is complete and can begin to go into the production code.</p>
-<h3 id="Code"><a href="#Code" class="headerlink" title="Code"></a>Code</h3><p>In the previous section, we have a complete unit test, and then start implementing <code>SignInRepo</code> and <code>SignInService</code>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*zIdOV_9FZ1y1PUF4-IDhyw.png"></p>
-<p><code>SignInRepo</code> is easy to implement when there is no database, just follow the flowchart to finish <code>update</code> and <code>reset</code>. <code>SignInService</code> is totally implemented in accordance with the use cases, and the flowchart is converted into the actual code.</p>
-<p>In this way, this requirement is half completed, and the remaining process of opening the gift box is basically the same, so I will just post the final result. The full implementation can be seen as follows.</p>
-<h3 id="Summary-of-Domain-driven-Design"><a href="#Summary-of-Domain-driven-Design" class="headerlink" title="Summary of Domain-driven Design"></a>Summary of Domain-driven Design</h3><p>In fact, the above implementation just borrows some DDD terminologies, and does not fully implement DDD’s “prescriptions”. From my point of view, DDD provides a concept that enables people to know the importance of the domain and has the ability to abstract the domain.</p>
-<p>That is to say, it is up to you whether to follow the textbook to implement Entity, Value Object, Aggregate, and Repository or not. It needn’t implement in DDD by following the textbook approach. The implementation depends on the proficiency and understanding of needs.</p>
-<p>In this article, a standard design process is provided, so that everyone can disassemble the original requirements and convert them into models with domain knowledge by following this process.</p>
-<p>The process of implementing the model, it begins with the corresponding tests to achieve test-driven development.</p>
-<p>Of course, in the real world, it is not as simple as the example in this article. But the design process is the same, starting from the story, defining the use cases through the story, then modeling according to the use cases, writing tests according to the stories, and finally implementing it.</p>
-<p>By the way, I explained some design details a while ago, such as:</p>
-<ul>
-<li>Q1: Why do we need to define a repo? <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/whats-difference-between-unit-test-and-integration-test-aae6ef13220">Dependency Injection</a></li>
-<li>Q2: Why do we need layers? <a target="_blank" rel="noopener" href="https://lazypro.medium.com/layered-architecture-clarification-e55b69d60e98">Layered Architecture</a></li>
-<li>Q3: How to evolve a system? <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/shift-from-monolith-to-cqrs-a34bab75617e">Shift from Monolith to CQRS</a></li>
-</ul>
-<p>If you encounter software design problems, you are also welcome to discuss them with me.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-design-in-clean-architecture-way-part-2-8524e76f2720">Medium</a></p>
-</blockquote>
-
+          <p>This article is the last of this series. We have already described the problem encountered in data-oriented design. In this article, we will introduce a…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Designing-Software-Using-Clean-Architecture-Domain-Driven-Design/20220130/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -703,38 +529,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="A-look-at-the-data-oriented-design-approach"><a href="#A-look-at-the-data-oriented-design-approach" class="headerlink" title="A look at the data-oriented design approach"></a>A look at the data-oriented design approach</h4><ul>
-<li>Part 1, <a target="_blank" rel="noopener" href="https://lazypro.medium.com/how-to-design-in-clean-architecture-way-part-1-36c3e558517b">Data-oriented Design</a></li>
-<li>Part 2, <a target="_blank" rel="noopener" href="https://lazypro.medium.com/how-to-design-in-clean-architecture-way-part-2-8524e76f2720">Domain-driven Design</a></li>
-</ul>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*fdnh2MllxpiW0mcK.jpg"></p>
-<p>There are many articles and books talking about <em>Clean Architecture</em>, but the focus is on why and what, such as why to use an onion architecture, what each layer represents, and what is the <code>SOLID</code> principle.</p>
-<p>However, developers actually want to pay more attention to how, that is, how to write a good program architecture according to those design principles.</p>
-<p>In this article, we try to solve a common architectural problem in a clean architectural way.</p>
-<p>In many mobile games or commercial websites, in order to improve user retention, a sign-in mission is designed. If you sign in, you will get some rewards. When you sign in continuously for a certain number of days, there will be additional <strong>gift boxes</strong> that can be opened, and you will get bonuses after opening. Let’s try to fulfill this requirement together.</p>
-<h3 id="Problem-Domain"><a href="#Problem-Domain" class="headerlink" title="Problem Domain"></a>Problem Domain</h3><p>Users who log in continuously will get diamonds, as shown in the following table:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_AmFxl_4bLq0Vi1m4eTf9w.png"></p>
-<p>To simplify the problem, let’s get a fixed amount of 100 diamonds the gift box is opened each time. For example, if a user signs in for four consecutive days, the user can get 30 and a gift box on the fifth day of sign-in.</p>
-<p>Every time the user enters the homepage, he will see a sign-in map, telling the user how many consecutive sign-ins have been completed in this cycle and how many rewards have been received.</p>
-<h3 id="Design-Phase"><a href="#Design-Phase" class="headerlink" title="Design Phase"></a>Design Phase</h3><p>There are two different design approaches, data-oriented design and domain-driven design. We will start talking about data-oriented design and tell you why it’s not a mainstream design solution.</p>
-<h3 id="Data-oriented-Design-Can’t-Say-Good-Approach"><a href="#Data-oriented-Design-Can’t-Say-Good-Approach" class="headerlink" title="Data-oriented Design (Can’t Say Good Approach)"></a>Data-oriented Design (Can’t Say Good Approach)</h3><p>The data-oriented design means that when we see a problem, we first think about how to store the data, and then manipulate the defined data format to try to solve the original problem.</p>
-<p>Therefore, after getting the question, the first step is to think about what database to use, what schema it will have, and what format the data will exist in.</p>
-<p>Let’s take the sign-in mission as an example. Suppose we design on a small monolith, usually with a relational database, so we first define a table to realize our problem. Define a sign-in table to store the time of each sign-in, so that you can know how many rewards you can get based on the previous sign-in records.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*bVsEN_OV0l2mHsfLfSia3w.png"></p>
-<p>From the above table, if today is <code>2022-01-04</code>, then John can get 15 diamonds when he signs in, and Mary will start a new cycle because she has not signed in consecutively and only get 10 diamonds.</p>
-<p>The logic of the mission will be to filter the sign-in date of a specific user and sort them by date, then retrieve the latest <code>N</code> records. By calculating the total days of the consecutive sign-ins, and then you can know what reward to get this time.</p>
-<p>There is a problem with such design. When the user’s sign-in is not interrupted at all, i.e., the number of consecutive sign-in days is greater than <code>N</code>, then the amount of data is not enough to determine the current reward. Nevertheless, we do not want to expand <code>N</code> to avoid pulling too much data makes the database a bottleneck. Thus, we should try making some changes to the original schema, such as adding a new field, diamond.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*aECKyWRW9iLDbj54SnbvYw.png"></p>
-<p>For John, signing in on <code>2022-01-09</code> will get 10 diamonds because we know the end of the previous cycle was <code>2022-01-07</code>.</p>
-<p>The story is not over yet. When the number of users grow, the performance of RDBMS will be tough. Every time you enter the homepage, you have to pull data from the database, run a complex calculation, and finally see the result. This process is very inefficient.</p>
-<p>In order to improve the efficiency of the homepage, most projects will introduce a cache to record the status of the entire sign-in. However, how do you know if the cache is invalid? Or the cache is actually not invalid, but distorted. I have covered this problem in a previous article <a target="_blank" rel="noopener" href="https://towardsdev.com/resilient-caching-in-redis-a5b3c1a49f14">Resilient Caching</a>. By adding integrity, we can distinguish whether the data is reliable. Once the data is corrupted, we will rebuild the data from the RDBMS.</p>
-<h3 id="Summary"><a href="#Summary" class="headerlink" title="Summary"></a>Summary</h3><p>From the above introduction, we found that even the cache has many aspects to consider, the whole data-oriented design is very complicated, and the process is very struggled.</p>
-<p>Hence, the domain-driven design was born.</p>
-<p>In part 2, we will start designing from Entity, covering use cases, then implementing the unit tests like TDD, and finally completing our mission. I will provide a better design process, and you can follow the steps to simplify every user stories you will encounter. Let’s call it a day. Until next time</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-design-in-clean-architecture-way-part-1-36c3e558517b">Medium</a></p>
-</blockquote>
-
+          <p>There are many articles and books talking about Clean Architecture, but the focus is on why and what, such as why to use an onion architecture, what each…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/How-to-Design-Software-in-a-Clean-Architecture-Way/20220123/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -811,52 +614,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <p>I often get a consultation.</p>
-<blockquote>
-<p><em>Hey, architect. I want to use a microservice to refactor the system, could you help reviewing my architecture design?</em></p>
-</blockquote>
-<p>This situation is very common, but instead of saying yes right away, I will ask a question.</p>
-<blockquote>
-<p><em>What problem is your microservice trying to solve?</em></p>
-</blockquote>
-<p>Guess what, most of the responses were “No, I think this is where microservices should be used.”</p>
-<p>And, most of the time, I would just say no.</p>
-<p>I know that developers like to try new technologies, whether it is new languages, new frameworks or even new architectures, it is easy to try those brand new technologies through a microservice. You can do these new experiments on new business requirements, and I’m open to that. However, when it comes to refactoring, it’s not that simple.</p>
-<p>As I said in <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/shift-from-monolith-to-cqrs-a34bab75617e">my previous article</a>, the evolution of any system must solve some problems that are currently unsolvable. Please ask yourself a few questions before refactoring your legacy system with microservices.</p>
-<ol>
-<li>Do you reuse the same code base?</li>
-<li>Does the microservice share the existed databases?</li>
-<li>Do you just change the function call in the monolith to an API call through a microservice?</li>
-<li>Is the same release cycle as the original system?</li>
-</ol>
-<p>If the answer to any question is yes, please stop and think carefully, do you really need microservices? Microservices built with these thoughts are just for doing, not refactoring, or even worse.</p>
-<p>There are several principles when refactoring a legacy system with microservices.</p>
-<ol>
-<li>Independent deployments</li>
-<li>Data isolation</li>
-<li>Non-overlapping domains</li>
-</ol>
-<p>For a huge legacy system, data isolation may not be achieved immediately. Nevertheless, the original system must be strangled by the new microservice in implementing an anticorruption layer.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Is7DMkGR12z_JEhx07wUrg.png"></p>
-<p>From the above diagram, in the process of continuous evolution, <code>Legacy</code> should become smaller and smaller, while <code>Modern</code> will become larger, and finally achieve the purpose of replacing <code>Legacy</code> with <code>Modern</code>.</p>
-<p>In addition, there is another problem with the data isolation of microservices. How to do when microservices and original systems must maintain data consistency? I’ve covered <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/distributed-transaction-introduction-1cd105c830a2">distributed transaction</a> before, but are you ready for eventual consistency? This means that has your client identified and handled the eventual consistency correctly?</p>
-<p>Changes in software architecture come with pros and cons. From a monolith to a microservice, there will be many benefits.</p>
-<ol>
-<li>Reduce the problem domain.</li>
-<li>De-couple the release cycle.</li>
-<li>Productivity increases by using new techniques without the original big ball of mud.</li>
-</ol>
-<p>However, it will also create new problems.</p>
-<ol>
-<li>Data consistency.</li>
-<li>Maintain effort increases, especially when the team size remains the same.</li>
-<li>Performance drops due to more coexistence between the monolith and microservice.</li>
-</ol>
-<p>There is no one-size-fit-all solution, we can only make the least worse decision. And with microservices, are you really ready?</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/do-you-really-need-a-microservice-91a48cbea8c1">Medium</a></p>
-</blockquote>
-
+          <p>This situation is very common, but instead of saying yes right away, I will ask a question.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Microservice/Do-you-really-need-a-microservice/20220116/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -933,34 +699,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Resilient-Caching-in-Redis"><a href="#Resilient-Caching-in-Redis" class="headerlink" title="Resilient Caching in Redis"></a>Resilient Caching in Redis</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*JGudLbUdBmTefcki"></p>
-<p>Before the introduction, I will describe what is the resilience.</p>
-<blockquote>
-<p><em>Distributed systems will fail, a resilient software system will not try to avoid failure but expect it and respond gracefully.</em></p>
-</blockquote>
-<p>We all know data in cache will sooner or later be lost. The reason comes from many situations even the writing operation is successful. Let’s take Redis as an example.</p>
-<ol>
-<li>Redis server crashed: of course, data was lost, because all data in Redis was stored in the memory.</li>
-<li>Redis replica went through the partition failure and recovered again.</li>
-<li>Even without any hardware&#x2F;software failure, Redis spent all memory spaces and proceeded to evict the existing cache.</li>
-<li>If using <code>ElastiCache</code> of <code>AWS</code>, the upgrade process will also drop all entries.</li>
-<li>And so on.</li>
-</ol>
-<p>As far as we know, the cache is not reliable and hard to ensure the data consistency. However, there are indeed some tasks which leveraged cache to improve the performance requiring the reliability.</p>
-<p>We have talked about the cardinality counting in <a target="_blank" rel="noopener" href="https://lazypro.medium.com/cardinality-counting-in-redis-3c3a472e2d9f">my previous article</a>, and that is a great example to show the importance of data persistence. If the collections in Redis is no longer trusted, how can we design a large system? The solution is making your cache more resilient.</p>
-<h3 id="Resilient-Collections"><a href="#Resilient-Collections" class="headerlink" title="Resilient Collections"></a>Resilient Collections</h3><p>Following my example of health status, we want to make sure our sensor networks work properly; therefore, we record the activity of API calls in Redis. In order to simplify the explanations, I will choose bitmap with recording in days in this section.</p>
-<p>The data in Redis bitmap must answer a question, how many days does the sensor work in this month?</p>
-<p>We can leverage my previous statements as follows.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">SETBIT sensorA_jan 1 1  </span><br><span class="line">SETBIT sensorA_jan 2 1  </span><br><span class="line">SETBIT sensorA_jan 3 1</span><br></pre></td></tr></table></figure>
-
-<p>The statements show that <code>A</code> worked at 1&#x2F;1, 1&#x2F;2 and 1&#x2F;3. And we can get the answer from: <code>BITCOUNT sensorA_jan</code>. What if the Redis crashed at 1&#x2F;2? The <code>bitocunt</code> would become 2 without the record of 1&#x2F;1. In such case, the <code>bitcount</code> is distorted.</p>
-<p>To tackle this issue, we can add an integrity into the collection, let’s say <code>SETBIT sensorA_jan 0 1</code>. When we want to retrieve <code>bitcount</code>, we check the integrity first, <code>GETBIT sensorA_jan 0</code>. If the result is <code>1</code>, which means the <code>bitcount</code> is under controlled, otherwise, we have to rebuild the data from a durable storage like a database.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Since we have to rebuilt the result from a database, why not do it at the first? The reason is quite simple, we want to keep the system high performance. We should ensure the reporting throughput by using cache and expect there should be failed someday. Nevertheless, we still can get the correct result by some heavy aggregating operations on the database.</p>
-<p>This is how resilience does, and this article provides a straightforward example to demonstrate how to accomplish a cardinality counting resiliently.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/resilient-caching-in-redis-a5b3c1a49f14">Medium</a></p>
-</blockquote>
-
+          <p>Before the introduction, I will describe what is the resilience.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Redis/Resilient-Caching-in-Redis/20220109/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1037,65 +784,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Shift-from-Monolith-to-CQRS"><a href="#Shift-from-Monolith-to-CQRS" class="headerlink" title="Shift from Monolith to CQRS"></a>Shift from Monolith to CQRS</h3><p>Software design is an evolving process. Every large system starts from a tiny system. When a problem is encountered in the existing architecture but cannot be solved, the system will begin to evolve. Every evolution is accompanied by some technical selections. What problems should be solved? What price will it pay? As an architect or a senior engineer, there must find a reasonable way to evolve, regardless of the development schedule, technical stack, and team level, it is necessary to be able to meet these criteria before a feasible solution can be made.</p>
-<p>This article will introduce the spirit of <code>CQRS</code> (Command Query Responsibility Segmentation) and the problems to be solved. We will start from a small monolith and evolve it like the evolution of every software system, and this article will introduce the reasons and approaches behind each evolution.</p>
-<h3 id="Traditional-Monolith"><a href="#Traditional-Monolith" class="headerlink" title="Traditional Monolith"></a>Traditional Monolith</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*yL20KQu7Fjrk-W5s6Zi36g.png"></p>
-<p>This is the most common system design. There is an API server, usually a restful API, and a database. Client negotiates the transmission format with the backend in advance. Both reading and writing are done through DTO, data transfer object. However, when the backend processes business logic, it converts DTO into a domain object with domain knowledge and uses the domain object as the storage unit of the database.</p>
-<p>In order to achieve <strong>Read&#x2F;Write Splitting</strong>, in the write path on the left, the client sends up DTO to the backend to perform CUD (create&#x2F;update&#x2F;delete) operation on the database, and the backend responses to the client with <em>Ack</em> for success and <em>Nak</em> for failure after processing. In restful API, usually 2xx represents success and 4xx represents failure. The read path on the right simply obtains the corresponding DTO through a read request.</p>
-<p>I further explain the meaning of DTO for the client. DTO on the client usually contains all the data to render on the screen. For example, when you look at your profile on a social medium, it will include your name, account, and other personal information, as well as your own recent activity, and even the activity you followed. DTO contains all the information that needs to be presented on this page.</p>
-<p>Why do we need to emphasize Read&#x2F;Write Splitting? Can’t we use the same procedure on both the read and write path? Because we want to better optimize our system in the future. The write path has a particular optimization method, and so is the read path. For instance, to make a cache, read aside caching can be used on the read path to reduce the response time. And, the write path can be improved by write through caching. Secondly, the writing may also be performed asynchronously. All the DTOs are written into the message queue and processed by the worker to handle the huge amount of written data. Moreover, each appropriate database may be used for writing and reading.</p>
-<p>Therefore, Read&#x2F;Write Splitting is essential. And it should be taken into consideration in the early stages of system design. The write path is to concentrate on data persistence; while the read path is to concentrate on data query.</p>
-<p>Nevertheless, there are two main problems in this system design model.</p>
-<ol>
-<li>Anemic model. It is also known as CRUD model. When backend focuses on data conversion, it is difficult to have space to handle business logic, which will cause business logic to be scattered everywhere. Domain knowledge will also disappear, e.g., to an ecommerse website, we will say “purchase” instead of “inserting an order record”.</li>
-<li>Insufficient scalability. From the perspective of system architecture, the database can easily become a bottleneck of the entire system. Both reading and writing must be onto it. The problem of RDBMS is even more serious due to no horizontal scaling.</li>
-</ol>
-<h3 id="Task-based-Monolith"><a href="#Task-based-Monolith" class="headerlink" title="Task-based Monolith"></a>Task-based Monolith</h3><p>In order to solve the problems encountered by the above traditional monolith, here we try to introduce the concept of domains.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Fxz5fFVVKBhUmbrIF6KDLA.png"></p>
-<p>This diagram is basically the same as the above one. The only difference is replacing DTO with messages on the write path. Messages contain actions and data, not just the data itself like DTO. Thus, we can carry domain-specific actions in the message to make it easier for the backend to recognize each action, and have a corresponding domain implementation.</p>
-<p>At this stage, <strong>C</strong> in <code>CQRS</code> has appeared, and message is a kind of commands. However, the problem of scalability is still unresolved.</p>
-<p>In addition, although we have simplified DTO and changed to use messages to communicate, we still need DTO on the read path. Let’s take the social medium as an example again. When modifying the nickname, the format of a message may be <code>{&quot;rename&quot;: &quot;LazyDr&quot;}</code>. But when rendering the profile, we still need additional information such as activities. This information gap makes it necessary to do a lot of processing on the read path to retrieve DTO.</p>
-<h3 id="CQS-Command-Query-Segmentation"><a href="#CQS-Command-Query-Segmentation" class="headerlink" title="CQS (Command Query Segmentation)"></a>CQS (Command Query Segmentation)</h3><p>The emergence of CQS is to solve the above pain points of Read&#x2F;Write Splitting.</p>
-<p>When reading, the client needs DTO, so the backend can do some optimizations dedicated to reading on the read path, such as pre-generating DTO from the original domain object, and storing DTO in a dedicated database for reading.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*0iuIGQPnWIs_hoM4Kxmb8w.png"></p>
-<p>In this way, on the read path, the implementation of the application service becomes simpler. The application service can become a thin read layer, which only needs to be responsible for paging, sorting, etc. After requesting, the client can easily retrieve DTO from the database.</p>
-<p>So the question is, who is going to generate those pre-built DTOs? It is the responsibility of the write path.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*uZzRH4J6uhN_UanSMBiAWg.png"></p>
-<p>Although the diagram is similar with the examples seen before, in fact, in addition to persist the domain object, the application service must also persist DTO. In other words, most of the business logic will be pressed on the write path, and various read views need to be prepared.</p>
-<p>At this stage, we have solved most of the problems encountered by the domain, but scaling still has no solution. Now, we further define scaling. Scaling has two different aspects.</p>
-<ol>
-<li>Traffic: increase in write volume.</li>
-<li>Extension: functional requirements increase, such as the need for a variety of different read views. Continuing to take the social medium as an example, there is one presentation on the profile, but there may be another presentation on the timeline.</li>
-</ol>
-<h3 id="CQRS"><a href="#CQRS" class="headerlink" title="CQRS"></a>CQRS</h3><p>Why is the write path responsible for preparing the read view? Writing should focus on persistence, and those various read views should not be processed on the write path. But there is only reading on the read path, who should prepare those read views?</p>
-<p>Therefore, the total solution is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*s5O9jiJ2rv7NRe2b4aLF5g.png"></p>
-<p>The write path on the left and the read path on the right have been introduced in the CQS section. The only difference is that an eventually block is added, which is responsible for converting the database on the write path into the database used on the read path. Once data synchronization is involved, it is possible to encounter data consistency issues, so here is a list of several approaches for implementing eventually consistency, sorted by time consuming from short to long:</p>
-<ol>
-<li>Background thread: The typical representative is Redis. After the data is written to the primary, Redis will immediately send the data to the replicas in the background.</li>
-<li>Message queue plus workers: This is a common practice for asynchronous data replication. When writing to the database, an event is initiated into the message queue and processed by the workers.</li>
-<li>Extract-Transform-Load: This time interval is the longest, ranging from a few minutes to a few hours. Use map-reduce or other methods to write the results on the other side.</li>
-</ol>
-<p>No matter which approach, the single source of truth is mandatory. That is to say if there is any failure occurred on converting, the system must be able to recover the unfinished jobs. Therefore, the data has to be unique and reliable.</p>
-<p>Data usually laid on two types,</p>
-<ol>
-<li>state: State refers to what you see at the moment, such as the balance written on the bank passbook.</li>
-<li>event: An event is an action to modify each state, such as every transaction record on the bank passbook</li>
-</ol>
-<p>Actually, we already have messages that can be stored as events. For the write path, it is very efficient to store messages in order. Through each different message, you can easily build a different read view according to your needs. This approach is also called <strong>event sourcing</strong>.</p>
-<p>But only events are difficult to use efficiently. In order to obtain the final result, every conversion must be run from the beginning to the end to rebuild the read view. As a result, the hybrid method would be ideal. On the write path, both the state and the event are kept, and the conversion process can choose the data source based on the actual situation.</p>
-<p>To sum up the whole life cycle of data in CQRS.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*cZYWVAE37VIdHieRI9oOlA.png"></p>
-<p>The data starts from the client and then enters to the backend in the command format. According to the business logic, it is converted into a domain object and stored in the database. These domain objects are converted into various read views and stored in different read special databases according to requirements. Finally, the client takes these read views back in the form of DTO.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>There are many books and articles describing DDD and CQRS with many patterns. From my point of view, those patterns lead to the limitation on imagination of DDD like Entity, Value Object, Aggregate, etc. It results in most developers feel DDD is far from themselves and hard to realize as well as implementations. In fact, the concepts of DDD is not so complicated; instead, DDD is proposed to encapsulate the business logic and then facilitate expending the functional requirements.</p>
-<p>CQRS is even simpler. In this article, we start from the process of system evolution, understand the entire system design process and the problems to be solved, and finally derive the conclusion of CQRS naturally.</p>
-<p>There is no silver bullet in the system design. Each evolution is made for solving some specific problems, however, it may come out a new problem. Take the design processes of this article as an example, CQRS seems to resolve all mentioned problems, anemic model, and insufficient scalability, but actually CQRS also brings new problems, such as data consistency. Each technical selection has its trade-off, as long as understanding all threats behind every option, you can choose relatively acceptable approaches.</p>
-<p>Even if you choose CQRS, in practice, there are still three choices on implementing eventual consistency. System design is the result of continuous selection.</p>
-<p>The purpose of this article is to tell you that DDD is not that scary, and CQRS is not that complicated, it is just a decision.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/shift-from-monolith-to-cqrs-a34bab75617e">Medium</a></p>
-</blockquote>
-
+          <p>Software design is an evolving process. Every large system starts from a tiny system. When a problem is encountered in the existing architecture but…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Shift-from-Monolith-to-CQRS/20220102/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1172,36 +869,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Array-Operation-in-MongoDB"><a href="#Array-Operation-in-MongoDB" class="headerlink" title="Array Operation in MongoDB"></a>Array Operation in MongoDB</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*xvd87bY8q7pzEbP2.png"></p>
-<p>MongoDB is a document-based database, and each document is in JSON-like format. Therefore, MongoDB can store various data structures. Moreover, in order to manage those documents, MongoDB provides a powerful ubiquitous language to operate documents.</p>
-<p>Here comes a question. We usually perform CRUD on documents, however, do you know how to update the element in a list from certain documents? This article is my experiment of array operations.</p>
-<p>The original collections is given as follows:</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0d7cf08a56308c62110b&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0dbaf08a56308c62110c&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0dcaf08a56308c62110d&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">3</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0fcef08a56308c62110e&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span>, <span class="attr">b</span>: <span class="literal">false</span> &#125; ] &#125;</span><br></pre></td></tr></table></figure>
-
-<h3 id="Update-a-key-of-elements-in-an-array"><a href="#Update-a-key-of-elements-in-an-array" class="headerlink" title="Update a key of elements in an array"></a>Update a key of elements in an array</h3><p>We have an array, <code>prop</code>, with elements, and those elements contains <code>a</code> and <code>b</code> are integer and boolean respectively. What we want to do is update <code>b</code> to <code>false</code> if <code>a</code> is equal to <code>1</code>.</p>
-<p>The command is:</p>
-<p><code>db.test.updateMany({&quot;prop.a&quot;: 1}, {$set: {&quot;prop.$.b&quot;: false}})</code>.</p>
-<p>There is a dollar sign representing the result set from filtering. So, <code>prop.$.b</code> means all <code>b</code> with <code>a</code> is <code>1</code>.</p>
-<p>After executing the command, the collection would be:</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0d7cf08a56308c62110b&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span>, <span class="attr">b</span>: <span class="literal">false</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0dbaf08a56308c62110c&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span>, <span class="attr">b</span>: <span class="literal">false</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0dcaf08a56308c62110d&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">3</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0fcef08a56308c62110e&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span>, <span class="attr">b</span>: <span class="literal">false</span> &#125; ] &#125;</span><br></pre></td></tr></table></figure>
-
-<h3 id="Remove-a-key-of-elements-in-an-array"><a href="#Remove-a-key-of-elements-in-an-array" class="headerlink" title="Remove a key of elements in an array"></a>Remove a key of elements in an array</h3><p>We can <code>$set</code> a key; on the other hand, we can remove a key either. The command is like the <code>$set</code> one.</p>
-<p><code>db.test.updateMany({&quot;prop.a&quot;: 1}, {$unset: {&quot;prop.$.b&quot;: &quot;&quot;}})</code></p>
-<p>When we want to <code>$unset</code> a key, the syntax is <code>{key: &quot;&quot;}</code>, thus, <code>{$unset: {&quot;prop.$.b&quot;: &quot;&quot;}</code> is as expected.</p>
-<p>Finally, the collection would be:</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0d7cf08a56308c62110b&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0dbaf08a56308c62110c&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0dcaf08a56308c62110d&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">3</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0fcef08a56308c62110e&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span> &#125; ] &#125;</span><br></pre></td></tr></table></figure>
-
-<h3 id="Remove-a-key-of-certain-elements-in-an-array"><a href="#Remove-a-key-of-certain-elements-in-an-array" class="headerlink" title="Remove a key of certain elements in an array"></a>Remove a key of certain elements in an array</h3><p>Furthermore, if we want to remove <code>b</code> when <code>b</code> is <code>true</code> rather than all <code>b</code>. How can we do?</p>
-<p>The solution is:</p>
-<p><code>db.test.updateMany({&quot;prop.a&quot;: 1}, {$unset: {&quot;prop.$[elem].b&quot;: &quot;&quot;}}, {arrayFilters: [{&quot;elem.b&quot;: true}]})</code>.</p>
-<p>We are using <code>arrayFilters</code> to match the specific elements and indicating those elements to the <code>$unset</code> criteria. Then, the collection would become:</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0d7cf08a56308c62110b&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0dbaf08a56308c62110c&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0dcaf08a56308c62110d&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">3</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125;, &#123; <span class="attr">a</span>: <span class="number">2</span>, <span class="attr">b</span>: <span class="literal">true</span> &#125; ] &#125;  </span><br><span class="line">&#123; <span class="attr">_id</span>: <span class="title class_">ObjectId</span>(<span class="string">&quot;61bb0fcef08a56308c62110e&quot;</span>),  </span><br><span class="line">  <span class="attr">prop</span>: [ &#123; <span class="attr">a</span>: <span class="number">1</span>, <span class="attr">b</span>: <span class="literal">false</span> &#125; ] &#125;</span><br></pre></td></tr></table></figure>
-
-<p>Although we can use filter like <code>{a: 1, b: true}</code> to leverage the dollar sign operations, <code>arrayFilters</code> provides more possibilities to achieve more complex user scenarios. You can try to skill it.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/array-operation-in-mongodb-2c6f6eb2114b">Medium</a></p>
-</blockquote>
-
+          <p>MongoDB is a document-based database, and each document is in JSON-like format. Therefore, MongoDB can store various data structures. Moreover, in order…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/MongoDB/Array-Operation-in-MongoDB/20211226/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1278,35 +954,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Are-Design-Pattern-and-Clean-Code-Useful"><a href="#Are-Design-Pattern-and-Clean-Code-Useful" class="headerlink" title="Are Design Pattern and Clean Code Useful?"></a>Are Design Pattern and Clean Code Useful?</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*QxMg2AdK-5LGu8N3"></p>
-<p>I overheard our junior developers discussing the value of design pattern and clean code. I vaguely remember their conclusion is, “those techniques make simple things become complex, and that is the favorite thing of those technical authorities who are far from the reality”. Their discussion ends up a negative agreement.</p>
-<p>There are some examples from their conversation. For instance, in clean code, the length of a function is limited in a regular size, which results in to overlook a whole function’s functionality, it has to dive into several nested sub-functions. Besides, design pattern ask us encapsulate a simple task into an object, and the objects are everywhere. Coding with objects will make the source code much more longer.</p>
-<p>Well, I can understand their pain points. Those pain points come from some reasons such as</p>
-<ol>
-<li>Their duty is quite simple without too many complicated design or further expandability needs.</li>
-<li>In a small organization, they don’t need to consider the cooperation. All features are handled by a few people.</li>
-<li>They don’t realize the concepts of those paradigms, instead, they just see the “tricks”.</li>
-</ol>
-<p>If I were in their position, I perhaps agreed with them. Nevertheless, I had not joined their discussion. After all, I am more close to an authority for them. But, I have to say in their mentioned examples, those methodologies have its meaning.</p>
-<p>Firstly, restricting the function length must be combined with a well-defined naming convention and a good parameter design to let everyone understand what’s the purpose of this function without traversing the detail implementations. Secondly, encapsulating objects is to accomplish a better abstraction and become easier to achieve Open-Closed Principle. Whether encapsulate logic in Strategy Pattern or encapsulate the creation in Factory Method, they make developers be able to use the existing code without reinventing the wheel. In addition, developers can extend the functionality more easily.</p>
-<p>Design pattern and clean code provide some tricks and principles, however, the most important thing is the spirit and purpose behind them. For example,</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> prop == <span class="number">1</span>:  </span><br><span class="line">    do_a()  </span><br><span class="line"><span class="keyword">elif</span> prop == <span class="number">2</span>:  </span><br><span class="line">    do_b()  </span><br><span class="line"><span class="keyword">elif</span> prop == <span class="number">3</span>:  </span><br><span class="line">    do_c()  </span><br><span class="line"><span class="keyword">else</span>:  </span><br><span class="line">    do_default()</span><br></pre></td></tr></table></figure>
-
-<p>This simple example can be considered that those <code>do_XX</code> are some flatted source code. Those junior developers would like to see those behaviors clearly on the same code level like the above python example. In order to understand the implementation at a glance, actually, there are many a way to do better.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">func = &#123;  </span><br><span class="line">    1: do_a,  </span><br><span class="line">    2: do_b,  </span><br><span class="line">    3: do_c,  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">if prop in func:  </span><br><span class="line">    func[prop]()  </span><br><span class="line">else:  </span><br><span class="line">    do_default()</span><br></pre></td></tr></table></figure>
-
-<p>Through simple packaging, it is easier for people who want to read the code to understand the purpose. They can inquire about the part of details they want to see by themselves. In addition to add a new feature, developers just need a handler in <code>func</code>. Furthermore,</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">factory.create(prop).run()</span><br></pre></td></tr></table></figure>
-
-<p>By adopting the factory method, the function become more slim. The cognitive load for readers is low as well. In fact, this piece of code encapsulate the logic in polymorphism to <code>run</code>, aka, Strategy Pattern. It is unnecessary to talk about these details implementation of design pattern or clean code. Once you understand his spirit, you can easily have your own implementation. In the above example, it is indeed not a “standard” factory method implementation.</p>
-<p>After skilled design pattern, those pattern names just provide a common language between developers, so that they can communicate more smoothly. For instance, “I have done an observer pattern over here”. It is no need to explain further that you can realize there are a <code>subject</code> and an <code>observer</code> with <code>attach</code> and <code>notify</code>. Even no documents, you still can understand the prototype of the code in your mind.</p>
-<p>The purpose of coding is not only making features but also be a communication tool. <a target="_blank" rel="noopener" href="https://www.amazon.com/Clean-Code-Handbook-Software-Craftsmanship/dp/0132350882">Clean Code</a> said, “Don’t document your code. Code your documentation”. But these can only be experienced after those junior developers have written about larger functions, cooperated with more people, and met more changing requirements. Everyone chooses a different career path, and not everyone has the opportunity to enter the world where the design pattern and clean code are facing in.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/are-design-pattern-and-clean-code-useful-cb1861846a58">Medium</a></p>
-</blockquote>
-
+          <p>I overheard our junior developers discussing the value of design pattern and clean code. I vaguely remember their conclusion is, “those techniques make…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Are-Design-Pattern-and-Clean-Code-Useful/20211219/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1383,68 +1039,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Cardinality-Counting-in-Redis"><a href="#Cardinality-Counting-in-Redis" class="headerlink" title="Cardinality Counting in Redis"></a>Cardinality Counting in Redis</h3><p>Cardinality counting is used to calculate the amount of elements without any duplication. In Redis, there are many data structures able to accomplish this job. However, what is the most applicable way for your use cases? This article will show the consideration behind the technical selection.</p>
-<h3 id="User-Scenario"><a href="#User-Scenario" class="headerlink" title="User Scenario"></a>User Scenario</h3><p>Suppose we need to get the failure rate in a sensor network to investigate the reporting qualities. Therefore, we have to record the health status in hours by the incoming requests.</p>
-<p>The key point is to simplify the process, we don’t want to get the value first, determine whether it is existing, and then insert the record like:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*bSxOtScKHsJAJgygyLKKcQ.png"></p>
-<p>Instead, we should insert the record every time, and the storage can de-duplicate for us. Or, we can limited pre-process data to make the storage do faster.</p>
-<blockquote>
-<p><em>Assume that we have a sensor A, and the sensor requested to the server at 1&#x2F;2 1:11, 1&#x2F;3 2:22, and 1&#x2F;8 3:00.</em></p>
-</blockquote>
-<p>Alright, let’s see how Redis did cardinality counting.</p>
-<h3 id="Set"><a href="#Set" class="headerlink" title="Set"></a>Set</h3><p>The basic idea is using set. Before adding to the set, we have to pre-process the date. Due to our requirement, we only keep the hour without minutes and seconds.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> date1 = <span class="keyword">new</span> <span class="title class_">Date</span>(<span class="number">2021</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">0</span>);  </span><br><span class="line"><span class="keyword">const</span> d1 = date1.<span class="title function_">toISOString</span>();</span><br></pre></td></tr></table></figure>
-
-<p>Then, we can add <code>d1</code> to the set via <code>SADD</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">SADD sensorA &quot;2021-01-02T01:00:00.000Z&quot;  </span><br><span class="line">SADD sensorA &quot;2021-01-03T02:00:00.000Z&quot;  </span><br><span class="line">SADD sensorA &quot;2021-01-08T03:00:00.000Z&quot;</span><br></pre></td></tr></table></figure>
-
-<p>In order to get the health status, we can use <code>SCARD</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">SCARD sensorA  </span><br><span class="line">&gt; 3</span><br></pre></td></tr></table></figure>
-
-<p>The implementation of using set is simple; nevertheless, if we want to count the health status during the specific period like in 2021, set cannot handle this request.</p>
-<h3 id="Sorted-Set"><a href="#Sorted-Set" class="headerlink" title="Sorted Set"></a>Sorted Set</h3><p>Therefore, if we would like to meet the needs of specific time period and whole time, we can leverage sorted set. The implementation is similar to the set. Firstly, pre-process the date.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> date1 = <span class="keyword">new</span> <span class="title class_">Date</span>(<span class="number">2021</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">0</span>);  </span><br><span class="line"><span class="keyword">const</span> d1 = date1.<span class="title function_">getTime</span>();</span><br></pre></td></tr></table></figure>
-
-<p>It is unlike using ISO string, we are using epoch here to find the specific time range easily. Now, we can add to the sorted set via <code>ZADD</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">ZADD sensorA 1609520400000 1609520400000  </span><br><span class="line">ZADD sensorA 1609610400000 1609610400000  </span><br><span class="line">ZADD sensorA 1610046000000 1610046000000</span><br></pre></td></tr></table></figure>
-
-<p>To find whole count in it:</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ZCARD sensorA  </span><br><span class="line">&gt; 3</span><br></pre></td></tr></table></figure>
-
-<p>On the other hand, in order to search the specific time range, we assign the start and end in <code>ZCOUNT</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ZCOUNT sensorA 1609520400000 1610040000000  </span><br><span class="line">&gt; 2</span><br></pre></td></tr></table></figure>
-
-<h3 id="Bitmap"><a href="#Bitmap" class="headerlink" title="Bitmap"></a>Bitmap</h3><p>We walked through two approaches, but neither set nor sorted set are space efficiency. The detail implementation in Redis takes a huge space to indicate the data structure. When the amount of sensors become larger or the duration of records become longer, the space in Redis will grow quickly.</p>
-<p>How to reduce the space? We can leverage the extended function of string, bitmap. Bitmap is very space efficiency, each bit takes 1 bit as its meaning.</p>
-<p>But the pre-process is a little complicated, we have to get an offset to operate bits. For example, we can calculate the diff hours between the service launch time and the current time, e.g. 2021&#x2F;1&#x2F;2 1:11.</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> base = <span class="keyword">new</span> <span class="title class_">Date</span>(<span class="number">2021</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">0</span>);  </span><br><span class="line"><span class="keyword">const</span> date1 = <span class="keyword">new</span> <span class="title class_">Date</span>(<span class="number">2021</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">11</span>);  </span><br><span class="line"><span class="keyword">const</span> diffTime = <span class="title class_">Math</span>.<span class="title function_">abs</span>(date1 - base);  </span><br><span class="line"><span class="keyword">const</span> diffHours = <span class="title class_">Math</span>.<span class="title function_">ceil</span>(diffTime / (<span class="number">1000</span> * <span class="number">60</span> * <span class="number">60</span>));</span><br></pre></td></tr></table></figure>
-
-<p>After that, make the <code>diffHours</code> be 26.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">SETBIT sensorA 26 1  </span><br><span class="line">SETBIT sensorA 51 1  </span><br><span class="line">SETBIT sensorA 171 1</span><br></pre></td></tr></table></figure>
-
-<p>Hence we can get the total health status by <code>BITCOUNT</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">BITCOUNT sensorA  </span><br><span class="line">&gt; 3</span><br></pre></td></tr></table></figure>
-
-<p><code>BITCOUNT</code> also provides the range match, so we can assign start and end to search a specific time range like sorted set. It is noteworthy that the start and end here represents the <strong>bytes</strong> offset. We have to convert the start time and end time to the <strong>diff hours bytes</strong>, the calculation is complex, so I am not going to provide an example in this article to prevent losing focus.</p>
-<h3 id="HyperLogLog"><a href="#HyperLogLog" class="headerlink" title="HyperLogLog"></a>HyperLogLog</h3><p>The final approach is called hyperloglog. This is an algorithm for big data statistics. Redis provides it as the built-in method.</p>
-<p>Whether it is set, sorted set or bitmap, the space usage will larger and larger as time goes by. For instance, if we keep the health status for 10 years, even bitmap will take huge space, 365 * 10 * 24 &#x2F; 1024 ~ 85.5 KB.</p>
-<p>However, in hyperloglog, the space usage is constant. No matter how long the retention you need, hyperloglog takes 12 KB constantly. And the pre-process is like set,</p>
-<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> date1 = <span class="keyword">new</span> <span class="title class_">Date</span>(<span class="number">2021</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">0</span>);  </span><br><span class="line"><span class="keyword">const</span> d1 = date1.<span class="title function_">toISOString</span>();</span><br></pre></td></tr></table></figure>
-
-<p>Then, we can add the date to hyperloglog via <code>PFADD</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">PFADD sensorA &quot;2021-01-02T01:00:00.000Z&quot;  </span><br><span class="line">PFADD sensorA &quot;2021-01-03T02:00:00.000Z&quot;  </span><br><span class="line">PFADD sensorA &quot;2021-01-08T03:00:00.000Z&quot;</span><br></pre></td></tr></table></figure>
-
-<p>It is simple to get the total count.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">PFOCUNT sensorA  </span><br><span class="line">&gt; 3</span><br></pre></td></tr></table></figure>
-
-<p>Hyperloglog is not quite precise, the result of <code>PFCOUNT</code> may contain some deviations when the data set is huge, but the performance is pretty well.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Let’s summarize those 4 approaches.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*GnBR9yFT9UhiCZe5VKZe6g.png"></p>
-<p>The example in this article is trivial, however, I believe you can realize the concepts of those approaches. The most important thing is each approach has its own strength and drawback, using them in a smart way is developer’s responsibility.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/cardinality-counting-in-redis-3c3a472e2d9f">Medium</a></p>
-</blockquote>
-
+          <p>Cardinality counting is used to calculate the amount of elements without any duplication. In Redis, there are many data structures able to accomplish this…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Redis/Cardinality-Counting-in-Redis/20211212/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 

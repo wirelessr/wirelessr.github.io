@@ -274,53 +274,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="How-to-Perform-ALTER-TABLE-on-Huge-Table"><a href="#How-to-Perform-ALTER-TABLE-on-Huge-Table" class="headerlink" title="How to Perform ALTER TABLE on Huge Table"></a>How to Perform ALTER TABLE on Huge Table</h3><h4 id="Avoiding-system-crashes-How-to-safely-alter-large-database-tables"><a href="#Avoiding-system-crashes-How-to-safely-alter-large-database-tables" class="headerlink" title="Avoiding system crashes: How to safely alter large database tables"></a>Avoiding system crashes: How to safely alter large database tables</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*ICjiDbUr9M67hqhTAbd3aA.png"></p>
-<p>I’ve often heard engineers say if the RDBMS table is so large, let’s say millions or even tens of millions of rows, that just adding a new column with a default value will cause the system to crash.</p>
-<p>Actually, it’s not that bad.</p>
-<p>Well, it’s not that bad if you do it correctly.</p>
-<p>Let’s start by understanding why we all have a given idea that this is a dangerous thing to do.</p>
-<p>In Postgres, for example, when we want to add a new column with a default value, we execute the following command.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER</span> <span class="keyword">TABLE</span> table_name  </span><br><span class="line"><span class="keyword">ADD</span> <span class="keyword">COLUMN</span> column_name data_type <span class="keyword">DEFAULT</span> default_value;</span><br></pre></td></tr></table></figure>
-
-<p>When Postgres recognizes this is an <code>ALTER TABLE</code> command and affects the entire table by default, it requests an <code>AccessExclusiveLock</code>. The lock is a table-level lock and is so exclusive that all other locks cannot coexist, including the lowest-level <code>AccessShareLock</code>, and all <code>SELECT</code>s require at least <code>AccessShareLock</code>, which results in the entire table being stuck.</p>
-<p>When this <code>ALTER TABLE</code> is executed on a large table, it means all rows have to be modified and updated to the default values, which also means that it will take a long time and consume a lot of system resources, and then, of course, the system will be crashed.</p>
-<p>But we can’t avoid having to make changes to the table’s columns, especially when the requirements are iterative, so what should we do?</p>
-<h3 id="Easy-for-you-to-say"><a href="#Easy-for-you-to-say" class="headerlink" title="Easy for you to say"></a>Easy for you to say</h3><p>Let’s start with an extreme ideal scenario, although I realize that most of them are not.</p>
-<p>When we expect the table to get this big, we’ll have to partition it.</p>
-<p>Continuing with the Postgres example, suppose our order table grows over time and one day overwhelms Postgres. At some point, we should consider partitioning.</p>
-<p>Assume we have the following order table.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> <span class="keyword">TABLE</span> orders (  </span><br><span class="line">    order_id SERIAL <span class="keyword">PRIMARY</span> KEY,  </span><br><span class="line">    tenant_id <span class="type">INTEGER</span>,  </span><br><span class="line">    order_date <span class="type">DATE</span>,  </span><br><span class="line">    <span class="comment">-- other columns  </span></span><br><span class="line">) <span class="keyword">PARTITION</span> <span class="keyword">BY</span> <span class="keyword">RANGE</span> (tenant_id);</span><br></pre></td></tr></table></figure>
-
-<p>We can consider partitioning by <code>tenant_id</code> so that the data is spread out in many smaller tables on a tenant basis.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> <span class="keyword">TABLE</span> orders_part1 <span class="keyword">PARTITION</span> <span class="keyword">OF</span> orders  </span><br><span class="line"><span class="keyword">FOR</span> <span class="keyword">VALUES</span> <span class="keyword">FROM</span> (<span class="number">1</span>) <span class="keyword">TO</span> (<span class="number">1000</span>);  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">CREATE</span> <span class="keyword">TABLE</span> orders_part2 <span class="keyword">PARTITION</span> <span class="keyword">OF</span> orders  </span><br><span class="line"><span class="keyword">FOR</span> <span class="keyword">VALUES</span> <span class="keyword">FROM</span> (<span class="number">1001</span>) <span class="keyword">TO</span> (<span class="number">2000</span>);</span><br></pre></td></tr></table></figure>
-
-<p>In this example, each child table would only have order information for 1000 tenants, which would effectively prevent the table from growing to a huge size.</p>
-<h3 id="The-reality-is"><a href="#The-reality-is" class="headerlink" title="The reality is"></a>The reality is</h3><p>But it’s a bit unrealistic to think about partitioning right from the beginning, because the management of a partitioned table is also a bit complicated.</p>
-<p>More often cases is the application we developed has grown to be huge without realizing it, and then there is an urgent requirement to iterate, we have to add the columns in a hurry. At this point, it’s too late to create partitions, move data, and rewrite queries.</p>
-<p>What should we do?</p>
-<p>Well, we need to minimize the negative impact of <code>ALTER TABLE</code>.</p>
-<p>First, let’s ignore the default value and set the column to nullable.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER</span> <span class="keyword">TABLE</span> table_name  </span><br><span class="line"><span class="keyword">ADD</span> <span class="keyword">COLUMN</span> column_name data_type;</span><br></pre></td></tr></table></figure>
-
-<p>Keep in mind, do not insert in the middle of existing columns.</p>
-<p>This operation is pretty lightweight and can be done in a very short time even for huge tables.</p>
-<p>Next, we’ll start filling in the default values for this new column in batches with the primary key.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UPDATE</span> table_name  </span><br><span class="line"><span class="keyword">SET</span> column_name <span class="operator">=</span> default_value  </span><br><span class="line"><span class="keyword">WHERE</span> primary_key_column <span class="keyword">BETWEEN</span> start_value <span class="keyword">AND</span> end_value;</span><br></pre></td></tr></table></figure>
-
-<p>Remember, it has to be a batch, i.e. just a few hundred rows at a time, and we’ll do it in batches until all the new columns in the table have values.</p>
-<p>The reason for the batch is because the lookup of the primary key is extremely efficient, and each update only locks a portion of rows, which on the one hand improves efficiency, and on the other hand reduces the scope of the affected data.</p>
-<p>Finally, we change the columns back to what we wanted at the beginning.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER</span> <span class="keyword">TABLE</span> table_name  </span><br><span class="line"><span class="keyword">ALTER</span> <span class="keyword">COLUMN</span> column_name data_type <span class="keyword">DEFAULT</span> default_value;</span><br></pre></td></tr></table></figure>
-
-<p>This operation will take a little longer than the first step, but it is acceptable.</p>
-<p>Splitting a command with a huge impact into three steps, each step with a limited range of impacts, will allow the avaiability of the system to be increased dramatically.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In this article we have not only explained the risks of doing an <code>ALTER TABLE</code> on a large table but also suggested specific ways to deal with them.</p>
-<p>Ideally, if you’re using an RDBMS, you’ll want to consider partitioning, or even sharding, before your data grows out of control. Most RDBMS don’t have built-in sharding mechanisms, so you’ll need to use an application to do the sharding.</p>
-<p>But the reality is that we often have to operate on existing large tables, so this article proposes a feasible solution. To make the most reasonable consideration, be cautious but don’t be overtaken by hesitation.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-perform-alter-table-on-huge-table-4b38edd3ade8">Medium</a></p>
-</blockquote>
-
+          <p>I’ve often heard engineers say if the RDBMS table is so large, let’s say millions or even tens of millions of rows, that just adding a new column with a…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Database/How-to-Perform-ALTER-TABLE-on-Huge-Table/20240825/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -397,67 +359,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="不要跟我五四三，回點有用的話來"><a href="#不要跟我五四三，回點有用的話來" class="headerlink" title="不要跟我五四三，回點有用的話來"></a><em>不要跟我五四三，回點有用的話來</em></h4><p><img src="https://cdn-images-1.medium.com/max/800/1*SCnwW02b4ApvfOgu45S9VA.png"></p>
-<p>這篇文章是專門為了繁體中文的 RAG 寫的。</p>
-<p>你有覺得聊天機器人一直在打高空嗎？<br>你有覺得聊天機器人總是瞎掰胡謅嗎？<br>你有覺得聊天機器人經常答非所問嗎？</p>
-<p>如果你使用的 prompt 已經很精準了，卻還常有上述感受，那很有可能你實作的 RAG 出了根本上的問題。</p>
-<p>要讓 RAG 務實有以下幾個重點：</p>
-<ol>
-<li>必須是要懂繁體中文的 embedding</li>
-<li>要有中文語意的分片器</li>
-<li>一定要是用繁體中文訓練的 LLM</li>
-<li>精準的 prompt 連同 system instruction</li>
-<li>沒做 rerank 的效果都差到不行，但 rerank 要懂繁體中文</li>
-</ol>
-<p>能夠做到上述五點，那麼你就可以得到一個穩重且有參考價值的 RAG。</p>
-<h3 id="核心概覽"><a href="#核心概覽" class="headerlink" title="核心概覽"></a>核心概覽</h3><p>以下我會提供一個使用 langchain 實作的繁體中文萬用套餐，最重要的是：本地運行，完全免費。</p>
-<p>既免費又萬用的核心元素是下列：</p>
-<ol>
-<li>懂中文的 embedding：<a target="_blank" rel="noopener" href="https://huggingface.co/BAAI/bge-m3">BGE-M3</a></li>
-<li>中文語意的分片器：<a target="_blank" rel="noopener" href="https://python.langchain.com/v0.1/docs/modules/data_connection/document_transformers/recursive_text_splitter/#splitting-text-from-languages-without-word-boundaries">RecursiveCharacterTextSplitter</a></li>
-<li>繁體中文訓練的 LLM：<a target="_blank" rel="noopener" href="https://taide.tw/index/download-model">TAIDE</a></li>
-<li>懂繁體中文的 rerank：<a target="_blank" rel="noopener" href="https://github.com/google-research/bert/blob/master/multilingual.md#list-of-languages">ms-marco-MultiBERT-L-12</a></li>
-</ol>
-<p>上述都是免費的，搭配本地運行的框架：</p>
-<ol>
-<li><a target="_blank" rel="noopener" href="https://ollama.com/">Ollama</a></li>
-<li><a target="_blank" rel="noopener" href="https://github.com/langchain-ai/langchain">Langchain</a></li>
-</ol>
-<p>就可以實作我們要的務實 RAG。</p>
-<h3 id="具體實踐"><a href="#具體實踐" class="headerlink" title="具體實踐"></a>具體實踐</h3><p>把 Ollama 裝好，有 Python 後就開始吧。</p>
-<p>以下我會用一個 <a target="_blank" rel="noopener" href="https://www.atlassian.com/software/confluence">Confluence</a> 的爬蟲做示範，但整個腳本可以套用在任何繁體中文的資料源。</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># Langchain 的核心套件  </span></span><br><span class="line">pip install langchain langchain-community langchain-core langchain-huggingface  </span><br><span class="line"><span class="comment"># Confluence 爬蟲需要的套件 (根據資料源可替換)  </span></span><br><span class="line">pip install atlassian-python-api lxml pytesseract docx2txt  </span><br><span class="line"><span class="comment"># Rerank 用  </span></span><br><span class="line">pip install flashrank  </span><br><span class="line"><span class="comment"># 向量存儲  </span></span><br><span class="line">pip install faiss-cpu</span><br></pre></td></tr></table></figure>
-
-<p>Python 套件都安裝完成後的第一步，我們要先準備給 RAG 使用的資料源，以本例來說是 Confluence。</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">from langchain_community.document_loaders import ConfluenceLoader  </span><br><span class="line">  </span><br><span class="line">CONFLUENCE_TOKEN = &#x27;&lt;your token&gt;&#x27;  </span><br><span class="line">USER = &#x27;&lt;your account&gt;&#x27;  </span><br><span class="line">ROOT_URL = &#x27;&lt;your domain&gt;&#x27;  </span><br><span class="line">SPACE_KEY = &#x27;&lt;your space&gt;&#x27;  </span><br><span class="line">PAGE_ID = &#x27;&lt;your page&gt;&#x27;  </span><br><span class="line">loader = ConfluenceLoader(  </span><br><span class="line">    url=ROOT_URL, username=USER, api_key=CONFLUENCE_TOKEN  </span><br><span class="line">)  </span><br><span class="line">documents = loader.load(space_key=SPACE_KEY,  </span><br><span class="line">    page_id=PAGE_ID, include_attachments=True, limit=50)</span><br></pre></td></tr></table></figure>
-
-<p>到此，Confluence 的資料就全部抓下來並存進 <code>documents</code> 了。</p>
-<p>若你要處理的是別的資料源，就直接從這裡往下，重點是所有資料要放進 <code>documents</code>。接著我們要來做分段，許多英文的教學會使用 token 來做分段，但中文與 token 並沒有很好的對應，效果會非常差。因此，我們依然採用標點符號的分段方式，並且讓上下兩片段是有重疊的。</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line">from langchain.text_splitter import RecursiveCharacterTextSplitter  </span><br><span class="line">  </span><br><span class="line">text_splitter = RecursiveCharacterTextSplitter(  </span><br><span class="line">    chunk_size=800,  </span><br><span class="line">    chunk_overlap=400,  </span><br><span class="line">    length_function=len,  </span><br><span class="line">    is_separator_regex=False,  </span><br><span class="line">    separators=[  </span><br><span class="line">        &quot;\n\n&quot;,  </span><br><span class="line">        &quot;\n&quot;,  </span><br><span class="line">        &quot; &quot;,  </span><br><span class="line">        &quot;.&quot;,  </span><br><span class="line">        &quot;,&quot;,  </span><br><span class="line">        &quot;\u200b&quot;,  # Zero-width space  </span><br><span class="line">        &quot;\uff0c&quot;,  # Fullwidth comma  </span><br><span class="line">        &quot;\u3001&quot;,  # Ideographic comma  </span><br><span class="line">        &quot;\uff0e&quot;,  # Fullwidth full stop  </span><br><span class="line">        &quot;\u3002&quot;,  # Ideographic full stop  </span><br><span class="line">        &quot;&quot;,  </span><br><span class="line">    ],  </span><br><span class="line">)  </span><br><span class="line">texts = text_splitter.split_documents(documents)</span><br></pre></td></tr></table></figure>
-
-<p>上面程式碼可以看到，我們對中文的全型逗號和句號做了額外處理，想要加入更多字元也行。</p>
-<p>另一個關鍵是我們的片段長度是 <code>800</code> 且重疊 <code>400</code> 字，這是我實測下來最理想的長度了，當然也可以根據需求調整。</p>
-<p>接著我們準備開始做 embedding，務必記得，embedding 的模型一定要懂繁體中文。現階段，既免費效果又好的當屬 <code>BAAI/bge-m3</code>。</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> langchain_huggingface <span class="keyword">import</span> HuggingFaceEmbeddings  </span><br><span class="line"><span class="keyword">from</span> langchain_community.vectorstores <span class="keyword">import</span> FAISS  </span><br><span class="line">  </span><br><span class="line">HF_EMBEDDING_MODEL = <span class="string">&#x27;BAAI/bge-m3&#x27;</span>  </span><br><span class="line">hf_embeddings = HuggingFaceEmbeddings(  </span><br><span class="line">    model_name=HF_EMBEDDING_MODEL,  </span><br><span class="line">    model_kwargs=&#123;<span class="string">&#x27;device&#x27;</span>: <span class="string">&#x27;cpu&#x27;</span>&#125;,  </span><br><span class="line">    encode_kwargs=&#123;<span class="string">&#x27;normalize_embeddings&#x27;</span>: <span class="literal">False</span>&#125;  </span><br><span class="line">)  </span><br><span class="line">vectordb = FAISS.from_documents(texts, hf_embeddings)</span><br></pre></td></tr></table></figure>
-
-<p>現在我們已經有一份完整的向量放在記憶體內了，至於是否需要落地，也是根據需求決定。</p>
-<p>最後就是聊天對話了，讓我們用 langchain 的內建功能快速搭建起來。</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><span class="line">from langchain.prompts import PromptTemplate  </span><br><span class="line">from langchain.chains import RetrievalQA  </span><br><span class="line">from langchain.retrievers.document_compressors import FlashrankRerank  </span><br><span class="line">from langchain.retrievers import ContextualCompressionRetriever  </span><br><span class="line">from langchain_community.llms import Ollama  </span><br><span class="line">  </span><br><span class="line">LLM_MODEL = &#x27;cwchang/llama3-taide-lx-8b-chat-alpha1&#x27;  </span><br><span class="line">RERANK_MODEL = &#x27;ms-marco-MultiBERT-L-12&#x27;  </span><br><span class="line">  </span><br><span class="line">llm = Ollama(model=LLM_MODEL)  </span><br><span class="line">custom_prompt_template = &quot;&quot;&quot;  </span><br><span class="line">&lt;your system instruction&gt;  </span><br><span class="line">&#123;context&#125;  </span><br><span class="line">Question: &#123;question&#125;  </span><br><span class="line">Helpful Answer:&quot;&quot;&quot;  </span><br><span class="line">CUSTOMPROMPT = PromptTemplate(  </span><br><span class="line">    template=custom_prompt_template, input_variables=[&quot;context&quot;, &quot;question&quot;]  </span><br><span class="line">)  </span><br><span class="line">retriever = vectordb.as_retriever(search_type=&quot;similarity&quot;,  </span><br><span class="line">    search_kwargs=&#123;&quot;k&quot;: 100&#125;) # K1, Top100 Snippets  </span><br><span class="line">compressor = FlashrankRerank(model=RERANK_MODEL, top_n=5) # K2, Top5 Answers  </span><br><span class="line">compression_retriever = ContextualCompressionRetriever(  </span><br><span class="line">    base_compressor=compressor, base_retriever=retriever  </span><br><span class="line">)  </span><br><span class="line">qa = RetrievalQA.from_chain_type(llm=llm, chain_type=&quot;stuff&quot;,   </span><br><span class="line">    retriever=compression_retriever, return_source_documents=True)  </span><br><span class="line">## Inject custom prompt   </span><br><span class="line">qa.combine_documents_chain.llm_chain.prompt = CUSTOMPROMPT  </span><br><span class="line">question = &quot;&lt;your question&gt;&quot;  </span><br><span class="line">answer = qa(&#123;&quot;query&quot;: question&#125;)  </span><br><span class="line">print(answer)</span><br></pre></td></tr></table></figure>
-
-<p>上面這段 code 有幾個重點：</p>
-<ol>
-<li>採用 Ollama Hub 內有的 TAIDE 模型 (整合好的比較方便)</li>
-<li>Rerank 模型則是 langchain 整合的 <code>ms-marco-MultiBERT-L-12</code></li>
-<li>先用向量的相似性比對找出前 100 名，接著透過 rerank 找出最佳的 5 個</li>
-<li>雖然 <code>answer</code> 只會有一個答案，但 <code>return_source_documents=True</code> 所以可以看到參考了哪些結果</li>
-</ol>
-<h3 id="結論"><a href="#結論" class="headerlink" title="結論"></a>結論</h3><p>上面那整段 code 都只需要本地運行，硬碟大概需要 10 GB 左右，但因為不需要 GPU ，所以一般手上的電腦都可以跑。</p>
-<p>雖然是以 Confluence 爬蟲作為例子，但相信你們都可以發現，langchain 這個框架其實整合的相當好，大部分的工作都可以簡單幾行 code 就處理掉。即使是需要一定 know-how 的 rerank，也已經有內建的整合可以直接使用。</p>
-<p>至於腳本內沒提到的 prompt 和 system instruction，那個必須根據你的用途和語料來動態調整，所以如果使用這個腳本還碰到不夠精準的回答，那多半是這兩點沒調校好。</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/%E5%81%9A%E4%B8%80%E5%80%8B%E5%8B%99%E5%AF%A6%E7%9A%84rag-pragmatic-rag-65fc63647c51">Medium</a></p>
-</blockquote>
-
+          <p>若你要處理的是別的資料源，就直接從這裡往下，重點是所有資料要放進 documents。接著我們要來做分段，許多英文的教學會使用 token 來做分段，但中文與 token 並沒有很好的對應，效果會非常差。因此，我們依然採用標點符號的分段方式，並且讓上下兩片段是有重疊的。</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/%E5%81%9A%E4%B8%80%E5%80%8B%E5%8B%99%E5%AF%A6%E7%9A%84RAG-Pragmatic-RAG/20240818/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -534,58 +444,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="When-to-Consider-Design-Patterns"><a href="#When-to-Consider-Design-Patterns" class="headerlink" title="When to Consider Design Patterns"></a>When to Consider Design Patterns</h3><h4 id="Balancing-practicality-and-over-engineering-in-software-development"><a href="#Balancing-practicality-and-over-engineering-in-software-development" class="headerlink" title="Balancing practicality and over-engineering in software development"></a>Balancing practicality and over-engineering in software development</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*AMROf0mlE-X7Zqd6tpfwSA.png"></p>
-<p>This week, at the study group, our engineer asked a question: Should we follow the design pattern to design and implement the project from the beginning?</p>
-<p>The design pattern mentioned here refers to GoF’s <code>Design Patterns</code>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*iNMvKrBpAzn0jPK2.png"></p>
-<p>Meanwhile, there is a related context which suggests that our coding should follow <code>SOLID principle</code> as much as possible, especially the first S and the second O, anyway.</p>
-<p>Since SOLID principle should be followed as much as possible, then the design pattern should also be taken into consideration from the very beginning, right?</p>
-<p>No, not really.</p>
-<h3 id="What-are-design-patterns"><a href="#What-are-design-patterns" class="headerlink" title="What are design patterns?"></a>What are design patterns?</h3><blockquote>
-<p><em>The design patterns we often talk about actually refer to those solutions defined by GoF, which are designed to solve the problems often faced in object-oriented programming.</em></p>
-</blockquote>
-<blockquote>
-<p><em>When we want the code to be easy to maintain and easy to modify, i.e., the open and closed principle, we abstract the problems through various encapsulation techniques, and eventually become those interesting design patterns.</em></p>
-</blockquote>
-<p>Did you notice two key points in this paragraph?</p>
-<ol>
-<li>OOP-specific problems</li>
-<li>Ease of maintenance and modification</li>
-</ol>
-<p>If your project has just started and there is still a question mark over whether it will be successful or not, why do you need to think about the flexibility in the long term?</p>
-<p>If your project requirements are fixed, why do you need to worry about maintenance and modification?</p>
-<p>If you’re one of my regular readers, you’ll remember we’ve talked about a similar question before.</p>
-<blockquote>
-<p><a target="_blank" rel="noopener" href="https://lazypro.medium.com/when-to-consider-clean-architecture-a-practical-guide-6a21fccb5e6b"><em>When to consider clean architecture?</em></a></p>
-</blockquote>
-<p>Even earlier on, we have talked about another similar issue.</p>
-<blockquote>
-<p><a target="_blank" rel="noopener" href="https://interviewnoodle.com/do-you-really-need-a-microservice-91a48cbea8c1"><em>Do you really need a microservice?</em></a></p>
-</blockquote>
-<p>Most of time, I’m on the side of “don’t over-engineering”.</p>
-<p>Whether it’s design patterns, clean architecture, or even microservice architecture, they are all means to solve problems, but first, you have to encounter the problem. If you have a clear problem, find the right solution, and don’t do it just for the sake of doing it.</p>
-<h3 id="What-exactly-is-a-Pattern"><a href="#What-exactly-is-a-Pattern" class="headerlink" title="What exactly is a Pattern?"></a>What exactly is a Pattern?</h3><p>By the way, what is pattern?</p>
-<p>As I mentioned at the beginning, the design patterns we often talk about actually refer to the solutions listed in the GoF book.</p>
-<p>Pattern is like a “symptom”, when you have a cold over and over again, you will know that you need to drink more water and take more rest, the same is true when we program. When we see a certain problem over and over again, we will naturally have a corresponding solution, but will this solution be the most effective one?</p>
-<p>The design pattern is the medicine for that symptom. When we come across a symptom, we will find out the corresponding medicine to solve the problem, and therefore, you should not usually take medicine without thinking about it, right? It’s unhealthy to take medicine when you don’t have symptoms.</p>
-<p>In fact, patterns are everywhere.</p>
-<p>Object-oriented programming has its patterns, software architecture has its patterns, and even system architecture has its patterns.</p>
-<p>For example, the following book should not be unfamiliar to you.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*E5DDIVAVxVUTZ0Fa.png"></p>
-<p>This book may feel a little unfamiliar.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*ZdKc7OfUv7vL705D.png"></p>
-<p>Here is a <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Pattern-Oriented_Software_Architecture">series of books</a> from Volume 1 to Volume 5.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*LlkHCi-TI0vs5pzG.png"></p>
-<p>These books are all about the patterns encountered in various software development contexts, in short, a list of medicines.</p>
-<p>If we’re sick, we can get something out of it, but if we’ve never been sick, we don’t even know what they’re talking about, not to mention when to consider the patterns.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Software development is a pragmatic process.</p>
-<p>What we are doing is always encountering problems, thinking about them, and finally solving them.</p>
-<p>“This may be needed in the future, so I’m ready for it.” I’ve heard this phrase a lot, but in reality, most of these pre-prepared things don’t work. Because requirements are always changing.</p>
-<p>But if we find requirements have changed and it’s hard for us to implement them, then it’s not too late to consider what medicine we need to take. This is refactoring.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/when-to-consider-design-patterns-7d0507d1c429">Medium</a></p>
-</blockquote>
-
+          <p>This week, at the study group, our engineer asked a question: Should we follow the design pattern to design and implement the project from the beginning?</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/When-to-Consider-Design-Patterns/20240804/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -662,100 +529,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Paradigm-Shift-in-Software-Development-Part-2"><a href="#Paradigm-Shift-in-Software-Development-Part-2" class="headerlink" title="Paradigm Shift in Software Development, Part 2"></a>Paradigm Shift in Software Development, Part 2</h3><h4 id="Addressing-the-limitations-of-GenAI-via-REST-API-function-calling"><a href="#Addressing-the-limitations-of-GenAI-via-REST-API-function-calling" class="headerlink" title="Addressing the limitations of GenAI via REST API function calling"></a>Addressing the limitations of GenAI via REST API function calling</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*R45EJH8jQ-H4IeYMD1OB7Q.png"></p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://medium.com/@lazypro/a-paradigm-shift-in-software-development-leveraging-genai-for-direct-business-logic-processing-9929a724cc1c">Paradigm Shift in Software Development, Part 1</a></li>
-<li><a target="_blank" rel="noopener" href="https://medium.com/@lazypro/paradigm-shift-in-software-development-part-2-60703d518ac9">Paradigm Shift in Software Development, Part 2</a></li>
-</ul>
-<p>Last time, we mentioned that GenAI can be used to implement business logic and dramatically increase development productivity and reduce the effort of debugging.</p>
-<p>However, I have to say that GenAI is not suitable for applications that require accurate computation. In other words, the demonstration in the previous article was just a demo and not a recommendation to use GenAI for calculating promotions.</p>
-<p>But that doesn’t mean using GenAI as a business logic is a bad idea. On the contrary, GenAI is really suitable for replacing “some” business logic.</p>
-<p>Maybe you will ask, most of the business logic needs to be calculated and requires accuracy, so what exactly can GenAI help? Well, I’ll tell you, it helps call the APIs that have already been coded.</p>
-<p>The correct way to use GenAI to handle business logic is to encapsulate that business logic directly into a Remote Procedure Call (RPC) and let GenAI prepare the parameters needed for the RPC and call the corresponding RPC correctly.</p>
-<p>Currently, the RPC that is easiest for GenAI to handle is the REST API for the following reasons.</p>
-<ol>
-<li>Plain text style, no matter the URI, HTTP header, HTTP method, query parameter and request payload are all plain text.</li>
-<li>Full specification support. Nowadays, the most straightforward way to describe a REST API is to use a swagger, and the description file of the swagger is also plain text.</li>
-<li>REST is a mature and relatively less dependency choice, on the contrary, such as gRPC and other protocols need to have to install additional drivers.</li>
-</ol>
-<p>Therefore it’s pretty clear what we’re going to do, so let’s follow the steps and explain them. We will still use Gemini as a demonstration as in the previous article, but once again, you can use what you are familiar with.</p>
-<h3 id="Experimental-environment-introduction"><a href="#Experimental-environment-introduction" class="headerlink" title="Experimental environment introduction"></a>Experimental environment introduction</h3><p>I have prepared a web service with basic CRUD.</p>
-<p><a target="_blank" rel="noopener" href="https://github.com/wirelessr/genai_api_calling">https://github.com/wirelessr/genai_api_calling</a></p>
-<p>Just <code>docker compose up</code> to get the service up.</p>
-<p>This service is a product microservice that handles CRUD for a single product and saves the results in a database. For ease of use, I’m using Redis as the database for this example.</p>
-<p>This service has two entry points.</p>
-<ol>
-<li><a target="_blank" rel="noopener" href="http://localhost:50000/">http://localhost:50000</a> is the home page of the microservice, with a simple list page and blocks for adding and modifying products.</li>
-<li><a target="_blank" rel="noopener" href="http://localhost:50000/apidocs">http://localhost:50000/apidocs</a> is the swagger home page, which lists all the API descriptions and specifications.</li>
-</ol>
-<p>Then prepare some basic test data.</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">curl -X POST <span class="string">&quot;http://localhost:50000/api/product&quot;</span> -H <span class="string">&quot;accept: application/json&quot;</span> -H <span class="string">&quot;Content-Type: application/x-www-form-urlencoded&quot;</span> -d <span class="string">&quot;id=123&amp;name=Apple&amp;description=Fruit&quot;</span>  </span><br><span class="line">curl -X POST <span class="string">&quot;http://localhost:50000/api/product&quot;</span> -H <span class="string">&quot;accept: application/json&quot;</span> -H <span class="string">&quot;Content-Type: application/x-www-form-urlencoded&quot;</span> -d <span class="string">&quot;id=234&amp;name=Bird&amp;description=Animal&quot;</span>  </span><br><span class="line">curl -X POST <span class="string">&quot;http://localhost:50000/api/product&quot;</span> -H <span class="string">&quot;accept: application/json&quot;</span> -H <span class="string">&quot;Content-Type: application/x-www-form-urlencoded&quot;</span> -d <span class="string">&quot;id=345&amp;name=Cat&amp;description=Animal&quot;</span></span><br></pre></td></tr></table></figure>
-
-<p>It is worth noting that creating a new product and modifying a product are actually the same API: <code>POST /api/product</code>. When the product ID doesn’t exist, the API will create a new product; on the other hand, if the product ID exists, then it will modify the product.</p>
-<p>Remember this, because it’s relevant to the business logic we’re trying to implement.</p>
-<p>The following examples are actually listed in <a target="_blank" rel="noopener" href="https://github.com/wirelessr/genai_api_calling/blob/main/rest_api_calling.ipynb">rest_api_calling.ipynb</a>.</p>
-<h3 id="GenAI-calls-RPC"><a href="#GenAI-calls-RPC" class="headerlink" title="GenAI calls RPC"></a>GenAI calls RPC</h3><p>First, we need to enable GenAI to call RPCs, which is called function calling, and both OpenAI’s ChatGPT and Google’s Gemini have similar capabilities.</p>
-<p>Reference links are listed here.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://platform.openai.com/docs/guides/function-calling">ChatGPT function calling</a></li>
-<li><a target="_blank" rel="noopener" href="https://ai.google.dev/gemini-api/docs/function-calling">Gemini function calling</a></li>
-</ul>
-<p>The following is an example.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">get_website_content</span>(<span class="params">url: <span class="built_in">str</span></span>) -&gt; <span class="built_in">str</span>:  </span><br><span class="line">  <span class="string">&quot;&quot;&quot;  </span></span><br><span class="line"><span class="string">  Get the content from a specific URL similar to curl -X GET.Args.  </span></span><br><span class="line"><span class="string">      url (str, required): The target URL is either remote or local.  </span></span><br><span class="line"><span class="string">  Returns.  </span></span><br><span class="line"><span class="string">      str: The raw content from a specific URL.  </span></span><br><span class="line"><span class="string">  &quot;&quot;&quot;</span>  </span><br><span class="line">  response = requests.get(url)  </span><br><span class="line">  <span class="keyword">return</span> response.text  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">def</span> <span class="title function_">post_request</span>(<span class="params">url: <span class="built_in">str</span>, data: <span class="built_in">str</span></span>) -&gt; <span class="built_in">dict</span>:  </span><br><span class="line">  <span class="string">&quot;&quot;&quot;  </span></span><br><span class="line"><span class="string">  Send a request similar to curl -X POST.  </span></span><br><span class="line"><span class="string">  Args.  </span></span><br><span class="line"><span class="string">      url (str, required): Target URL.  </span></span><br><span class="line"><span class="string">      data (str, required): The data of the form in &quot;id=value1&amp;name=value2&amp;description=value3&quot; format.  </span></span><br><span class="line"><span class="string">  Returns.  </span></span><br><span class="line"><span class="string">      dict: Dictionary containing the status code and response content.  </span></span><br><span class="line"><span class="string">  &quot;&quot;&quot;</span>  </span><br><span class="line">  response = requests.post(url, headers=&#123;<span class="string">&quot;Content-Type&quot;</span>: <span class="string">&quot;application/x-www-form-urlencoded&quot;</span>&#125;, data=data)  </span><br><span class="line">  <span class="keyword">try</span>:  </span><br><span class="line">      response_content = response.json()  </span><br><span class="line">  <span class="keyword">except</span> ValueError:  </span><br><span class="line">      response_content = response.text  </span><br><span class="line">  <span class="keyword">return</span> &#123;  </span><br><span class="line">      <span class="string">&quot;status_code&quot;</span>: response.status_code,  </span><br><span class="line">      <span class="string">&quot;content&quot;</span>: response_content,  </span><br><span class="line">  &#125;  </span><br><span class="line">  </span><br><span class="line">system_instruction = <span class="string">&#x27;&#x27;&#x27;You are a professional web crawler and familiar with swagger usage.  </span></span><br><span class="line"><span class="string">You can get the content you want by yourself through web api,   </span></span><br><span class="line"><span class="string">and when you utilize web api, you will actively list which api is used.  </span></span><br><span class="line"><span class="string">If you don&#x27;t know the answer to a question, just answer no, don&#x27;t make up an answer.  </span></span><br><span class="line"><span class="string">&#x27;&#x27;&#x27;</span>  </span><br><span class="line">  </span><br><span class="line">model = genai.GenerativeModel(model_name=<span class="string">&#x27;gemini-1.5-pro&#x27;</span>,  </span><br><span class="line">                              tools=[get_website_content, post_request],  </span><br><span class="line">                              system_instruction=system_instruction,)</span><br></pre></td></tr></table></figure>
-
-<p>We have designed two tools for Gemini, <code>get_website_content</code> and <code>post_request</code>. The code comments and annotations must be written in detail so that GenAI can realize the use of these tools.</p>
-<p>Now GenAI can use <code>GET</code> and <code>POST</code>.</p>
-<h3 id="GenAI-understands-RPC-specifications"><a href="#GenAI-understands-RPC-specifications" class="headerlink" title="GenAI understands RPC specifications"></a>GenAI understands RPC specifications</h3><p>Once GenAI is able to invoke RPC, we then need to enable GenAI to learn “all” RPC specifications.</p>
-<p>In the case of REST APIs, the simplest way is to use a swagger to describe all the APIs, including their inputs and outputs, as well as their functionality. The more detailed the information, the more GenAI can operate correctly without having to spend a lot of effort tuning prompts.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line">chat_session = model.start_chat(  </span><br><span class="line">    enable_automatic_function_calling=True,  </span><br><span class="line">    history=[  </span><br><span class="line">        &#123;  </span><br><span class="line">            &quot;role&quot;: &quot;user&quot;,  </span><br><span class="line">            &quot;parts&quot;: [  </span><br><span class="line">                &quot;I have a website and this website provides full swagger: http://localhost:50000/apispec_1.json Please tell me the features of this website.&quot;  </span><br><span class="line">            ]  </span><br><span class="line">        &#125;,  </span><br><span class="line">        &#123;  </span><br><span class="line">            &quot;role&quot;: &quot;model&quot;,  </span><br><span class="line">            &quot;parts&quot;: [  </span><br><span class="line">                &quot;&quot;&quot;This website provides four API endpoints:- Create or update a product: You can send a POST request to `/api/product` with product ID, name, and description to create or update a product.  </span><br><span class="line">- Delete a product: You can send a POST request to `/api/product/delete/&#123;product_id&#125;` to delete a product by its ID.  </span><br><span class="line">- Get a product: You can send a GET request to `/api/product/&#123;product_id&#125;` to retrieve the details of a product by its ID.  </span><br><span class="line">- Get all products: You can send a GET request to `/api/products` to get a list of all products. &quot;&quot;&quot;  </span><br><span class="line">            ]  </span><br><span class="line">        &#125;  </span><br><span class="line">    ]  </span><br><span class="line">)</span><br></pre></td></tr></table></figure>
-
-<p>This is the record I left after talking to Gemini beforehand, it can be used as the history of the prompt.</p>
-<p>You can also do some additional conversations to verify that Gemini has really learned it.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">response = chat_session.send_message(&quot;Create a new product by your own thought&quot;)  </span><br><span class="line">  </span><br><span class="line">print(response.text)</span><br></pre></td></tr></table></figure>
-
-<h3 id="Practical-Business-Logic"><a href="#Practical-Business-Logic" class="headerlink" title="Practical Business Logic"></a>Practical Business Logic</h3><p>Now we’ve made sure that GenAI knows the basics, we can make GenAI implement business logic based on those basics.</p>
-<p>For example, the current <code>POST /api/product</code> is a combination of creation and modification, with the <code>id</code> determining whether to create or modify. The <code>id</code> is filled in by the client itself, so it is very likely to be wrong.</p>
-<p>Then we can ask GenAI to find out the unused <code>id</code> to add based on the result of <code>list</code>.</p>
-<blockquote>
-<p><em>Avoid the existing ids and create a new product.</em></p>
-</blockquote>
-<p>In this way, the client does not need to fill in the <code>id</code> itself but GenAI is responsible for generating the <code>id</code>.</p>
-<p>Or another use case, right now the <code>description</code> is free format, so it can be written any way we want. But we can use GenAI to provide a template so that all creations and modifications are in a fixed format, such as the following template.</p>
-<blockquote>
-<p>When creating and modifying products, the description must conform to the following format.</p>
-</blockquote>
-<blockquote>
-<ul>
-<li>Category: str, the category of the product.</li>
-</ul>
-</blockquote>
-<blockquote>
-<ul>
-<li>Price: int, the price of the product.</li>
-</ul>
-</blockquote>
-<blockquote>
-<ul>
-<li>Notes: str, additional information.</li>
-</ul>
-</blockquote>
-<p>The implementation of this business logic doesn’t involve computation, it’s just a matter of letting GenAI call on a known API to accomplish a specific goal.</p>
-<p>You can use your imagination to make more variations.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In the previous article we mentioned that GenAI can be used to implement business logic, and this is true. But in practice, we still need to do some development work to make GenAI able to implement business logic accurately.</p>
-<p>Because GenAI may be good at business logic, but it’s not accurate, so in order to maximize GenAI’s strengths, we need to make GenAI do as little computation as possible. By encapsulating the business logic that needs to be computed and enabling GenAI to execute it exactly according to the instructions we provide, we can maximize productivity.</p>
-<p>Why do we use GenAI to implement business logic?</p>
-<p>Let’s go back and answer this fundamental question. Because GenAI has the ability to understand natural language and execute our predefined scripts or steps, implementing business logic with GenAI becomes software development in natural language.</p>
-<p>Of course, GenAI is not perfect, there are a few core concepts in the development process.</p>
-<ol>
-<li>Integration must be done properly. Although the examples I have provided are all working scripts, in fact, to make GenAI actually put into production environment requires a lot of infrastructure. For example, LLM caching, vector databases, and model repository. Each of these components is a new tech stack for organizations that have never introduced GenAI before.</li>
-<li>Prompts must be good. Although we are developing in natural language, GenAI can easily “learn the wrong way” if we are not precise enough. Moreover, GenAI may perform normally but crash when it encounters a specific pattern, which will be very difficult to debug.</li>
-<li>Testing must be done right. We have already encapsulated business logic into RPC for GenAI, but we still need to make sure that GenAI works properly in all kinds of scenarios, so we must have a high coverage of test cases.</li>
-</ol>
-<p>As we can see, although software development with GenAI may seem attractive, there are many challenges that must be overcome. If we want to become a master of prompting, we still have to be a developer first.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/paradigm-shift-in-software-development-part-2-60703d518ac9">Medium</a></p>
-</blockquote>
-
+          <p>Last time, we mentioned that GenAI can be used to implement business logic and dramatically increase development productivity and reduce the effort of…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/Paradigm-Shift-in-Software-Development-Part-2/20240728/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -832,92 +614,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Generative-AI-transforms-the-way-we-handle-business-logic"><a href="#Generative-AI-transforms-the-way-we-handle-business-logic" class="headerlink" title="Generative AI transforms the way we handle business logic"></a>Generative AI transforms the way we handle business logic</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*WkHdTB5MqJHHWexcgqNblA.png"></p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://medium.com/@lazypro/a-paradigm-shift-in-software-development-leveraging-genai-for-direct-business-logic-processing-9929a724cc1c">Paradigm Shift in Software Development, Part 1</a></li>
-<li><a target="_blank" rel="noopener" href="https://medium.com/@lazypro/paradigm-shift-in-software-development-part-2-60703d518ac9">Paradigm Shift in Software Development, Part 2</a></li>
-</ul>
-<p>If you read the title and thought I am going to introduce Copilot, you are wrong.</p>
-<p>Before we start the topic, let’s start with a case study of an e-commerce platform.</p>
-<p>Suppose the shopping cart looks like the following.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line">[  </span><br><span class="line">  &#123;  </span><br><span class="line">    &quot;product_id&quot;: 123,  </span><br><span class="line">    &quot;amount&quot;: 2,  </span><br><span class="line">    &quot;price&quot;: 10.99,  </span><br><span class="line">    &quot;category_id&quot;: 1  </span><br><span class="line">  &#125;,  </span><br><span class="line">  &#123;  </span><br><span class="line">    &quot;product_id&quot;: 456,  </span><br><span class="line">    &quot;amount&quot;: 1,  </span><br><span class="line">    &quot;price&quot;: 29.99,  </span><br><span class="line">    &quot;category_id&quot;: 2  </span><br><span class="line">  &#125;,  </span><br><span class="line">  &#123;  </span><br><span class="line">    &quot;product_id&quot;: 789,  </span><br><span class="line">    &quot;amount&quot;: 5,  </span><br><span class="line">    &quot;price&quot;: 1.99,  </span><br><span class="line">    &quot;category_id&quot;: 3  </span><br><span class="line">  &#125;  </span><br><span class="line">]</span><br></pre></td></tr></table></figure>
-
-<p>Each field should be simple enough to contain the item purchased, the quantity purchased, the price of the single item, and the category it belongs to.</p>
-<p>I have 3 promotions.</p>
-<ol>
-<li>$5 off a $20 purchase, which continues to accrue after qualifying.</li>
-<li>buy 2 get 1 free on category_id 1 items.</li>
-<li>30% off the total price of category_id 3 items.</li>
-</ol>
-<ul>
-<li>What is the total price after calculation?</li>
-<li>How much of the discount is allocated to each item?</li>
-</ul>
-<p>To implement such promotions, please answer the following questions.</p>
-<ul>
-<li>How long would it take you to implement this logic?</li>
-<li>Can you make the logic better than O(n²)?</li>
-</ul>
-<p>The first question is easy to understand, but what does the second question mean?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*85pLUC4GnD0IzJfF.png"></p>
-<p>We have three promotions, and to be able to determine the impact of every promotion we need to scan the entire shopping cart for every item. So, in the example above, that’s <code>3 * 3 = 9</code>, i.e. O(n²).</p>
-<h3 id="Then"><a href="#Then" class="headerlink" title="Then"></a>Then</h3><p>What if I told you:</p>
-<ul>
-<li>I could do it in just a few minutes.</li>
-<li>And it’s O(1).</li>
-</ul>
-<p>Would you believe me?</p>
-<p>Guess how I did it.</p>
-<h3 id="GenAI-can-help"><a href="#GenAI-can-help" class="headerlink" title="GenAI can help"></a>GenAI can help</h3><p>Although GenAI was mentioned, if you thought I am going to introduce Copilot or similar tools, you are very wrong.</p>
-<p>It’s true that those code generation tools can produce business logic in a matter of minutes, but the business logic they produce will still work the way we think, which means it will still be O(n²).</p>
-<p>So what do we do with GenAI? The answer is simple: let GenAI learn business logic and then answer the results directly.</p>
-<p>Sounds unbelievable, right? Let’s see how I did it.</p>
-<p><a target="_blank" rel="noopener" href="https://aistudio.google.com/app/prompts?state=%7B%22ids%22:%5B%221l57m9Y-lzOoiVLVSej8RSPlquod_QnFl%22%5D,%22action%22:%22open%22,%22userId%22:%22112447852159053274838%22,%22resourceKeys%22:%7B%7D%7D&usp=sharing">GEMINI DEMO LINK</a> (a google account required.)</p>
-<p>Even though I’m using Gemini as an example, actually, you can use any model.</p>
-<h3 id="Step-1"><a href="#Step-1" class="headerlink" title="Step 1"></a>Step 1</h3><p>First, I’ll tell Gemini his role using <code>System Instructions</code>.</p>
-<blockquote>
-<p><em>You are an e-commerce expert who is well versed in all kinds of promotions and understands how shopping cart profits are calculated.</em></p>
-</blockquote>
-<h3 id="Step-2"><a href="#Step-2" class="headerlink" title="Step 2"></a>Step 2</h3><p>Next, ask Gemini to explain the structure of a shopping cart that I dropped in. It’s important to ask him to explain this. Instead of telling him what it is, it’s better to let him understand it for himself so that he can get a more accurate mental model.</p>
-<blockquote>
-<p><em>Let’s describe a shopping cart in JSON, here’s an example.</em></p>
-</blockquote>
-<h3 id="Step-3"><a href="#Step-3" class="headerlink" title="Step 3"></a>Step 3</h3><p>Tell Gemini what he needs to know about the promotion, and explain in detail what we need. This echoes the question at the beginning of this article. The point of this step, by the way, is not just to explain the promotion, but also to tell him what results to send back.</p>
-<h3 id="Step-4"><a href="#Step-4" class="headerlink" title="Step 4"></a>Step 4</h3><p>Based on Gemini’s thought process, we have to keep correcting it until his understanding and calculations are correct. Fortunately, GenAI doesn’t hide anything. He tells us step by step what he’s thinking, so it’s easy to find mistakes in the middle. I have to say, it’s much easier to debug a natural language than a programming language.</p>
-<h3 id="Step-5"><a href="#Step-5" class="headerlink" title="Step 5"></a>Step 5</h3><p>Ask Gemini to generate a response structure that corresponds to the requirements in step 3, which is why I said we should tell him what we want as early as possible. Otherwise, we may need to go back and adjust his thought process at this step, which would be ineffective.</p>
-<h3 id="Final-step"><a href="#Final-step" class="headerlink" title="Final step"></a>Final step</h3><p>Because GenAI will still keep “describing” his answer, we have to tell him, “I don’t want to see the process, I just want to see the result, and I don’t want any description”.</p>
-<p>Finally, the business logic is complete.</p>
-<p>Wait, that’s a little weird. We don’t deal with business logic this way by interacting with GenAI.</p>
-<p>Yes, that’s right! The first step to the last step are all pre-defined “prompts”, and we can get the result by wrapping all these prompts and business logic inputs in the same question and asking GenAI.</p>
-<p>In fact, it looks like this.</p>
-<p>The <code>INSERT_INPUT_HERE</code> is actually the original structure of our shopping cart promotion calculation.</p>
-<p>This process is exactly the same as the popular prompt engineering nowadays.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In this article we have shown a case study of using GenAI to accomplish business logic.</p>
-<p>Let’s organize the whole process again.</p>
-<ol>
-<li>Inform about the role of GenAI</li>
-<li>Explain the input of the business logic.</li>
-<li>Describe the requirements of the business logic.</li>
-<li>Correct GenAI’s errors.</li>
-<li>Generate the output of the business logic.</li>
-<li>Prune all descriptive statements.</li>
-</ol>
-<p>These steps are all centered around prompt engineering, and the more you are familiar with prompt engineering, the quicker the process will be.</p>
-<p>The benefits of this process are not only that we can make O(n²) business logic processing become O(1) as mentioned at the beginning, but also that we can make business logic easier to debug. As I said, it’s much easier to catch human speech defects than it is to find bugs in a program.</p>
-<p>Nevertheless, there is one important thing to realize about this development process. We have to realize that GenAI is actually a Large Language Model, or LLM, which is not good at computation. So when we use GenAI to write business logic, we still need to have full unit testing to make sure the results are what we expect.</p>
-<p>In other words, the importance of unit testing increases rather than decreases with this development process.</p>
-<p>When we think of GenAI for software development, we always think of Copilot, but it’s much simpler to let GenAI implement business logic directly without generating code.</p>
-<h3 id="Stackademic-🎓"><a href="#Stackademic-🎓" class="headerlink" title="Stackademic 🎓"></a>Stackademic 🎓</h3><p>Thank you for reading until the end. Before you go:</p>
-<ul>
-<li>Please consider <strong>clapping</strong> and <strong>following</strong> the writer! 👏</li>
-<li>Follow us <a target="_blank" rel="noopener" href="https://twitter.com/stackademichq"><strong>X</strong></a> | <a target="_blank" rel="noopener" href="https://www.linkedin.com/company/stackademic"><strong>LinkedIn</strong></a> | <a target="_blank" rel="noopener" href="https://www.youtube.com/c/stackademic"><strong>YouTube</strong></a> | <a target="_blank" rel="noopener" href="https://discord.gg/in-plain-english-709094664682340443"><strong>Discord</strong></a></li>
-<li>Visit our other platforms: <a target="_blank" rel="noopener" href="https://plainenglish.io/"><strong>In Plain English</strong></a> | <a target="_blank" rel="noopener" href="https://cofeed.app/"><strong>CoFeed</strong></a> | <a target="_blank" rel="noopener" href="https://differ.blog/"><strong>Differ</strong></a></li>
-<li>More content at <a target="_blank" rel="noopener" href="https://stackademic.com/"><strong>Stackademic.com</strong></a></li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/a-paradigm-shift-in-software-development-leveraging-genai-for-direct-business-logic-processing-9929a724cc1c">Medium</a></p>
-</blockquote>
-
+          <p>If you read the title and thought I am going to introduce Copilot, you are wrong.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/Paradigm-Shift-in-Software-Development-Leveraging-GenAI-for-Direct-Business-Logi/20240714/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -994,54 +699,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="How-to-Determine-API-Slow-Downs-Part-2"><a href="#How-to-Determine-API-Slow-Downs-Part-2" class="headerlink" title="How to Determine API Slow Downs, Part 2"></a>How to Determine API Slow Downs, Part 2</h3><h4 id="Understanding-PELT-algorithm-and-its-applications-in-Change-Point-Detection"><a href="#Understanding-PELT-algorithm-and-its-applications-in-Change-Point-Detection" class="headerlink" title="Understanding PELT algorithm and its applications in Change Point Detection"></a>Understanding PELT algorithm and its applications in Change Point Detection</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*1QPqZ7bdeZGT4o8qz4Da3Q.png"></p>
-<p>A long time ago I wrote an article on <a target="_blank" rel="noopener" href="https://medium.com/better-programming/how-to-know-api-is-slowing-down-2957b9e1341d">how to determine an API is slowing down</a> using simple statistics known as linear regression.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*VhGPg5mEJPxhsfGR.png"></p>
-<p>In the conclusion of that article, it was mentioned some challenges in applying linear regression.</p>
-<ol>
-<li>It is hard to define the reference point.</li>
-<li>Difficulty in defining the angle of the regression lines.</li>
-</ol>
-<p>The reference point means we need two regression lines to know whether the current situation is normal or abnormal, and the angle between the regression lines is the basis for our judgment.</p>
-<p>For those who are familiar with statistics or math, this approach is a bit naive. In fact, I have not formally studied statistics, so I can only use the most straightforward approach, which has been proven to be feasible in practice, but the process of fine-tuning in the early stages will be tough.</p>
-<p>After several years of continuous studies, I found a simpler way to do this, which is Changepoint Detection.</p>
-<p>Before going into the details, let’s use a diagram to see what Changepoint Detection can do.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*f0Q-mScC-Bp2hGHR.png"></p>
-<p>The source code is linked <a target="_blank" rel="noopener" href="https://gist.github.com/wirelessr/c2b6f6a6ec882bb1706ec5c26af8ad6d">here</a>.</p>
-<p>As we can see from the diagram, our API slows down twice, and our tool detects the exact point in time. Although I have done smoothing here, in practice it is fine without it, only the detection thresholds need to be adjusted accordingly.</p>
-<h3 id="Solution-Details"><a href="#Solution-Details" class="headerlink" title="Solution Details"></a>Solution Details</h3><p>Originally we needed to solve two problems, but now we no longer need a reference point, so only the threshold needs to be defined. I have to say no matter what the mechanism is, thresholds are inevitable, to have an alarm is to need a threshold.</p>
-<p>Well, let’s see how the magic happens.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">model = Pelt(model=&quot;rbf&quot;).fit(np.array(df[&#x27;smoothed_latency&#x27;]).reshape(-1, 1))  </span><br><span class="line">changepoints = model.predict(pen=5)</span><br></pre></td></tr></table></figure>
-
-<p>The source code is a bit long, but the core of the program is these two lines.</p>
-<p>We use a famous Changepoint Detection algorithm: Pruned Exact Linear Time aka <a target="_blank" rel="noopener" href="https://arxiv.org/pdf/1101.1438">PELT</a>. This is the algorithm proposed by Killick in 2012.</p>
-<p>The whole process is actually three steps.</p>
-<ol>
-<li>Decide what model to use, in this case we use <code>rbf</code>.</li>
-<li>Feed data points into the model.</li>
-<li>Predict the changes through the model.</li>
-</ol>
-<p>Let’s continue to break down these steps.</p>
-<h3 id="How-to-choose-the-right-model"><a href="#How-to-choose-the-right-model" class="headerlink" title="How to choose the right model?"></a>How to choose the right model?</h3><p>In <code>ruptures.Pelt</code>, there are <a target="_blank" rel="noopener" href="https://centre-borelli.github.io/ruptures-docs/code-reference/costs/costl1-reference/">many models</a> (cost functions) are available, the following three are more commonly used.</p>
-<h3 id="l2（least-squared-deviation）"><a href="#l2（least-squared-deviation）" class="headerlink" title="l2（least squared deviation）"></a>l2（least squared deviation）</h3><p>This model is useful mainly for scenarios where there is a change in the average and if there is a significant change in the average, then this model is good to use.</p>
-<p>For example, if there is a significant increase in the average latency after a certain release, e.g. 100ms to 200ms, then <code>l2</code> can easily capture this version.</p>
-<h3 id="rbf（Radial-Basis-Function）"><a href="#rbf（Radial-Basis-Function）" class="headerlink" title="rbf（Radial Basis Function）"></a>rbf（Radial Basis Function）</h3><p><code>rbf</code> is more commonly used in the case of irregular variations, such as where both the average and the trend are changing.</p>
-<p>For example, a latency in a complex system can be affected by a number of factors, and <code>rbf</code> can be used to find the more “subtle” changes.</p>
-<h3 id="normal"><a href="#normal" class="headerlink" title="normal"></a>normal</h3><p>The term <code>normal</code> refers to a normal distribution or Gaussian distribution. The key to a normal distribution is the mean and standard deviation, so this is used in the context of distributional change.</p>
-<p>For example, network traffic during peak hours not only increases in average but also in volatility, which is a kind of distributional change.</p>
-<h3 id="How-to-set-the-penalty"><a href="#How-to-set-the-penalty" class="headerlink" title="How to set the penalty?"></a>How to set the penalty?</h3><p>In the second line of the code, there is a <code>pen=5</code>, where <code>pen</code> refers to the penalty.</p>
-<p>Briefly, the larger the penalty, the tighter the model will be, and the fewer changepoints can be found, and vice versa.</p>
-<p>So it is still a matter of experimentation as to what value to set, just as we did with linear regression, where we needed to experiment with how to define the angle of the regression lines. Even with PELT, we still need to consider how to set the penalty.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In fact we want to do exactly the same thing as before, we want to detect when the API is slowing down and it is slowing down because of a defect.</p>
-<p>At first, we used the angle between the two regression lines to determine this. But this approach, as we mentioned, requires a lot of experimentation to determine how to define the reference point and the threshold of the angle. Although the concept is simple and not difficult to implement, it is not easy to make it work in practice.</p>
-<p>In order to reduce the number of experiments, we change the factors from two to one, and only need to determine the penalty through experiments, which is a necessary process no matter what solution is used. In other words, we have greatly reduced the complexity of the API monitoring system.</p>
-<p>You may ask, don’t we need to experiment to choose the model? No, not at all.</p>
-<p>Because these models have a clear purpose, as long as you know what patterns you want to check, you will naturally choose the corresponding model. The reason we chose <code>rbf</code> is because we want to know if the API is abnormal as it slows down, which involves not only the average change but also a lot of additional factors, and only <code>rbf</code> is more fitting.</p>
-<p>The source code is quite simple, the core is the two lines introduced in this article. But I have to say, to be able to write these two lines requires a huge accumulation of knowledge, and I also deeply realize that programmer is not just about writing code ONCE AGAIN.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-determine-api-slow-downs-part-2-5c3858fdafda">Medium</a></p>
-</blockquote>
-
+          <p>A long time ago I wrote an article on how to determine an API is slowing down using simple statistics known as linear regression.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Testing/How-to-Determine-API-Slow-Downs-Part-2/20240623/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1118,64 +784,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="PostgreSQL-Full-Text-Search-in-a-Nutshell"><a href="#PostgreSQL-Full-Text-Search-in-a-Nutshell" class="headerlink" title="PostgreSQL Full-Text Search in a Nutshell"></a>PostgreSQL Full-Text Search in a Nutshell</h3><h4 id="Discover-how-to-implement-efficient-and-powerful-text-search-capabilities-in-your-PostgreSQL-database"><a href="#Discover-how-to-implement-efficient-and-powerful-text-search-capabilities-in-your-PostgreSQL-database" class="headerlink" title="Discover how to implement efficient and powerful text search capabilities in your PostgreSQL database"></a>Discover how to implement efficient and powerful text search capabilities in your PostgreSQL database</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*2bKENg_xASuLmKBp"></p>
-<p>If you ask me to choose a database for microservices, I would probably say PostgreSQL.</p>
-<p>On one hand, PostgreSQL is a popular open source database with many mature practices, both on the server side and the client side. On the other hand, PostgreSQL is very “scalable”. Scalability of course includes non-functional requirements such as traffic and data volume, as well as functional requirements such as full-text search.</p>
-<p>In the early stages of planning a microservice, we may not be sure what features it needs to have. I have to say those tutorials always telling us microservices need to have clear boundaries early in design are nonsense.</p>
-<p>Most of the time, as a microservice goes live, there are more requirements and more iterations, and those requirements don’t care about the boundaries you define at the beginning.</p>
-<p>Full-text search is a good example. In the early days of a service, we might be able to work just fine with a exact match or prefix match of text. Until one day, you get a request. “Hey, let’s add a search feature!”</p>
-<p>If the database you chose in the beginning doesn’t have a search function, then that’s a big problem.</p>
-<p>I’m sure you wouldn’t introduce a database like Elasticsearch, which specializes in full-text search, for this sudden need. So what to do?</p>
-<p>Fortunately, PostgreSQL has a solution.</p>
-<h3 id="PostgreSQL-Built-In-Features"><a href="#PostgreSQL-Built-In-Features" class="headerlink" title="PostgreSQL Built-In Features"></a>PostgreSQL Built-In Features</h3><p>In the <a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/textsearch.html">official document</a> there is a large chapter on how to do full-text searching with PostgreSQL.</p>
-<p>Let’s skip all the technical details and go straight to the how-to.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> id, title, body, author, created_at, updated_at, published,  </span><br><span class="line">       ts_rank(tsv, to_tsquery(<span class="string">&#x27;english&#x27;</span>, <span class="string">&#x27;excited | trends&#x27;</span>)) <span class="keyword">AS</span> rank  </span><br><span class="line"><span class="keyword">FROM</span> blog_posts  </span><br><span class="line"><span class="keyword">WHERE</span> tsv @@ to_tsquery(<span class="string">&#x27;english&#x27;</span>, <span class="string">&#x27;excited | trends&#x27;</span>)  </span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> rank <span class="keyword">DESC</span>;</span><br></pre></td></tr></table></figure>
-
-<p><code>blog_posts</code> is a table of stored blog posts, where <code>tsv</code> is a special column. It is not a metadata that a blog needs, it is a column that we create for searching purposes.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER</span> <span class="keyword">TABLE</span> blog_posts <span class="keyword">ADD</span> <span class="keyword">COLUMN</span> tsv tsvector;  </span><br><span class="line"><span class="keyword">UPDATE</span> blog_posts <span class="keyword">SET</span> tsv <span class="operator">=</span> to_tsvector(<span class="string">&#x27;english&#x27;</span>, title <span class="operator">||</span> <span class="string">&#x27; &#x27;</span> <span class="operator">||</span> body);</span><br></pre></td></tr></table></figure>
-
-<p>As we can see, <code>tsv</code> is the result set when we join <code>title</code> and <code>body</code> and do the English stemming.</p>
-<p>The methods <code>to_tsvector</code> and <code>to_tsquery</code> are the core of this query. It is through these two methods that you can efficiently create the synonyms from the built-in dictionary. If you’re familiar with Elasticsearch, then what these two methods are doing corresponds to <code>analyzer</code>.</p>
-<p>Let’s explain this with a flowchart.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*IQc7nr5dIqQuMjQY982e8A.png"></p>
-<p>The <code>tsvector</code> is the result that we store in advance through tokenizer and token filter operations. The same is applied to <code>tsquery</code>, but it is lighter. Then we compare <code>tsquery</code> and <code>tsvector</code> by using the matching operator <code>@@</code>, which produces a dataset containing the query results. Finally, the score is calculated and sorted by <code>ts_rank</code>.</p>
-<p>In fact, the whole process is the same as what Elasticsearch does, except that PostgreSQL takes away the ability to customize and relies on the built-in dictionary.</p>
-<p>It’s worth mentioning that the <code>tsv</code> column needs to be indexed with a <code>GIN</code> type index, otherwise the performance will be poor.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> INDEX idx_fts <span class="keyword">ON</span> blog_posts <span class="keyword">USING</span> gin(tsv);</span><br></pre></td></tr></table></figure>
-
-<p>Elasticsearch is efficient not because it has a powerful <code>analyzer</code>, but because it uses inverted indexes at the backend. In PostgreSQL’s case, it’s GIN, Generalized Inverted Index.</p>
-<p>Again, the technical detail is not the focus of this article, so I’ll skip it.</p>
-<h3 id="Non-built-in-PostgreSQL-catalogs"><a href="#Non-built-in-PostgreSQL-catalogs" class="headerlink" title="Non-built-in PostgreSQL catalogs"></a>Non-built-in PostgreSQL catalogs</h3><p>It is not difficult to list all currently supported languages for PostgreSQL.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> cfgname <span class="keyword">FROM</span> pg_ts_config;</span><br></pre></td></tr></table></figure>
-
-<p>As of today (PostgreSQL 16), there are only 29 in total.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br></pre></td><td class="code"><pre><span class="line">postgres=# SELECT cfgname FROM pg_ts_config;  </span><br><span class="line">  cfgname  </span><br><span class="line">------------  </span><br><span class="line"> simple  </span><br><span class="line"> arabic  </span><br><span class="line"> armenian  </span><br><span class="line"> basque  </span><br><span class="line"> catalan  </span><br><span class="line"> danish  </span><br><span class="line"> dutch  </span><br><span class="line"> english  </span><br><span class="line"> finnish  </span><br><span class="line"> french  </span><br><span class="line"> german  </span><br><span class="line"> greek  </span><br><span class="line"> hindi  </span><br><span class="line"> hungarian  </span><br><span class="line"> indonesian  </span><br><span class="line"> irish  </span><br><span class="line"> italian  </span><br><span class="line"> lithuanian  </span><br><span class="line"> nepali  </span><br><span class="line"> norwegian  </span><br><span class="line"> portuguese  </span><br><span class="line"> romanian  </span><br><span class="line"> russian  </span><br><span class="line"> serbian  </span><br><span class="line"> spanish  </span><br><span class="line"> swedish  </span><br><span class="line"> tamil  </span><br><span class="line"> turkish  </span><br><span class="line"> yiddish  </span><br><span class="line">(29 rows)</span><br></pre></td></tr></table></figure>
-
-<p>As seen, there is no CJK language at all, i.e. there is no ability to handle double-byte characters.</p>
-<p>For languages without built-in support, they can be handled by extensions. Take Chinese as an example, <code>pg_jieba</code> is a widely used extension.</p>
-<p>After installing the extension, we just need to modify the catalog in PostgreSQL.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> EXTENSION pg_jieba;  </span><br><span class="line"><span class="keyword">UPDATE</span> blog_posts <span class="keyword">SET</span> tsv <span class="operator">=</span> to_tsvector(<span class="string">&#x27;jieba&#x27;</span>, title <span class="operator">||</span> <span class="string">&#x27; &#x27;</span> <span class="operator">||</span> body);</span><br></pre></td></tr></table></figure>
-
-<p>The above is an example of <code>to_tsvector</code>, and of course, <code>to_tsquery</code> is the same.</p>
-<p>So languages without built-in support can find language extensions to enhance PostgreSQL’s capabilities. This is one of the great things about PostgreSQL, it has a rich ecosystem of additional features.</p>
-<h3 id="What-about-AWS-RDS"><a href="#What-about-AWS-RDS" class="headerlink" title="What about AWS RDS?"></a>What about AWS RDS?</h3><p>In the previous section we mentioned that we can install additional extensions to support more languages, however, AWS RDS cannot customize extensions.</p>
-<p>In this case, we have to transfer the server-side effort to the client-side.</p>
-<p>In other words, we need to implement the language-specific stems on the client side and write <code>tsv</code> on the client side.</p>
-<p>Let’s continue with <code>jieba</code> as an example. This is the main program logic for <code>pg_jieba</code>, which is also a Python package, so let’s use Python for the example.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> jieba  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">def</span> <span class="title function_">tokenize</span>(<span class="params">text</span>):  </span><br><span class="line">    <span class="keyword">return</span> <span class="string">&#x27; &#x27;</span>.join(jieba.cut(text))  </span><br><span class="line">  </span><br><span class="line">cur.execute(<span class="string">&quot;&quot;&quot;  </span></span><br><span class="line"><span class="string">    INSERT INTO blog_posts (title, body, author, tsv)  </span></span><br><span class="line"><span class="string">    VALUES (%s, %s, %s, to_tsvector(&#x27;english&#x27;, %s))  </span></span><br><span class="line"><span class="string">&quot;&quot;&quot;</span>, (title, body, author, tokenize(title + <span class="string">&#x27; &#x27;</span> + body)))</span><br></pre></td></tr></table></figure>
-
-<p>Similarly, the query is also done by <code>jieba.cut</code> and then <code>to_tsquery</code>. One interesting thing is we still use <code>english</code> as the catalog in this example, but it doesn’t really matter what we use. I just need the ability to split text with whitespace.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In this article, we can see the power of PostgreSQL.</p>
-<p>It has many useful features and a rich ecosystem. Even if these readymade implementations are not enough, we can still implement on our own through its stable and flexible design.</p>
-<p>That’s why I prefer PostgreSQL.</p>
-<p>If we don’t think about something clearly in the beginning, there are many chances that we can fix it without getting stuck in a mess.</p>
-<p>This article provided an example of full-text searching, and I’ll provide an additional interesting example. At one time, I was using PostgreSQL for a microservice and focused on its ACID capabilities. However, the requirements changed so drastically that ACID was no longer a priority, but rather the ability to flexibly support a variety of data types.</p>
-<p>Suddenly, PostgreSQL can be transformed into a document database, storing all kinds of nested JSON through <code>JSONB</code>.</p>
-<p>Thanks to the flexibility of PostgreSQL, it has saved my life many times, and I would like to provide a reference for you.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/postgresql-full-text-search-in-a-nutshell-1efc744267d3">Medium</a></p>
-</blockquote>
-
+          <p>If you ask me to choose a database for microservices, I would probably say PostgreSQL.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Database/PostgreSQL-Full-Text-Search-in-a-Nutshell/20240610/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1252,35 +869,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="A-quick-start-environment-for-effortless-exploration-and-learning"><a href="#A-quick-start-environment-for-effortless-exploration-and-learning" class="headerlink" title="A quick-start environment for effortless exploration and learning"></a>A quick-start environment for effortless exploration and learning</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*N9x4AiBHMnLk8O3r"></p>
-<p>Earlier I briefly <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/getting-started-with-flink-sql-apache-iceberg-and-dynamodb-catalog-71b96817e3c3">introduced Apache Iceberg</a> and built an out-of-the-box experiment environment.</p>
-<p>The purpose of the article was to experience the integration of Flink SQL and Iceberg, so that I could quickly move on to the next stage of Flink development. Surprisingly, the article was really popular, and I received a few stars on my Github. It made me realize many people like me find these big data technical stacks tough and want a tutorial.</p>
-<p>So, let’s welcome another big data star, Trino.</p>
-<p>Trino is a popular query engine that provides a single entry point of access to multiple heterogeneous data sources and the ability to query them using SQL. This is a bit abstract, let’s take an example.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*UG__C3hQhQzjTRyyZYVipg.png"></p>
-<p>Even though every data source has different query syntax, Trino integrates well and interacts with users using SQL.</p>
-<p>In addition to common databases, Trino also supports Iceberg queries. Thus, let’s experience the integration of Trino and Iceberg, and I will provide a experiment environment as well.</p>
-<h3 id="Experiment-environment-introduction"><a href="#Experiment-environment-introduction" class="headerlink" title="Experiment environment introduction"></a>Experiment environment introduction</h3><p>First, provide the link to the experiment environment.</p>
-<p>Before we get started, let’s take a quick look at the basic structure of Trino, which has three layers: catalog, schema, and finally table. Let’s use MongoDB as an example, where catalog corresponds to a database cluster, schema refers to the name of the database under the cluster. As for table, it simply refers to collection.</p>
-<p>However, the meaning of this catalog is different from that of Iceberg’s. Iceberg’s catalog is just one of Iceberg’s settings, not the one that Trino recognizes as a catalog.</p>
-<p>Sounds confusing? Let’s look at an existing example, <code>example.properties</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">connector.name=iceberg  </span><br><span class="line">iceberg.catalog.type=nessie  </span><br><span class="line">iceberg.nessie-catalog.uri=http://catalog:19120/api/v1  </span><br><span class="line">iceberg.nessie-catalog.default-warehouse-dir=s3://warehouse  </span><br><span class="line">fs.native-s3.enabled=true  </span><br><span class="line">s3.endpoint=http://storage:9000  </span><br><span class="line">s3.region=us-east-1  </span><br><span class="line">s3.path-style-access=true  </span><br><span class="line">s3.aws-access-key=admin  </span><br><span class="line">s3.aws-secret-key=password</span><br></pre></td></tr></table></figure>
-
-<p>This is a Trino catalog setup. We can see this catalog is linked to an Iceberg source. Below we specify the Iceberg-specific catalog as nessie and provide the nessie settings.</p>
-<p>By the way, I wanted to continue to use the previous experiment with Flink SQL and Iceberg, but I found out Trino doesn’t support Iceberg’s <a target="_blank" rel="noopener" href="https://github.com/trinodb/trino/issues/9953">DynamoDB catalog</a>. Therefore, I had to create a new one.</p>
-<p>So far we have created a catalog called example, and we will continue to build the schema and tables under it.</p>
-<p>To initialize the tree structure, we override <a target="_blank" rel="noopener" href="https://github.com/wirelessr/trino-iceberg-playground/blob/26b8ebcff52d51ce661c106523f85cae6aeb7907/docker-compose.yaml#L23">command</a> in <code>docker-compose.yaml</code> so that the Trino container calls <code>post-init.sh</code> on startup.</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#!/bin/bash  </span></span><br><span class="line"><span class="built_in">nohup</span> /usr/lib/trino/bin/run-trino &amp;  </span><br><span class="line">  </span><br><span class="line"><span class="built_in">sleep</span> 10  </span><br><span class="line">  </span><br><span class="line">trino &lt; /tmp/post-init.sql  </span><br><span class="line">  </span><br><span class="line"><span class="built_in">tail</span> -f /dev/null</span><br></pre></td></tr></table></figure>
-
-<p>In the script, we first wake up Trino’s original startup script, then wait for 10 seconds for Trino to initialize, and then feed the SQL we want to execute. Finally, it waits until it receives a kill signal.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In the data engineering world, where new technical stacks are constantly being created, it can be difficult just to play with each one once, not to mention comparing the tools.</p>
-<p>So I hope these experiment environments will provide people who want to play around with them a quick experience without actually getting their hands dirty.</p>
-<p>As for comparing tools, it would be great if someone had a more complete benchmark report to share with me. For example, I’d love to know, at this point in time (May 2024), what would be the best choice between the three lakehouses? Or how about Trino and Presto?</p>
-<p>I have an answer in mind, but I’d like more objective numbers, so feel free to discuss.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/trino-iceberg-made-easy-a-ready-to-use-playground-7f4a1f7713ca">Medium</a></p>
-</blockquote>
-
+          <p>Earlier I briefly introduced Apache Iceberg and built an out-of-the-box experiment environment.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Trino-Iceberg-Made-Easy-A-Ready-to-Use-Playground/20240519/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1357,57 +954,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Exploring-the-roots-and-pathways-to-overcoming-data-fragmentation"><a href="#Exploring-the-roots-and-pathways-to-overcoming-data-fragmentation" class="headerlink" title="Exploring the roots and pathways to overcoming data fragmentation"></a>Exploring the roots and pathways to overcoming data fragmentation</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*n-4eHI4lr7qGer9l"></p>
-<p>Nowadays, data engineering is facing many challenges, and one of the toughest issues is the complex technical stack and the emerging problem of data silos.</p>
-<p>The term “data silos” refers to data that is scattered in several places, which are difficult to connect and integrate with each other, as if they are isolated (and they are indeed physically isolated).</p>
-<p>There are many reasons for data silos, for example:</p>
-<ul>
-<li>Separate data pipelines between different departments</li>
-<li>Data centers in different regions for compliance purposes.</li>
-<li>For cost reasons, technical stacks are built on different vendors.</li>
-<li>And so on.</li>
-</ul>
-<p>The most complicated scenario in these cases would be data silos across several public clouds.</p>
-<p>For instance, the original technical stack was built on GCP, so cloud services such as GCS and BigQuery were widely used. But then, for various reasons, we started to build AWS data stacks, so we need to use S3 and Redshift, etc. In fact, all three public clouds have similar roles in data engineering.</p>
-<p>In fact, in the three major public clouds, there are similar roles in data engineering responsible for the corresponding functions.</p>
-<p>If we are looking for relational databases, AWS has RDS, Azure has SQL Database, and Cloud SQL is also available on GCP. If we are looking for object storage services, AWS has the famous S3, Azure also has Blob storage, and GCP also has GCS.</p>
-<p>If we are looking for a common data warehouse, AWS has Redshift, Azure can use Synapase to deal with it, and GCP also has the famous BigQuery. Even the specialized catalog service for data engineering, there is Glue on AWS, and Azure and GCP also have the corresponding Data Catalog.</p>
-<p>Arguably, all three public clouds are competitive with each other. While some services have common protocols that can be migrated to each other, such as RDS and SQL Database, which can be migrated almost seamlessly based on the same implementations.</p>
-<p>However, other services, such as object storage, are not as simple to migrate. As a result, the data services built on the three public clouds have become data silos for each other.</p>
-<p>Furthermore, with the rise of AI in recent years, many organizations have started to build their own AI&#x2F;ML technical stacks. Unlike the technical stacks used in data engineering, AI&#x2F;ML technical stacks are basically fully independent, such as feature stores and vector databases. These infrastructures also have their own data, but it is difficult to integrate with the existing stacks.</p>
-<p>The following is a complete data infra and a complete AI&#x2F;ML infra.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*_uK72KG9Ua9uskSl.png"><img src="https://cdn-images-1.medium.com/max/800/0*8jsd-ixoAWwHzJvc.png"></p>
-<p>From the above two diagrams, we can figure out that these two groups of technical stacks are independent of each other, i.e. two silos.</p>
-<h3 id="Data-Lakehouse"><a href="#Data-Lakehouse" class="headerlink" title="Data Lakehouse"></a>Data Lakehouse</h3><p>After understanding the root cause of data silos, the next question is how to solve it.</p>
-<p>The most straightforward idea is to centralize the management of all data, which is a typical data lakehouse, and Databricks was the first to propose this idea.</p>
-<p>In analytics scenarios, structured data is often used, while AI&#x2F;ML scenarios rely heavily on unstructured data. For data lakehouses, both structured and unstructured data can be centrally managed.</p>
-<p>In addition, data lakehouse provides a common interface for various processing engines, such as Spark and Flink for stream processing and Trino for big data querying. Thanks to the multi-engine support, data lakehouse can be applied to almost every data scenario.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*R3nXVSFEc3jNik1C.png"></p>
-<p>Moreover, data lakehouses provide an cost and performance balance. It can support a variety of usage scenarios while at the same time saving costs. Of course, this is an advantage traded for performance.</p>
-<p>Nevertheless, data lakehouses still don’t totally solve everything, such as the following problems.</p>
-<ul>
-<li>At the sacrifice of performance, user-facing feature still requires dedicated database support.</li>
-<li>Unified data storage is a challenge for privacy and compliance.</li>
-<li>The data is all put together and still can’t avoid the dilemma of data swamp which is the result of the data lake in the past. Although there is a catalog in the data lakehouse, it is still not transparent enough.</li>
-</ul>
-<p>Most importantly, although the data lakehouse effectively mitigate the gap between data engineering and AI&#x2F;ML, it is still helpless in cross public cloud scenarios.</p>
-<h3 id="Metadata-Lake"><a href="#Metadata-Lake" class="headerlink" title="Metadata Lake"></a>Metadata Lake</h3><p>The problem we face now is the storage everywhere, and each type of storage has its own catalog, and each catalog is heterogeneous.</p>
-<p>What if we treat the catalog as we treat the data? In other words, just as we gather all the data in one place, we gather all the catalogs in one place, so can we achieve complete governance? When we can completely govern all the data with metadata, won’t we break the data silo?</p>
-<p>Yes, exactly. This is what the concept of metadata lake does.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*McVvNYc63-tTeZuNOYlZ1g.png"></p>
-<p>From the above diagram, we can see modern data processing engines have corresponding catalogs, and Metadata Lake is designed to centralize the governance of these catalogs. In this way, there is a unified place to view all data sources and understand the internal data structure.</p>
-<p>This concept is not new, in fact, all public clouds have launched corresponding products, like Microsoft’s OneLake and GCP’s BigLake, which are based on this concept.</p>
-<p>However, these public cloud services can only solve the data silos within the public cloud, and there is still no solution for cross public cloud.</p>
-<p>Fortunately, more and more enterprises have noticed this business opportunity and started to make their own products, e.g., Datastrato’s <a target="_blank" rel="noopener" href="https://datastrato.ai/docs/0.5.0/">Gravitino</a> is focused on solving the data silos across clouds.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>We are living in a chaotic and complex era.</p>
-<p>The amount of data is exploding, and the AI boom is exacerbating the process. In the past, we have tried to store data, clean it, transform it, and then use it. With the data we have, we’re already swamped. And with the increasing data volume, it’s only getting busier.</p>
-<p>However, nowadays, this is not enough. We want to know what is stored and we want to be able to integrate and interact with it easily. Therefore, data governance has become an obvious subject.</p>
-<p>That’s also why there’s an increasing number of tools geared towards metadata.</p>
-<p>I’m also concerned about this topic because our organization recently made the transition from GCP to AWS, and governing the warehouse schema for both clouds is becoming an issue. I will leave this story for later, so let’s call it a day.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/data-silos-understanding-addressing-integrating-0fe9cd998b2b">Medium</a></p>
-</blockquote>
-
+          <p>Nowadays, data engineering is facing many challenges, and one of the toughest issues is the complex technical stack and the emerging problem of data silos.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Data-Silos-Understanding-Addressing-Integrating/20240512/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1484,42 +1039,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Navigating-event-driven-architecture-for-real-time-updates"><a href="#Navigating-event-driven-architecture-for-real-time-updates" class="headerlink" title="Navigating event-driven architecture for real-time updates"></a>Navigating event-driven architecture for real-time updates</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*tdmJ7ZAWBcuS27hB"></p>
-<p>Recently our engineer asked me a question.</p>
-<blockquote>
-<p><em>Why do we need to periodically get the latest state via API while we design the event-driven architecture, in addition to relying on asynchronous events for data synchronization?</em></p>
-</blockquote>
-<blockquote>
-<p><em>If we need to get the latest status periodically, then why not just synchronize the data through the API completely?</em></p>
-</blockquote>
-<p>This is a good question, but before answering this question, let’s consider what our system requirements are.</p>
-<p>Suppose we want our clients to see the latest status as much as possible, and we can only allow a maximum delay of 5 minutes.</p>
-<p>How would we design the system to synchronize the status through events? First, we would trigger a corresponding event at the point of addition, modification, or deletion of the original data, and then synchronize the state of the original data to our system based on the event. This design ensures clients can see the latest status.</p>
-<p>On the other hand, if we need to synchronize the raw data via the API, then we must start a periodic task, such as a crontab, every five minutes, and then periodically download all the raw data back via the API.</p>
-<p>Both approaches meet our system needs, but the former is much lighter than the latter, until a problem occurs.</p>
-<h3 id="Problems-of-Asynchronization"><a href="#Problems-of-Asynchronization" class="headerlink" title="Problems of Asynchronization"></a>Problems of Asynchronization</h3><p>The biggest problem with asynchronous events is we cannot ensure the order of the events (unless we add ordering identifiers to the event design). So it is possible that two close updates arrive in the opposite order, resulting in inconsistent data.</p>
-<p>For example, the original data is <code>value = A</code>. In a short period of time, it is changed to B and then to C. However, if the order of arrival of the events is such that C arrives before B, then the client will see the result as <code>value = B</code> (instead of <code>value = C</code>).</p>
-<p>In addition, asynchronous communication without a proper handshake process can result in event loss, which again can produce inconsistent data.</p>
-<p>For these reasons, we often include additional mitigation via the periodic checking mentioned at the beginning. This leads to the question at the beginning, why don’t we just synchronize everything through the API?</p>
-<p>The answer is simple, because we are comparing two completely different requirements, i.e., timeliness and accuracy.</p>
-<p>Timeliness and accuracy are the two ends of the spectrum.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*1yHfvjNDftwFadqAzukk9A.png"></p>
-<p>Under the fixed cost premise, we can’t ask a system to be both real-time and accurate, there must be a trade-off. Costs here include many items, such as development and maintenance costs, hardware costs, transfer costs, and so on.</p>
-<p>When we want to achieve high timeliness, we sacrifice accuracy. But if we want to maintain a certain level of accuracy, then we move a little bit to the other end of the spectrum, i.e., periodic checking.</p>
-<p>This is why in a distributed architecture it is better to have a BASE rather than an ACID. The E of BASE is eventual consistency, we make sure that the data will be consistent in the end, but how fast is that end? It depends on how many compromises we have to make.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In a software architecture, similar trade-offs occur in various scenarios.</p>
-<p>In this case, we end up choosing timeliness over accuracy, but there may be specific scenarios where we need accuracy over timeliness, e.g., a financial reporting system.</p>
-<p>In this case, there are two common design patterns for financial reporting systems.</p>
-<ul>
-<li>Monthly report dashboard</li>
-<li>Takes a while to output reports</li>
-</ul>
-<p>In the first pattern, we sacrifice granularity for report presentation efficiency. On the other hand, in the latter pattern we choose to utilize additional computation time in order to achieve report accuracy. These design patterns are the result of trade-offs.</p>
-<p>There is no one-size-fits-all solution that can be applied to all scenarios, so we need to be careful to identify the non-functional requirements behind the functional requirements when designing the architecture in order to get things right.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/balancing-timeliness-and-accuracy-in-software-architecture-35d097b634cd">Medium</a></p>
-</blockquote>
-
+          <p>This is a good question, but before answering this question, let’s consider what our system requirements are.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Balancing-Timeliness-and-Accuracy-in-Software-Architecture/20240505/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 

@@ -20,12 +20,12 @@
 
 <script class="next-config" data-name="main" type="application/json">{"hostname":"wirelessr.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":false,"version":"8.15.1","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12},"copycode":{"enable":false,"style":null},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.json","localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":true}}</script><script src="/js/config.js"></script>
 
-    <meta name="description" content="Leetcode concurrency #1226 The Dining Philosophers (in golang) 這是concurrency的最後一篇，前面已經試過幾種常見的同步模式，這次要解的題目是經典的哲學家問題，但處理的手法應該已經被很多教科書討論過了，不外乎引入服務生、搶到叉子就吃搶不到就等，和比較近期的用餐券換叉子。 這麼經典的問題教科書應該都有寫過我就大略描述下就好。總之，">
+    <meta name="description" content="這是concurrency的最後一篇，前面已經試過幾種常見的同步模式，這次要解的題目是經典的哲學家問題，但處理的手法應該已經被很多教科書討論過了，不外乎引入服務生、搶到叉子就吃搶不到就等，和比較近期的用餐券換叉子。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Leetcode concurrency #1226 The Dining Philosophers (in golang)">
 <meta property="og:url" content="https://wirelessr.github.io/Golang/Leetcode-concurrency-1226-The-Dining-Philosophers-in-golang/20210329/">
 <meta property="og:site_name" content="CT Wu">
-<meta property="og:description" content="Leetcode concurrency #1226 The Dining Philosophers (in golang) 這是concurrency的最後一篇，前面已經試過幾種常見的同步模式，這次要解的題目是經典的哲學家問題，但處理的手法應該已經被很多教科書討論過了，不外乎引入服務生、搶到叉子就吃搶不到就等，和比較近期的用餐券換叉子。 這麼經典的問題教科書應該都有寫過我就大略描述下就好。總之，">
+<meta property="og:description" content="這是concurrency的最後一篇，前面已經試過幾種常見的同步模式，這次要解的題目是經典的哲學家問題，但處理的手法應該已經被很多教科書討論過了，不外乎引入服務生、搶到叉子就吃搶不到就等，和比較近期的用餐券換叉子。">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://cdn-images-1.medium.com/max/800/0*a4VJDRhYg9aMTZFX.png">
 <meta property="article:published_time" content="2021-03-29T23:13:02.000Z">
@@ -38,7 +38,7 @@
 <meta name="twitter:image" content="https://cdn-images-1.medium.com/max/800/0*a4VJDRhYg9aMTZFX.png">
 
 
-<link rel="canonical" href="https://wirelessr.github.io/Golang/Leetcode-concurrency-1226-The-Dining-Philosophers-in-golang/20210329/">
+<link rel="canonical" href="https://medium.com/@lazypro/leetcode-concurrency-1226-the-dining-philosophers-in-golang-c73950e098a2">
 
 
 
@@ -63,12 +63,13 @@
 
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9820460770755862"
      crossorigin="anonymous"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Leetcode concurrency #1226 The Dining Philosophers (in golang)","datePublished":"2021-03-29T23:13:02+00:00","dateModified":"2021-03-29T23:13:02+00:00","author":{"@type":"Person","name":"CT Wu","url":"https://wirelessr.github.io"},"publisher":{"@type":"Person","name":"CT Wu","url":"https://wirelessr.github.io"},"url":"https://wirelessr.github.io/Golang/Leetcode-concurrency-1226-The-Dining-Philosophers-in-golang/20210329/","mainEntityOfPage":{"@type":"WebPage","@id":"https://wirelessr.github.io/Golang/Leetcode-concurrency-1226-The-Dining-Philosophers-in-golang/20210329/"}}</script>
+
 
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
 <link rel="alternate" href="/atom.xml" title="CT Wu" type="application/atom+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Leetcode concurrency #1226 The Dining Philosophers (in golang)","author":{"@type":"Person","name":"CT Wu","url":"https://lazypro.medium.com"},"publisher":{"@type":"Person","name":"CT Wu","url":"https://lazypro.medium.com"},"datePublished":"2021-03-29T23:13:02.000Z","dateModified":"2021-03-29T23:13:02.000Z","inLanguage":"en","mainEntityOfPage":{"@type":"WebPage","@id":"https://medium.com/@lazypro/leetcode-concurrency-1226-the-dining-philosophers-in-golang-c73950e098a2"},"url":"https://medium.com/@lazypro/leetcode-concurrency-1226-the-dining-philosophers-in-golang-c73950e098a2","description":"這是concurrency的最後一篇，前面已經試過幾種常見的同步模式，這次要解的題目是經典的哲學家問題，但處理的手法應該已經被很多教科書討論過了，不外乎引入服務生、搶到叉子就吃搶不到就等，和比較近期的用餐券換叉子。","image":"https://cdn-images-1.medium.com/max/800/0*a4VJDRhYg9aMTZFX.png","isBasedOn":"https://medium.com/@lazypro/leetcode-concurrency-1226-the-dining-philosophers-in-golang-c73950e098a2","sameAs":["https://medium.com/@lazypro/leetcode-concurrency-1226-the-dining-philosophers-in-golang-c73950e098a2","https://wirelessr.github.io/Golang/Leetcode-concurrency-1226-The-Dining-Philosophers-in-golang/20210329/"]}</script>
 </head>
 
 <body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
@@ -246,7 +247,7 @@
 
     <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
       <meta itemprop="name" content="Leetcode concurrency #1226 The Dining Philosophers (in golang) | CT Wu">
-      <meta itemprop="description" content="">
+      <meta itemprop="description" content="這是concurrency的最後一篇，前面已經試過幾種常見的同步模式，這次要解的題目是經典的哲學家問題，但處理的手法應該已經被很多教科書討論過了，不外乎引入服務生、搶到叉子就吃搶不到就等，和比較近期的用餐券換叉子。">
     </span>
       <header class="post-header">
         <h1 class="post-title" itemprop="name headline">
@@ -283,6 +284,7 @@
     </span>
 </div>
 
+            <div class="post-description">這是concurrency的最後一篇，前面已經試過幾種常見的同步模式，這次要解的題目是經典的哲學家問題，但處理的手法應該已經被很多教科書討論過了，不外乎引入服務生、搶到叉子就吃搶不到就等，和比較近期的用餐券換叉子。</div>
         </div>
       </header>
 
@@ -290,7 +292,10 @@
     
     
     <div class="post-body" itemprop="articleBody">
-        <h3 id="Leetcode-concurrency-1226-The-Dining-Philosophers-in-golang"><a href="#Leetcode-concurrency-1226-The-Dining-Philosophers-in-golang" class="headerlink" title="Leetcode concurrency #1226 The Dining Philosophers (in golang)"></a>Leetcode concurrency #1226 The Dining Philosophers (in golang)</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*a4VJDRhYg9aMTZFX.png"></p>
+        <blockquote>
+<p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/leetcode-concurrency-1226-the-dining-philosophers-in-golang-c73950e098a2">Medium</a>. Read it there to support the author.</p>
+</blockquote>
+<h3 id="Leetcode-concurrency-1226-The-Dining-Philosophers-in-golang"><a href="#Leetcode-concurrency-1226-The-Dining-Philosophers-in-golang" class="headerlink" title="Leetcode concurrency #1226 The Dining Philosophers (in golang)"></a>Leetcode concurrency #1226 The Dining Philosophers (in golang)</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*a4VJDRhYg9aMTZFX.png"></p>
 <p>這是concurrency的最後一篇，前面已經試過幾種常見的同步模式，這次要解的題目是經典的哲學家問題，但處理的手法應該已經被很多教科書討論過了，不外乎引入服務生、搶到叉子就吃搶不到就等，和比較近期的用餐券換叉子。</p>
 <p>這麼經典的問題教科書應該都有寫過我就大略描述下就好。總之，五個哲學家坐在同一張圓桌，每個人都有一碗吃不完的麵，但只有五支叉子放在人與人之間，要吃麵就一定要用兩支叉子，沒有兩支叉子就發呆。這裡有個變體，要接收一個整數，代表每個人至少要吃過幾次，例如：n&#x3D;1，表示每個人都至少吃過一次就散會。</p>
 <p>解法也很簡單，我選用最單純的搶叉子，每支叉子按順時鐘順序編號，每個人都要先拿編號小的才能拿編號大的，但放叉子要從編號大的先放，才能放小的。</p>

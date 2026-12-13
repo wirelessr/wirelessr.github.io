@@ -274,46 +274,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="An-Open-Source-Flexible-and-Powerful-Event-Tracking-System"><a href="#An-Open-Source-Flexible-and-Powerful-Event-Tracking-System" class="headerlink" title="An Open Source, Flexible and Powerful Event Tracking System"></a>An Open Source, Flexible and Powerful Event Tracking System</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*3xQloKg6O6bAExg5"></p>
-<p><a target="_blank" rel="noopener" href="https://snowplow.io/">SNOWPLOW</a> is a platform for tracking events, i.e. collecting various user behavior events and analyzing them. Nowadays, there are many famous similar products like Google Analytics, <a target="_blank" rel="noopener" href="https://mixpanel.com/">Mixpanel</a>, etc., but in the open source ecosystem, SNOWPLOW has a place.</p>
-<p>Although there is a paid version of SNOWPLOW, I can’t figure out any reason not to use Mixpanel instead of SNOWPLOW since I have to pay for it, but there are a lot of advantages I can put forward for the open source version of SNOWPLOW.</p>
-<p>For example, the architecture is simple and easy to integrate with existing infrastructure, and there are many flexible components that can be customized. Most importantly, there are a lot of SDKs available for various scenarios, e.g., Web, Mobile apps and even backend systems.</p>
-<p>This article will not introduce the use case of SNOWPLOW, because it has been introduced in detail in the <a target="_blank" rel="noopener" href="https://docs.snowplow.io/docs/recipes/">official document</a>. Instead, this article will introduce the architecture of SNOWPLOW and provide a <em><strong>free</strong></em> playground.</p>
-<blockquote>
-<p><em>Why emphasize on free?</em></p>
-</blockquote>
-<p>In fact, in the official SNOWPLOW document there is a <a target="_blank" rel="noopener" href="https://docs.snowplow.io/docs/getting-started-on-snowplow-open-source/what-is-quick-start/">quick start environment</a> for the terraform, but it is deployed on AWS or GCP and uses a lot of paid services. For a beta player, maybe we just want to experience what it can do, but don’t want to pay for it, at least I don’t, then a local free test environment is necessary.</p>
-<h3 id="Architecture-Overview"><a href="#Architecture-Overview" class="headerlink" title="Architecture Overview"></a>Architecture Overview</h3><p>First of all, let’s take a quick look at the SNOWPLOW architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*QwVjSkCE7PS4Dg1A.png"></p>
-<p>There are three core components in the whole infrastructure, <strong>collector</strong>, <strong>enricher</strong> and <strong>schema registry</strong>, which are the fundamentals of SNOWPLOW. As for what kind of data warehouse or analysis engine to use, those can be freely matched and are not part of the SNOWPLOW package.</p>
-<ul>
-<li>Collector: Collects events from the SDK, these events are raw data and therefore continue to be delivered to the enricher.</li>
-<li>Schema Registry: The registry used in SNOWPLOW is a self-developed <strong>iglu</strong>, which is a service that manages JSON schema.</li>
-<li>Enricher: After receiving the raw data, the first step is to validate it with the schema registered in the schema registry, and if it passes the validation, then it will be processed to produce a more analytical format and continue to send it to the next stage. As for the data to be sent to the data warehouse or Looker or other analysis platforms is based on demand.</li>
-</ul>
-<p>One of the more interesting parts of the process is the enrichment stage, where <a target="_blank" rel="noopener" href="https://docs.snowplow.io/docs/enriching-your-data/available-enrichments/">here</a> lists all the available plugins. Let’s take a practical example. An incoming event will only have an IP field, but subsequent analysis will depend on the geographic location, which can be enriched by the plugin <a target="_blank" rel="noopener" href="https://docs.snowplow.io/docs/enriching-your-data/available-enrichments/ip-lookup-enrichment/">IP Lookup</a>.</p>
-<p>This is a simple but powerful architecture that includes both validation and enrichment, and what’s more, the events are flexible in their format and can be customized to fit every need. In addition, these events can be downstreamed in a variety of ways based on demand, and can be flexibly integrated with the existing infrastructure.</p>
-<h3 id="Playground"><a href="#Playground" class="headerlink" title="Playground"></a>Playground</h3><blockquote>
-<p><a target="_blank" rel="noopener" href="https://github.com/wirelessr/snowplow-pipeline">https://github.com/wirelessr/snowplow-pipeline</a></p>
-</blockquote>
-<p>This Github repository provides a <code>docker-compose.yml</code>, yes, we all love <code>docker-compose</code>. All the required components can be built locally and the usage is written in the <code>README</code> which should not cause any problems.</p>
-<p>Also, for testing purposes, in addition to viewing the local database, I’ve put an additional <em>Kafka</em> management console at <code>localhost:9021</code>, which makes it possible to visually see each event.</p>
-<p>All the settings of the components to be modified are located in the <code>config.hocon</code> under the corresponding folder.</p>
-<p>Let’s describe the architecture of the test environment as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*KEkGHyNGnrFmO-z3IEW4qQ.png"></p>
-<ol>
-<li>There is a mock web with Javascript SDK installed, after entering <code>http://localhost</code> it will send some events to the collector periodically.</li>
-<li>When the collector receives an event, it will store it in the database (atomic.events) and send it to Kafka.</li>
-<li>When the Enricher receives an event, it first confirms the schema with the Iglu server, then performs basic enrichment and sends it to Kafka.</li>
-<li>The final mock processor is to simulate how the enriched event should be handled.</li>
-</ol>
-<p>The whole process is straightforward. After setting up the environment, we can observe the complete data flow in Kafka’s management console.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In fact, I have tried SNOWPLOW’s cloud-based Enterprise version, and the biggest difference I felt was the schema management. In the the open-source version, if we want to customize the event fields, we have to integrate Iglu’s REST API, and then we have to understand Iglu’s design concepts. However, in the cloud version, there is an easy-to-use UI that makes managing schema much easier.</p>
-<p>Nevertheless, if we just want to do basic event tracking, I believe the open-source version of SNOWPLOW provides a good capability. Of course, if we want to use it more deeply, we need to understand and integrate it more comprehensively, which is also the price to pay for open source software.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/building-a-snowplow-playground-90d90ff69393">Medium</a></p>
-</blockquote>
-
+          <p>SNOWPLOW is a platform for tracking events, i.e. collecting various user behavior events and analyzing them. Nowadays, there are many famous similar…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Building-a-SNOWPLOW-Playground/20230723/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -390,139 +359,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Flink-SQL-Performance-Tuning-Part-2"><a href="#Flink-SQL-Performance-Tuning-Part-2" class="headerlink" title="Flink SQL Performance Tuning, Part 2"></a>Flink SQL Performance Tuning, Part 2</h3><h4 id="Explaining-the-concept-of-Split-Distinct-aggregation-and-JOIN-optimizations"><a href="#Explaining-the-concept-of-Split-Distinct-aggregation-and-JOIN-optimizations" class="headerlink" title="Explaining the concept of Split Distinct aggregation and JOIN optimizations"></a>Explaining the concept of Split Distinct aggregation and JOIN optimizations</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*uAPs3J29Z3WeqDhS"></p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://lazypro.medium.com/flink-sql-performance-tuning-part-1-f71a0a0ee91">Flink SQL Performance Tuning, Part 1</a></li>
-<li><a target="_blank" rel="noopener" href="https://lazypro.medium.com/flink-sql-performance-tuning-part-2-c102177b1ce1">Flink SQL Performance Tuning, Part 2</a></li>
-</ul>
-<p>In the previous article, we introduced three kinds of optimization mechanisms for Flink SQL as follows.</p>
-<ol>
-<li>Reduce sub plan</li>
-<li>Mini batch</li>
-<li>Local-Global aggregation</li>
-</ol>
-<p>These mechanisms correspond to some use cases individually. Among them, mini batch and Local-Global aggregation are both optimized for <code>GROUP BY</code> operations. However, in the previous article, we mentioned that even though both mechanisms can improve the performance of <code>GROUP BY</code>, they are not applicable to <code>DISTINCT</code>.</p>
-<p>Therefore, in these articles, we will start by explaining the reason for this problem, and then we will introduce more optimization mechanisms.</p>
-<h3 id="Split-Distinct-Aggregation"><a href="#Split-Distinct-Aggregation" class="headerlink" title="Split Distinct Aggregation"></a><a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/tuning/#split-distinct-aggregation">Split Distinct Aggregation</a></h3><p>Before explaining the problems encountered by <code>DISTINCT</code>, let’s review Local-Global aggregation with an example.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> color, <span class="built_in">COUNT</span>(<span class="keyword">DISTINCT</span> id)  </span><br><span class="line"><span class="keyword">FROM</span> T  </span><br><span class="line"><span class="keyword">GROUP</span> <span class="keyword">BY</span> color</span><br></pre></td></tr></table></figure>
-
-<p>This SQL command is a little different from the previous one, i.e., it uses <code>DISTINCT</code>, but it is similar to the previous one.</p>
-<p>In Local-Global aggregation, we will do a first aggregation in the mini batch according to the color, and then we will do a second aggregation in the next operator with the results of the mini batch pre-aggregation.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*stpDIGZoctvkUaU0G4JHQw.png"></p>
-<p>As we can see above, even though we did the pre-aggregation in the mini batch, the effect is not significant because the operation <code>DISTINCT</code> is not able to merge. This also results in a lot of data in the final aggregation, and the data skew is not solved.</p>
-<p>Since so, can we use <code>id</code> to group the data again during local aggregation? By splitting again, we can collect data with the same <code>id</code> together, and then we can merge them.</p>
-<p>This is exactly the concept of Split Distinct aggregation.</p>
-<p>Let’s use pseudocode to explain.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> color, <span class="built_in">SUM</span>(cnt)  </span><br><span class="line"><span class="keyword">FROM</span> (  </span><br><span class="line">    <span class="keyword">SELECT</span> color, <span class="built_in">COUNT</span>(<span class="keyword">DISTINCT</span> id) <span class="keyword">as</span> cnt  </span><br><span class="line">    <span class="keyword">FROM</span> T  </span><br><span class="line">    <span class="keyword">GROUP</span> <span class="keyword">BY</span> color, <span class="built_in">MOD</span>(HASH_CODE(id), <span class="number">4</span>)  </span><br><span class="line">)  </span><br><span class="line"><span class="keyword">GROUP</span> <span class="keyword">BY</span> color</span><br></pre></td></tr></table></figure>
-
-<p>Split Distinct aggregation rewrites the original <code>COUNT(DISTINCT id)</code> into the above code. By first splitting the group with <code>id</code>, in this case into 4 groups, the pre-aggregation can be done.</p>
-<p>Therefore, the actual operator will look like the following diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*lxuBynfRQT6dnQcPmVvPIA.png"></p>
-<p>We can see in the final aggregation stage that each operator needs to process the data more evenly, in other words, the data skew is solved.</p>
-<p>There are two settings to enable Split Distinct aggregation.</p>
-<ul>
-<li>table.optimizer.distinct-agg.split.enabled</li>
-<li>table.optimizer.distinct-agg.split.bucket-num</li>
-</ul>
-<p>The first setting is the feature toggle, and the second setting is the number of groups. Although we use <code>COUNT</code> as an example, any operation that is able to be merged can be split.</p>
-<p>Nevertheless, one of the problems with Split Distinct aggregation is the significantly larger state and the increased state access. This is because the result of the split operation relies on the state to be persistent.</p>
-<p>How to solve it?</p>
-<p>Well, it’s as simple as a Local-Global aggregation after splitting the group. So the complete settings are as follows.</p>
-<ul>
-<li>table.exec.mini-batch.enabled</li>
-<li>table.exec.mini-batch.allow-latency</li>
-<li>table.exec.mini-batch.size</li>
-<li>table.optimizer.agg-phase-strategy: “TWO_PHASE”</li>
-<li>table.optimizer.distinct-agg.split.enabled</li>
-<li>table.optimizer.distinct-agg.split.bucket-num</li>
-</ul>
-<p>We have turned on all the optimization settings related to <code>GROUP BY</code>. Be sure to remember that these come at a price, the most obvious of them is the increased use of computing resources.</p>
-<h3 id="JOIN-Optimization"><a href="#JOIN-Optimization" class="headerlink" title="JOIN Optimization"></a>JOIN Optimization</h3><p><code>JOIN</code> is a common practice for enrichment. In a normal SQL <code>JOIN</code>, it’s to find the same columns in the left and right tables and join the remaining columns together, but in streaming, it’s far from simple.</p>
-<p>Because, there is no physical table in streaming.</p>
-<p>So, in order to make the table concept, Flink will store the data in the state, and when there is an event input, the corresponding data can be taken out from the state immediately. However, there is a big problem with this approach, that is, the state will grow infinitely.</p>
-<p>For example, suppose Flink has two streams, order and product. The order stream will keep append once there is a new order, and the product stream will have events for product creation, update and deletion.</p>
-<p>Therefore, we write the following Flink SQL.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> Orders  </span><br><span class="line"><span class="keyword">INNER</span> <span class="keyword">JOIN</span> Product  </span><br><span class="line"><span class="keyword">ON</span> Orders.productId <span class="operator">=</span> Product.id</span><br></pre></td></tr></table></figure>
-
-<p>In the implementation behind Flink, all changes to the product are stored by the state, so that the corresponding result can be found as soon as the order event is generated, even if the product does not have any orders at all.</p>
-<p>When there are a lot of products and the operator is running for a long time, this state can become very huge.</p>
-<p>The most straightforward solution to reduce the unused state is to <a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/config/#table-exec-state-ttl">set TTL</a> as follows.</p>
-<ul>
-<li>table.exec.state.ttl</li>
-</ul>
-<p>Nevertheless, when a product’s state is deleted, it can lead to unexpected results. In the above example, when the state of a product is deleted, if the order event of the same product comes in, the corresponding product information will not be found.</p>
-<p>In addition to this simple and brutal approach, Flink also provides three alternatives to <code>JOIN</code> optimization.</p>
-<p><a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/sql/queries/joins/#interval-joins"><strong>Interval Join</strong></a></p>
-<p>It has a similar purpose to setting the TTL directly above, except that it allows the user to decide which field to use as the basis for time judgments.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span>  </span><br><span class="line"><span class="keyword">FROM</span> Orders o, Shipments s  </span><br><span class="line"><span class="keyword">WHERE</span> o.id <span class="operator">=</span> s.order_id  </span><br><span class="line"><span class="keyword">AND</span> o.order_time <span class="keyword">BETWEEN</span> s.ship_time <span class="operator">-</span> <span class="type">INTERVAL</span> <span class="string">&#x27;4&#x27;</span> <span class="keyword">HOUR</span> <span class="keyword">AND</span> s.ship_time</span><br></pre></td></tr></table></figure>
-
-<p>Through this SQL, we can specify <code>order_time</code> and <code>shipment_time</code> as the basis of TTL, then Flink can know not to keep the state of the difference between <code>order_time</code> and <code>shipment_time</code> for more than 4 hours.</p>
-<p>However, there is a limitation in this approach, in addition to the fact table on the left is append only, the dimension table on the right must also be append only, otherwise the time interval will be inconsistent.</p>
-<p><a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/sql/queries/joins/#temporal-joins"><strong>Temporal Join</strong></a></p>
-<p>Before we explain Temporal Join, let’s look at another example.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> orders  </span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span> currency_rates  </span><br><span class="line"><span class="keyword">ON</span> orders.currency <span class="operator">=</span> currency_rates.currency</span><br></pre></td></tr></table></figure>
-
-<p>Assuming this is an international order, we need to know what the currency rate is for the order in order to calculate the sales performance of the product.</p>
-<p>In order to keep the currency rates available at all times, Flink keeps a complete history of the currency rates. For example.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*4uJI9j1hxPTexp_SCEFKZg.png"></p>
-<p>Therefore, the correct result can be obtained regardless of whether the order is placed at 12:00 or 12:01. However, we don’t really need this historical data, because we only need the current currency of the order, and the past history can be cleared out.</p>
-<p>This is the concept of Temporal Join, only keep a latest mapping.</p>
-<blockquote>
-<p><em>currency: conversion_rate</em></p>
-</blockquote>
-<p>How to use this approach?</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> orders  </span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span> currency_rates <span class="keyword">FOR</span> <span class="built_in">SYSTEM_TIME</span> <span class="keyword">AS</span> <span class="keyword">OF</span> orders.order_time  </span><br><span class="line"><span class="keyword">ON</span> orders.currency <span class="operator">=</span> currency_rates.currency;</span><br></pre></td></tr></table></figure>
-
-<p>One of the most special is <code>FOR SYSTEM_TIME AS OF</code>, this usage can be referred to <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/SQL:2011">SQL:2011 standard</a>, this article will not dive into it.</p>
-<p><a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/sql/queries/joins/#lookup-join"><strong>Lookup Join</strong></a></p>
-<p>The concept of Lookup Join is even more simple, since the state of Flink is so big and difficult to manage, it is better to go directly to the external data source, such as MySQL, for every event at the moment.</p>
-<blockquote>
-<p><em>Time for space.</em></p>
-</blockquote>
-<p>The entire syntax is written in the same way as the previous Temporal Join, using <code>FOR SYSTEM_TIME AS OF</code>, the only thing worth noting is the usage of <code>proc_time</code>.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> o.order_id, o.total, c.country, c.zip  </span><br><span class="line"><span class="keyword">FROM</span> Orders <span class="keyword">AS</span> o  </span><br><span class="line"><span class="keyword">JOIN</span> Customers <span class="keyword">FOR</span> <span class="built_in">SYSTEM_TIME</span> <span class="keyword">AS</span> <span class="keyword">OF</span> o.proc_time <span class="keyword">AS</span> c  </span><br><span class="line"><span class="keyword">ON</span> o.customer_id <span class="operator">=</span> c.id;</span><br></pre></td></tr></table></figure>
-
-<p>Because it is accessing external storage, Flink also provides some built-in optimization features.</p>
-<p>In general, the process of accessing external storage is synchronous, sending a request and waiting for a response before moving on to the next one. However, Flink offers to send all requests at once and then wait for responses asynchronously, and it is turned on by default.</p>
-<p>If we want to adjust it manually, we can refer to the <a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/sql/queries/hints/#lookup">Hints</a> mentioned in the official document.</p>
-<p>In addition, even if the external storage is accessed asynchronously, the actual operation will wait for the correct order of the responses after receiving them. If the order of the responses is not that important, then we can tell Flink not to wait for the responses to be in order.</p>
-<p>Use the SQL command mentioned earlier as an example.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="comment">/*+ LOOKUP(&#x27;table&#x27;=&#x27;Customers&#x27;, &#x27;async&#x27;=&#x27;true&#x27;. &#x27;output-mode&#x27;=&#x27;allow_unordered&#x27;, &#x27;capacity&#x27;=&#x27;100&#x27;, &#x27;timeout&#x27;=&#x27;180s&#x27;) */</span>  </span><br><span class="line">    o.order_id, o.total, c.country, c.zip  </span><br><span class="line"><span class="keyword">FROM</span> Orders <span class="keyword">AS</span> o  </span><br><span class="line"><span class="keyword">JOIN</span> Customers <span class="keyword">FOR</span> <span class="built_in">SYSTEM_TIME</span> <span class="keyword">AS</span> <span class="keyword">OF</span> o.proc_time <span class="keyword">AS</span> c  </span><br><span class="line"><span class="keyword">ON</span> o.customer_id <span class="operator">=</span> c.id;</span><br></pre></td></tr></table></figure>
-
-<p>It is most intuitive to tell the Flink optimizer what to do through Hints, so that it can be adjusted according to each command, but it is also possible to enable the global setting directly.</p>
-<ul>
-<li>table.exec.async-lookup.output-mode</li>
-<li>table.exec.async-lookup.buffer-capacity</li>
-<li>table.exec.async-lookup.timeout</li>
-</ul>
-<p>Mode and timeout are considered simple, as for capacity refers to how many IO command will trigger the actual <code>JOIN</code> operation. But I feel this is a bit abstract, set how much is appropriate is difficult to tell, it still needs to rely on experiments.</p>
-<p><a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/sql/queries/window-join/"><strong>Window Join</strong></a></p>
-<p>The last one is Window Join, which is similar to the concept of Interval Join mentioned earlier, and only retains a specific time range of states instead of all historical states. However, the window mechanism is very complicated and not required, so we will directly attach the example of the official document here without further explanation.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> L.num <span class="keyword">as</span> L_Num, L.id <span class="keyword">as</span> L_Id, R.num <span class="keyword">as</span> R_Num, R.id <span class="keyword">as</span> R_Id,  </span><br><span class="line">    <span class="built_in">COALESCE</span>(L.window_start, R.window_start) <span class="keyword">as</span> window_start,  </span><br><span class="line">    <span class="built_in">COALESCE</span>(L.window_end, R.window_end) <span class="keyword">as</span> window_end  </span><br><span class="line"><span class="keyword">FROM</span> (  </span><br><span class="line">    <span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> <span class="keyword">TABLE</span>(  </span><br><span class="line">        TUMBLE(<span class="keyword">TABLE</span> LeftTable, DESCRIPTOR(row_time), <span class="type">INTERVAL</span> <span class="string">&#x27;5&#x27;</span> MINUTES)  </span><br><span class="line">    )  </span><br><span class="line">) L  </span><br><span class="line"><span class="keyword">FULL</span> <span class="keyword">JOIN</span> (  </span><br><span class="line">    <span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> <span class="keyword">TABLE</span>(  </span><br><span class="line">        TUMBLE(<span class="keyword">TABLE</span> RightTable, DESCRIPTOR(row_time), <span class="type">INTERVAL</span> <span class="string">&#x27;5&#x27;</span> MINUTES)  </span><br><span class="line">    )  </span><br><span class="line">) R  </span><br><span class="line"><span class="keyword">ON</span> L.num <span class="operator">=</span> R.num <span class="keyword">AND</span> L.window_start <span class="operator">=</span> R.window_start <span class="keyword">AND</span> L.window_end <span class="operator">=</span> R.window_end;</span><br></pre></td></tr></table></figure>
-
-<p>To sum up, all kinds of JOIN rewriting are aimed at reducing the size of state.</p>
-<p>The original JOIN will generate extremely large state, which will consume a lot of hardware resources if stored in memory, or generate a lot of hard disk IO if stored on persistent storage such as RocksDB, either of which will have a huge impact on performance.</p>
-<p>Therefore, these four JOIN optimizations are all aimed at reducing the size of the state, but the exact solution to be used depends on the use case. The following is a brief list of the applicable scenarios.</p>
-<ul>
-<li>Interval Join: Both the fact table and dimension table are append-only.</li>
-<li>Temporal Join: Only the latest dimension is required.</li>
-<li>Lookup Join: The dimension table is stored externally and does not care about dimension changes.</li>
-<li>Window Join: Both fact and dimension tables have the window function enabled.</li>
-</ul>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In the previous article, we introduced how to optimize general SQL commands and how to make <code>GROUP BY</code> more efficient. In this article, we introduced <code>DISTINCT</code> and <code>JOIN</code>.</p>
-<p>I believe these two articles should have covered most of the Flink SQL scenarios, in fact, it is not hard to find that there are the following ways to make Flink SQL perform better.</p>
-<ul>
-<li>Reducing invalid ( repeated ) commands</li>
-<li>Reducing state access</li>
-<li>Reducing the size of state</li>
-<li>Reducing data skew</li>
-</ul>
-<p>Every optimization has a proper scenario and a price to pay, and how to make Flink SQL perform better is a balance between these tradeoffs. Most of the optimizations are case-by-case and require understanding of Flink implementation before they can be applied.</p>
-<p>These two articles are based on the latest stable version of Flink 1.17, maybe the URL of the attached reference will change, but I have explained the core concepts, so the new or old version of Flink should also be used as a reference.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/flink-sql-performance-tuning-part-2-c102177b1ce1">Medium</a></p>
-</blockquote>
-
+          <p>In the previous article, we introduced three kinds of optimization mechanisms for Flink SQL as follows.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Flink-SQL-Performance-Tuning-Part-2/20230702/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -599,87 +444,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Flink-SQL-Performance-Tuning-Part-1"><a href="#Flink-SQL-Performance-Tuning-Part-1" class="headerlink" title="Flink SQL Performance Tuning, Part 1"></a>Flink SQL Performance Tuning, Part 1</h3><h4 id="Explaining-the-concept-of-reduce-sub-plan-mini-batch-and-Local-Global-aggregation"><a href="#Explaining-the-concept-of-reduce-sub-plan-mini-batch-and-Local-Global-aggregation" class="headerlink" title="Explaining the concept of reduce sub plan, mini batch and Local-Global aggregation"></a>Explaining the concept of reduce sub plan, mini batch and Local-Global aggregation</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*3omIjk3XZOlpX8Z8"></p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://lazypro.medium.com/flink-sql-performance-tuning-part-1-f71a0a0ee91">Flink SQL Performance Tuning, Part 1</a></li>
-<li><a target="_blank" rel="noopener" href="https://lazypro.medium.com/flink-sql-performance-tuning-part-2-c102177b1ce1">Flink SQL Performance Tuning, Part 2</a></li>
-</ul>
-<p>Before talking about the tuning, we have to understand how Flink SQL works. In general, there are several steps as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*fb2k2PK_Lkm1-Ykm9iPuhg.png"></p>
-<p>After receiving a SQL command, it is first parsed into a logical plan, and then the execution plan is generated by the optimizer. With the execution plan, the actual code for execution can be generated and finally turned into a job.</p>
-<p>The only step we can control on the whole process is the optimizer.</p>
-<p>And, the following are factors affecting Optimizer.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*212V1L7af9jC2-VrjrimZw.png"></p>
-<ul>
-<li>LogicalPlan: Generated from SQL parser, it can be said that a good writing style basically solves most of the performance problems.</li>
-<li>FlinkConf: In Flink, there are many optimizer-related <a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/config/">settings</a> that can be adjusted.</li>
-<li>SchemaDesign: Of course, the schema design also determines some of the performance, such as the primary key.</li>
-<li>Hints: Although the optimizer will try to cover as many scenarios as possible, sometimes we still need to “tell” the optimizer what to do, and that can be done through <a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/sql/queries/hints/">hints</a>.</li>
-</ul>
-<p>Thus, this article will introduce a few common scenarios on how to tune.</p>
-<h3 id="Reuse-Sub-Plan"><a href="#Reuse-Sub-Plan" class="headerlink" title="Reuse Sub Plan"></a>Reuse Sub Plan</h3><p>In Flink’s settings, <code>table.optimizer.reuse-sub-plan-enabled</code> is turned on by default. The functionality of this setting can be explained by a simple example.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">INSERT</span> <span class="keyword">INTO</span> sink1 <span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> <span class="keyword">table</span> <span class="keyword">WHERE</span> a <span class="operator">&gt;</span> <span class="number">0</span>;  </span><br><span class="line"><span class="keyword">INSERT</span> <span class="keyword">INTO</span> sink2 <span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> <span class="keyword">table</span> <span class="keyword">WHERE</span> a <span class="operator">&gt;</span> <span class="number">0</span> <span class="keyword">AND</span> b <span class="operator">&lt;</span> <span class="number">0</span>;</span><br></pre></td></tr></table></figure>
-
-<p>First, convert the above two SQL commands into a logical plan.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Xvf-gmBSO_norc8CTjr21Q.png"></p>
-<p>Then, after the <code>reuse-sub-plan</code> of the optimizer, the following execution plan will be generated.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*zeWnVE-AoEBqZVYwKbuCBg.png"></p>
-<p>What the optimizer does is to merge the same parts, so that there is no need to repeat the process. But from our naked eyes, we can still see one identical part can be merged.</p>
-<blockquote>
-<p><em>WHERE a &gt; 0</em></p>
-</blockquote>
-<p>However, the optimizer does not recognize this clause, so we need to rewrite the original SQL to make the optimizer understand the merging rules for this filter.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> TEMPORARY <span class="keyword">VIEW</span> v <span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> <span class="keyword">table</span> <span class="keyword">WHERE</span> a <span class="operator">&gt;</span> <span class="number">0</span>;  </span><br><span class="line"><span class="keyword">INSERT</span> <span class="keyword">INTO</span> sink1 <span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> v;  </span><br><span class="line"><span class="keyword">INSERT</span> <span class="keyword">INTO</span> sink2 <span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> v <span class="keyword">WHERE</span> b <span class="operator">&lt;</span> <span class="number">0</span>;</span><br></pre></td></tr></table></figure>
-
-<p>By creating a temporary view, the optimizer can generate a more efficient execution plan.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Afp6IrI5T5PM721my6GEog.png"></p>
-<h3 id="MiniBatch-Aggregation"><a href="#MiniBatch-Aggregation" class="headerlink" title="MiniBatch Aggregation"></a><a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/tuning/#minibatch-aggregation">MiniBatch Aggregation</a></h3><p>Mini batch is a built-in performance optimization mechanism for Flink. The mechanism behind is explained in the <a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/tuning/#minibatch-aggregation">official document</a>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*QA_kV30-7fPG745x.png"></p>
-<p>The above diagram shows an overview of a mini batch, in plain English, mini batch drastically reduces the number of accesses to the state.</p>
-<p>Let’s use a practical example to explain this.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> color, <span class="built_in">SUM</span>(id)  </span><br><span class="line"><span class="keyword">FROM</span> T  </span><br><span class="line"><span class="keyword">GROUP</span> <span class="keyword">BY</span> color</span><br></pre></td></tr></table></figure>
-
-<p>This is a typical SQL aggregation operation, in fact, the internal operation of Flink is each event must access the state once, so it can be summed up.</p>
-<p>It is written in Python as pseudocode as follows.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">process</span>(<span class="params"><span class="built_in">input</span></span>):  </span><br><span class="line">    color, <span class="built_in">id</span> = extract(<span class="built_in">input</span>)  </span><br><span class="line">    ret = state.get(color)  </span><br><span class="line">    ret += <span class="built_in">id</span>  </span><br><span class="line">    state.update(color, ret)  </span><br><span class="line">    <span class="keyword">yield</span> ret</span><br></pre></td></tr></table></figure>
-
-<p>When inputting an event, first of all we find its <code>color</code>, then we take out the previous summation result, then we add the <code>id</code> to it, and finally we write the result back to the state. The next event comes in and repeats the process.</p>
-<p>Such a iteration will be extremely frequent to access the state, resulting in performance impact. So mini batch collects events and accesses the state only once for each specific <code>color</code>.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">mini_batch_process</span>(<span class="params">batch</span>):  </span><br><span class="line">    <span class="keyword">for</span> color <span class="keyword">in</span> batch:  </span><br><span class="line">        ret = state.get(color)  </span><br><span class="line">        <span class="keyword">for</span> <span class="built_in">id</span> <span class="keyword">in</span> batch[color]:  </span><br><span class="line">            ret += <span class="built_in">id</span>  </span><br><span class="line">        state.update(color, ret)  </span><br><span class="line">        <span class="keyword">yield</span> ret</span><br></pre></td></tr></table></figure>
-
-<p>As you can see from the code above, the process of mini batch is to collect the events of the same <code>color</code>, so the sum of the same <code>color</code> can be done at once, without the need to access the state frequently.</p>
-<p>To enable mini batch is as simple as turning on the settings of the optimizer.</p>
-<ul>
-<li>table.exec.mini-batch.enabled</li>
-<li>table.exec.mini-batch.allow-latency</li>
-<li>table.exec.mini-batch.size</li>
-</ul>
-<p>The first setting is on&#x2F;off, the rest is to determine the size of the batch, which can be based on the amount or duration.</p>
-<h3 id="Local-Global-Aggregation"><a href="#Local-Global-Aggregation" class="headerlink" title="Local-Global Aggregation"></a><a target="_blank" rel="noopener" href="https://nightlies.apache.org/flink/flink-docs-release-1.17/docs/dev/table/tuning/#local-global-aggregation">Local-Global Aggregation</a></h3><p>There is a further optimization approach to <code>GROUP BY</code>, called Local-Global aggregation, which is an extension of mini batch.</p>
-<p>The biggest problem of mini batch is that it will be grouped by <code>color</code>. If a particular <code>color</code> is especially large, then the downstream operator assigned to this <code>color</code> will have to process much more data, which is also called data skew. Therefore, Flink provides a mechanism to perform pre-aggregation in the mini batch in order to reduce the downstream load.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*URiwZKU1iTrr7Ds0.png"></p>
-<p>From the above diagram, we can see that after turning on Local-Global aggregation, the summation operation will be done inside the mini batch, and the last data aggregation will be done with a small amount of data. In the example red <em>Agg</em>, the amount of processed data will be changed from 12 to 3, i.e., the data skewing problem is solved.</p>
-<p>To enable Local-Global aggregation, it is necessary to use the following settings in addition to the mini batch already enabled.</p>
-<blockquote>
-<p><em>table.optimizer.agg-phase-strategy: “TWO_PHASE”</em></p>
-</blockquote>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This article first introduces three of Flink’s built-in optimization mechanisms:</p>
-<ul>
-<li>Reduce sub plan</li>
-<li>MiniBatch aggregation</li>
-<li>Local-Global aggregation</li>
-</ul>
-<p>Only the first one is enabled by default, but there is still room for manual optimization. The other two are turned off by default, especially the Local-Global aggregation, which requires an additional mini batch to be enabled in addition to the two phases.</p>
-<p>Since these mechanisms look so good, why are they not turned on by default?</p>
-<p>Because, these mechanisms are not without cost.</p>
-<p>In the case of mini batch, when mini batch is turned on, it means the freshness of data will be affected, depending on the mini batch settings.</p>
-<p>In addition, Local-Global aggregation is not available for all operations. It is only used for aggregations that can be merged, such as <code>SUM</code>, <code>MAX</code>, <code>COUNT</code>, etc., and not for <code>DISTINCT</code>. Moreover, Local-Global aggregation increases the computation complexity and therefore consumes additional computing resources, which is not always reasonable if the data skew is not large.</p>
-<p>These optimization mechanisms must be understood before using in order to use them correctly, and turning them all on unconditionally may lead to counterproductive results.</p>
-<p>Of course, Flink’s optimization mechanism is not just these, next time we will talk about <code>DISTINCT</code> and <code>JOIN</code> which are not covered in this article.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/flink-sql-performance-tuning-part-1-f71a0a0ee91">Medium</a></p>
-</blockquote>
-
+          <p>Before talking about the tuning, we have to understand how Flink SQL works. In general, there are several steps as follows.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Flink-SQL-Performance-Tuning-Part-1/20230625/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -756,41 +529,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Explaining-how-to-use-ElasticSearch-in-a-better-way"><a href="#Explaining-how-to-use-ElasticSearch-in-a-better-way" class="headerlink" title="Explaining how to use ElasticSearch in a better way"></a>Explaining how to use ElasticSearch in a better way</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*ZBNdENpLL5oTQaVi"></p>
-<p>Last time, we have introduced some tips for boosting ElasticSearch performance.</p>
-<p>In addition, that article explains the underlying details of ElasticSearch. This time, we are going to talk a little more about best practices for using ElasticSearch.</p>
-<p>These practices are general recommendations and can be applied to any use cases. Let’s go.</p>
-<ul>
-<li><strong>Bulk Requests</strong>: The Bulk API makes it possible to perform many index&#x2F;delete operations in a single API call. This can greatly increase the<br>indexing speed. Each subrequest is executed independently, so the failure of one subrequest won’t affect the success of the others. If<br>any of the requests fail, the top-level error flag is set to true and the error details will be reported under the relevant request.</li>
-<li><strong>Multithread clients to Index Data</strong>: A single thread sending bulk requests is unlikely to be able to max out the indexing capacity of an<br>ElasticSearch cluster. In order to use all resources of the cluster, you should send data from multiple threads or processes. In addition to<br>making better use of the resources of the cluster, this should help reduce the cost of each fsync. Both the index data and transaction log<br>are periodically flushed to disk. If there are more data with multithread, the more data is synced to disk to reduce I&#x2F;O to improve<br>performance.</li>
-<li><strong>index.refresh_interval</strong>: By default, ElasticSearch periodically refreshes indices every second, but only on indices that have received one<br>search request or more in the last 30 seconds.This is the optimal configuration if you have no or very little search traffic (e.g. less than<br>one search request every 5 minutes) and want to optimize for indexing speed. This behavior aims to automatically optimize bulk indexing<br>in the default case when no searches are performed. In order to opt out of this behavior set the refresh interval explicitly. On the other<br>hand, if your index experiences regular search requests, this default behavior means that ElasticSearch will refresh your index every 1<br>second. If you can afford to increase the amount of time between when a document gets indexed and when it becomes visible,<br>increasing the index.refresh_interval to a larger value, e.g. 30s, might help improve indexing speed.</li>
-<li><strong>Auto generated IDs</strong>: When indexing a document that has an explicit id, ElasticSearch needs to check whether a document with the same<br>id already exists within the same shard, which is a costly operation and gets even more costly as the index grows. By using auto-<br>generated ids, ElasticSearch can skip this check, which makes indexing faster.</li>
-<li><strong>index.translog.sync_interval</strong>: This parameter determines how often the translog is fsynced to disk and committed, regardless of write<br>operations. Defaults to 5s. Values less than 100ms are not allowed.</li>
-<li><strong>index.translog.flush_threshold_size</strong>: The translog stores all operations that are not yet safely persisted in Lucene (i.e., are not part of a<br>Lucene commit point). Although these operations are available for reads, they will need to be replayed if the shard was stopped and had<br>to be recovered. This setting controls the maximum total size of these operations, to prevent recoveries from taking too long. Once the<br>maximum size has been reached a flush will happen, generating a new Lucene commit point. Defaults to 512mb.</li>
-<li><strong>Large Documents</strong>: Large documents put more stress on network, memory usage and disk. Indexing large document can use an amount<br>of memory that is a multiplier of the original size of the document. Proximity search (phrase queries for instance) and highlighting also<br>becomes more expensive since their cost directly depends on the size of the original document.</li>
-<li><strong>Set Index Mapping Explicitly</strong>: ElasticSearch can create mapping dynamically, but it might be not suitable for all scenarios. For example,<br>the default string field mappings in ElasticSearch 5.x are both “keyword” and “text” types. It’s unnecessary in a lot of scenarios.</li>
-<li><strong>Index Mapping — Nested Types</strong>: Querying on nested fields is slower compared to fields in parent document. Retrieval of matching<br>nested fields adds an additional slowdown. Once you update any field of a document containing nested fields, independent of whether<br>you updated a nested field or not, all the underlying Lucene documents (parent and all its nested children) need to be marked as deleted<br>and rewritten. In addition to slowing down your updates, such an operation also creates garbage to be cleaned up by segment merging<br>later on.</li>
-<li><strong>Index Mapping</strong>: Disable the <strong>_all</strong> <a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/6.7/mapping-all-field.html">field</a> concatenates the values of all other fields into one string. It requires more CPU and disk space<br>than other fields. Most use cases don’t require the _all field. You can concatenate multiple fields using the <code>copy_to</code> parameter. The _all<br>field is disabled by default in ElasticSearch versions 6.0 and later. To disable the _all field in earlier versions, set enabled to false.</li>
-<li><strong>Leverage Index Templates</strong>: Index templates define settings like number of shards, replicas and mappings that you can automatically<br>apply when creating new indices. ElasticSearch applies templates to new indices based on an index pattern that matches the index name.</li>
-<li><strong>Use Replicas for Scalability &amp; Resilience</strong>: ElasticSearch is built to be always available and to scale with your needs. It does this by being<br>distributed in nature. You can add nodes to a cluster to increase capacity and ElasticSearch automatically distributes your data and query<br>load across all of the available nodes. For ElasticSearch to be highly available, its indices needs to have fault tolerance in place. This can be<br>achieved using replica shards. A replica shard is a copy of a primary shard. Replicas provide redundant copies of your data to protect<br>against hardware failure and increase capacity to serve read requests like searching or retrieving a document.</li>
-<li><strong>Shard Sizing</strong>: A shard is a Lucene index under the covers, which uses file handles, memory, and CPU cycles. Default shard strategy for an<br>index in ES is 5 primary shards with a replica. The goal of choosing a number of shards is to distribute an index evenly across all data<br>nodes in the cluster. However, these shards shouldn’t be too large or too numerous. A good rule of thumb is to try to keep shard size<br>between 10–50 GB. Large shards can make it difficult for ElasticSearch to recover from failure, but because each shard uses some amount<br>of CPU and memory, having too many small shards can cause performance issues and out of memory errors.</li>
-<li><strong>Keep shard count of index in multiple of data nodes</strong> with <strong>equivalent size</strong> and <strong>distributed across nodes</strong>. Set a primary shard count,<br>via a template, by targeting 50GB max per primary shard (log analytics) or 30GB max (search use cases)<br>Shard assignment across data nodes will happen based on 2 important rules.</li>
-</ul>
-<blockquote>
-<p><strong>Primary</strong> and <strong>replica</strong> shard of same index will not be assigned on same data nodes.</p>
-</blockquote>
-<blockquote>
-<p>A shard is placed on a node based on how many shards are available on that node or to equalize the number of shards per index<br>across all nodes in the cluster. Also note there can be chances of bigger shards allocated to some node and smaller to others.<br>It is recommended that shard count of an index (primary + replica) should be multiple of data node count. Let’s say, you have a 4<br>node cluster, the total shards (primary + Replica) for your index should be either 4 or 8 or 12 etc. This ensures that the data is evenly<br>distributed across the nodes.</p>
-</blockquote>
-<ul>
-<li><strong>Index State Management</strong>: ISM lets you define custom management policies to automate routine tasks and apply them to indices and<br>index patterns. You no longer need to set up and manage external processes to run your index operations. A policy contains a default<br>state and a list of states for the index to transition between. Within each state, you can define a list of actions to perform and conditions<br>that trigger these transitions. A typical use case is to periodically delete old indices after a certain period of time.</li>
-<li><strong>Organize the data in index by date</strong>: For most logging or monitoring use cases, we can organize indices to be daily, weekly, or monthly,<br>and then we can get an index list by a specified date range. ElasticSearch only needs to query on a smaller dataset instead of the whole<br>dataset. In addition, it would be easy to shrink&#x2F;delete the old indices when data has expired.</li>
-<li><strong>Use Curator to rotate data</strong>: Curator offers numerous filters to help you identify indices and snapshots that meet certain criteria, such<br>as indices created more than 60 days ago or snapshots that failed to complete</li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/best-practices-of-using-elasticsearch-2a2485a289c7">Medium</a></p>
-</blockquote>
-
+          <p>Last time, we have introduced some tips for boosting ElasticSearch performance.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Elasticsearch/Best-Practices-of-Using-ElasticSearch/20230604/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -867,15 +614,10 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h1 id="導讀"><a href="#導讀" class="headerlink" title="導讀"></a>導讀</h1><p>在討論數據品質(Data Quality)前，我們往往是看著別人提出的品質指標，並且想方設法的套進自己的組織內，但這樣的流程是不對的。即便是Uber這種已經建立完整監控數據品質架構的公司，也不是一步登天的。</p>
-<p>事實上，Uber也經過很長一段時間去摸索該如何設定指標以及如何建立架構，因此我們看到的一套完整架構也是根據組織內部的需要逐步調整最後才能貼合現實。</p>
-<hr>
-<p>翻譯自：<a target="_blank" rel="noopener" href="https://www.uber.com/en-TW/blog/operational-excellence-data-quality/">Uber Tech Blog</a></p>
-<p>Uber在全球市場能有效維運線上環境歸功於數以百計的服務、機器學習模型和成千上萬的資料集。當成長突飛猛進時，Uber透過維護數據品質來提供優秀的商業決策。若是沒有數據品質保證，下游的服務和機器學習模型成效會顯著下降，這需要很多額外操作才有辦法回填那些髒資料。最糟糕的是，這有可能會根本無法被察覺，而變成隱形殺手。</p>
-<p>這促使Uber建立一個數據品質平台(UDQ)來監控這些問題。為了資料品質能夠達標，UDQ支援超過2000個重要資料集，被且偵測到超過90%的資料問題。這篇文章會描述Uber怎麼定義數據品質標準，以及如何整合工作流程以便良好維運。</p>
+          <p>在討論數據品質(Data Quality)前，我們往往是看著別人提出的品質指標，並且想方設法的套進自己的組織內，但這樣的流程是不對的。即便是Uber這種已經建立完整監控數據品質架構的公司，也不是一步登天的。</p>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/Architecture/How-Uber-Achieves-Excellence-Data-Quality/20230526/#more" rel="contents">
+              <a class="btn" href="/Architecture/How-Uber-Achieves-Excellence-Data-Quality/20230526/">
                 Read more &raquo;
               </a>
             </div>
@@ -957,92 +699,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Boosting-Elasticsearch-Cluster-Performance-3-Proven-Tips"><a href="#Boosting-Elasticsearch-Cluster-Performance-3-Proven-Tips" class="headerlink" title="Boosting Elasticsearch Cluster Performance: 3 Proven Tips"></a>Boosting Elasticsearch Cluster Performance: 3 Proven Tips</h3><h4 id="Tuning-Elasticsearch-configuration-for-improved-resource-utilization"><a href="#Tuning-Elasticsearch-configuration-for-improved-resource-utilization" class="headerlink" title="Tuning Elasticsearch configuration for improved resource utilization"></a>Tuning Elasticsearch configuration for improved resource utilization</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*z2L5pXZQ31wrAbZa"></p>
-<p>This article will explain what the application does better from the underlying Elasticsearch implementation, but I’m not going to dive into too much detail in a very obscure way, so I’ll try to use a simplified process.</p>
-<p>Before we get started, let’s go over a few important Elasticsearch terminologies.</p>
-<ul>
-<li>Index: This is like the table in RDBMS or the collection in MongoDB, not to be confused with index in RDBMS.</li>
-<li>Shard (aka Primary Shard): The access point where the data is written to the index, and of course the data can be read.</li>
-<li>Replica: Access point to read data, can not be used to write data.</li>
-</ul>
-<p>These terminologies are closely related to today’s three tips.</p>
-<p>So, what is the role of these components in Elasticsearch?</p>
-<p>Let me illustrate with an example. Suppose we have a two-node Elasticsearch cluster with two indexes, <code>A</code> and <code>B</code>, and they are configured as follows.</p>
-<p><code>A</code> index</p>
-<ul>
-<li>number_of_shards &#x3D; 2</li>
-<li>number_of_replicas &#x3D; 1</li>
-</ul>
-<p><code>B</code> index</p>
-<ul>
-<li>number_of_shards &#x3D; 1</li>
-<li>number_of_replicas &#x3D; 2</li>
-</ul>
-<p>These are the index settings, which clearly indicate how many shards and replica are required, and the following diagram shows how Elasticsearch looks internally.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*-CUpJ39HS6Ob8uF-BkUh-g.png"></p>
-<p>The red block represents the shard, and the normal block is the replica; the user, or application, will access both nodes to manipulate the corresponding data.</p>
-<h3 id="Tip-1-The-number-of-shards-should-align-to-the-number-of-nodes"><a href="#Tip-1-The-number-of-shards-should-align-to-the-number-of-nodes" class="headerlink" title="Tip #1: The number of shards should align to the number of nodes"></a>Tip #1: The number of shards should align to the number of nodes</h3><p>This tip is limited to those large indexes, because we know the more shards are used, the more evenly the data is distributed, and if the data in each shard is only a little bit and distributed in many nodes, it will cause more search overhead.</p>
-<p>According to the official recommendation, the data volume of a shard should be less than 50GB.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/current/scalability.html#it-depends">20–40 GB</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/current/size-your-shards.html#shard-size-recommendation">10–50 GB</a></li>
-</ul>
-<p>Why such a tip? Let’s use a counter-example to observe. Suppose we have many nodes, but each index has only one shard.</p>
-<p><code>A</code> index</p>
-<ul>
-<li>number_of_shards &#x3D; 1</li>
-<li>number_of_replicas &#x3D; 3</li>
-</ul>
-<p>Then the user’s read operations will be evenly distributed on each node, but the write operations will be concentrated on a single node.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*4GZ6w5qXha429b-0WSuxpA.png"></p>
-<p>In the case of a large volume of writes, such a setting can create a performance bottleneck on a single node and affect every operation on that node.</p>
-<p>Since Elasticsearch 5.x started to support <a target="_blank" rel="noopener" href="https://www.elastic.co/blog/hot-warm-architecture-in-elasticsearch-5-x">hot warm architecture</a>, if a cluster has hot warm architecture enabled, then the number of shards should align to the number of hot nodes.</p>
-<h3 id="Tip-2-The-document-should-be-routed"><a href="#Tip-2-The-document-should-be-routed" class="headerlink" title="Tip #2: The document should be routed"></a>Tip #2: The document should be routed</h3><p>Let’s continue with the top example, assuming a two-node cluster, and index <code>A</code> has two shards and one replica each.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*JwANelKigIQwIK4u2gKrJw.png"></p>
-<p>When a user writes to a document, which node does he write to?</p>
-<p>This is determined by Elasticsearch’s built-in routing rules, briefly, by the following formula.</p>
-<blockquote>
-<p><code>shard = hash(_id) % number_of_shards</code></p>
-</blockquote>
-<p>The <code>_id</code> is automatically dispatched by Elasticsearch, but can of course be specified by the user. As for the hash algorithm, it is <code>murmur3</code>, which is not a consistent hash, so a specific shard will be calculated.</p>
-<p>So, the worst case would look like the following diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*NWanLXbsPTjlekLlmHSG9Q.png"></p>
-<p>When one user starts a bulk operation, writing a large volume of documents to the cluster, and at the same time, one user is searching, the two users’ operations interfere with each other.</p>
-<p>If there is a way to keep the data of a single user in a single node, then the above case can be effectively avoided. At most, one user’s search performance will be affected when he writes a lot. This is called custom routing.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*eOKyiLeM17wdaNfLzbutEg.png"></p>
-<p>Elasticsearch is able to add a <code>routing</code> parameter to read and write operations, so that the formula mentioned earlier becomes</p>
-<blockquote>
-<p><em>shard &#x3D; hash(routing) % number_of_shards</em></p>
-</blockquote>
-<p>Nevertheless, it is also the need to pay attention to whether there will be a hotspot problem, i.e., data is overly concentrated in certain nodes.</p>
-<p>I have an article to explain the <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/how-to-choose-a-mongodb-shard-key-e4063b636c26">design of sharding keys</a>. Although this article is about MongoDB, the concepts are the same.</p>
-<h3 id="Tip-3-Turn-off-replica-and-refresh-when-doing-a-large-volume-of-writes"><a href="#Tip-3-Turn-off-replica-and-refresh-when-doing-a-large-volume-of-writes" class="headerlink" title="Tip #3: Turn off replica and refresh when doing a large volume of writes"></a>Tip #3: Turn off <code>replica</code> and <code>refresh</code> when doing a large volume of writes</h3><p>When doing a large volume of writes, stop replication first to reduce resource consumption, and then turn on replication when the large volume of writes is complete. This can significantly reduce write consumption and improve the performance of the cluster.</p>
-<p>Disabling <code>replica</code> is easy to understand, but what about disabling <code>refresh</code>?</p>
-<p>Before we explain, let’s understand the mechanism of <code>refresh</code>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*O_PsPEIHWR_rOeJCZz3AbA.png"></p>
-<p>When a user writes data to the shard, it is first written to the memory buffer, and the data is invisible to the search operation at this time. Then, Elasticsearch writes the data in the memory buffer to the hard drive via <code>refresh</code> and converts it into <code>Lucene</code> format, and then it is really searchable.</p>
-<p>There are two ways to <code>refresh</code>.</p>
-<ol>
-<li><code>refresh_interval</code> in Index setting, <code>refresh</code> will be triggered automatically when the time is up.</li>
-<li>Explicitly call Refresh API.</li>
-</ol>
-<p>We don’t actively invoke the Refresh API during heavy writes, so by turning it off, we mean turning <code>refresh_interval</code> longer or even off.</p>
-<p>Of course, either turning off <code>replica</code> or turning off <code>refresh</code> is to reduce resource consumption so that all resources can be dedicated to processing large amounts of writes.</p>
-<p>So, you may wonder, won’t turning off <code>refresh</code> cause data loss?</p>
-<p>No, it won’t.</p>
-<p>The reason is that Elasticsearch’s persistence model relies on more than just <code>refresh</code>. Let’s dig a little deeper.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*-j9Nnp1xHknLlOcXZfIAxg.png"></p>
-<p>From the above diagram, we can see even the process of writing from the memory buffer to the hard drive is not really on the hard drive yet, it still needs to go through <code>flush</code> before it is really persisted.</p>
-<p>However, this is a pretty long path, which is totally unreliable for a database, so in fact, when writing data, it will write to two places at the same time: the memory buffer and the transaction log.</p>
-<p>In the event of a disaster, the entire written dataset can still be recovered through the transaction log. But of course, there is a price to pay for this. There is no insurance mechanism, and if the transaction log is corrupted, the data will really be lost. Nevertheless, I believe the chance is definitely much lower, and the loss is only for the data during this bulk writing period.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This time, we introduce three ways to significantly improve the performance of Elasticsearch clusters.</p>
-<p>I have to say that in the big data world, it is obviously not enough to use all kinds of data storage. Without a deep understanding of the underlying implementation of data storage, there is a high risk of wasting resources. This will not only result in lower cluster performance, but also in higher hardware costs as more hardware is used to solve these overheads.</p>
-<p>In this article, we briefly explain a few terminologies behind Elasticsearch, and then use this knowledge to learn more about optimization techniques. I believe you may be able to learn more details through this process.</p>
-<p>If you have any good tips, please feel free to share them with me.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/boosting-elasticsearch-cluster-performance-3-proven-tips-9b718a9114bc">Medium</a></p>
-</blockquote>
-
+          <p>This article will explain what the application does better from the underlying Elasticsearch implementation, but I’m not going to dive into too much…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Elasticsearch/Boosting-Elasticsearch-Cluster-Performance-3-Proven-Tips/20230521/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1120,16 +785,9 @@
     
     <div class="post-body" itemprop="articleBody">
           <p>這篇文章會從Elasticsearch的底層實作解釋應用程式要怎麼做會更好，但我不打算使用很晦澀的方式來描述太深入的細節，因此我會盡量使用簡化過的流程來說明。</p>
-<p>在開始之前讓我們先來了解Elasticsearch幾個重要的術語。</p>
-<ul>
-<li>Index：這就像是RDBMS的table或是MongoDB的collection，不要和RDBMS的index混淆了。</li>
-<li>Shard(或稱Primary Shard)：資料要寫入index的存取點，當然也能夠讀取資料。</li>
-<li>Replica：讀取資料的存取點，無法用來寫入資料。</li>
-</ul>
-<p>這幾個術語跟今天的三個技巧息息相關。</p>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/Elasticsearch/Boosting-Elasticsearch-Cluster-Performance/20230512/#more" rel="contents">
+              <a class="btn" href="/Elasticsearch/Boosting-Elasticsearch-Cluster-Performance/20230512/">
                 Read more &raquo;
               </a>
             </div>
@@ -1211,58 +869,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Why-choose-TiDB-What-problems-does-TiDB-solve"><a href="#Why-choose-TiDB-What-problems-does-TiDB-solve" class="headerlink" title="Why choose TiDB? What problems does TiDB solve?"></a>Why choose TiDB? What problems does TiDB solve?</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*9saB7metHP8ItHMN.png"></p>
-<p>Before explaining the process of importing HTAP into Xiaohongshu, let’s briefly introduce Xiaohongshu.</p>
-<p>Xiaohongshu is known as the Chinese version of Instagram, but in addition to the usual social functions such as video and image sharing, it also includes an e-commerce platform. According to the official website of Xiaohongshu, as of 2019, active users have exceeded 100 million.</p>
-<p>It is both a social media and e-commerce website, and the amount of data generated each day is in the billions. In order to support data-driven decision making, these massive amounts of data must go through multiple layers of cleansing, transformation and aggregation, and more importantly, the real-time nature of decision making also need to address.</p>
-<p>In addition, Xiaohongshu’s application scenarios and user numbers continue to grow, so the scalability of the entire data infrastructure is also a major challenge.</p>
-<p>In the end, Xiaohongshu adopted TiDB as their real-time streaming storage.</p>
-<h3 id="Why-Xiaohongshu-chose-TiDB"><a href="#Why-Xiaohongshu-chose-TiDB" class="headerlink" title="Why Xiaohongshu chose TiDB?"></a>Why Xiaohongshu chose TiDB?</h3><p>In fact, Xiaohongshu already adopted TiDB for some projects in 2017, but it was widely used until 2018.</p>
-<p>The three main reasons are as follows.</p>
-<ol>
-<li>Due to data-driven decision-making, there will be various OLAP needs of ad hoc queries, so the traditional OLTP database can not support the use.</li>
-<li>Many OLAP databases can handle queries efficiently, but the write performance is not good, while TiDB write also has great performance.</li>
-<li>In the scenario of horizontal scaling of data clusters, new instances must be available as fast as possible. TiDB keeps datasets consistent across all instances through a Raft majority mechanism.</li>
-</ol>
-<p>Now, TiDB has been widely used in various domains of Xiaohongshu, including</p>
-<ul>
-<li>Data warehouse application</li>
-<li>Report Analysis</li>
-<li>Real-time dashboard for sales promotion</li>
-<li>Anti-fraud detection</li>
-<li>etc.</li>
-</ul>
-<h3 id="Past-Pain-Points"><a href="#Past-Pain-Points" class="headerlink" title="Past Pain Points"></a>Past Pain Points</h3><p>In general, the entire data architecture is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*8t96Yr5MrHeWT-bR78vUyw.png"></p>
-<p>There are three typical use cases in such an architecture with poor performance.</p>
-<p>Firstly, ad hoc queries are performed on the production database. To avoid increasing the overhead on the production database, a complete copy of the production database must be made, and all ad hoc queries are run on the replica.</p>
-<p>However, the MySQL for production uses sharding, which creates a high complexity in operation. In addition to the difficulty of operation, the implementation of aggregation, such as <code>group by</code>, <code>join</code>, etc., on the middleware of sharding also leads to the complexity of implementation, and on the other hand, the transactions on the sharding MySQL is also a big challenge.</p>
-<p>Secondly, in order to query reports more efficiently, report analysis is generated through pre-aggregation and stored in a standalone MySQL to avoid the latency of Hadoop direct query. However, since it is pre-aggregated, it cannot effectively respond to requirement changes. Moreover, a standalone MySQL has less scalability due to the lack of sharding.</p>
-<p>Finally, to perform anti-fraud detection in various application scenarios, it must rely on the data stored in the data lake, which is not real-time, but <code>T + 1</code> ingestion. This makes it impossible for anti-fraud to work within time, and even if fraud is detected, the damage is already done.</p>
-<h3 id="Solution"><a href="#Solution" class="headerlink" title="Solution"></a>Solution</h3><p>The answer to these three cases is TiDB.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_9aV89MWqv2uvlBuY2531g.png"></p>
-<p>In the use case of ad hoc query, there are two pain points must be dealt with, one is the difficulty of operation, and the other is the complexity of implementation. Then, just put all the data into TiDB and maintain one TiDB. Because TiDB fully supports MySQL 5.7, so it can be synchronized by MySQL binlog.</p>
-<p>Of course, it is not as simple as that. To put the sharding databases into TiDB, it needs to process the data properly, i.e. merge them into one big wide table. Therefore, it needs to deal with the issues of merging and auto-incrementing primary keys in the streaming. But eventually, all the production databases will be synchronized with TiDB, and even for the data volume of Xiaohongshu, the synchronization delay is within 1 second.</p>
-<p>Then, the same practice can be applied to report analysis and anti-fraud.</p>
-<p>Because of real-time streaming, anti-fraud no longer takes <code>T + 1</code> time to respond, and real-time streaming can be handled directly through Flink SQL. On the other hand, report analysis is easier because all the data is available and can be operated on a single database.</p>
-<h3 id="New-Problem-Occurred"><a href="#New-Problem-Occurred" class="headerlink" title="New Problem Occurred"></a>New Problem Occurred</h3><p>When TiDB was first introduced, the version of TiDB used in Xiaohongshu was <code>3.x</code>.</p>
-<p>TiDB <code>3.x</code> is still a row-based storage engine, and although it can achieve good performance in OLAP, it is still not good enough for large data volume. Furthermore, all scenarios use the same TiDB cluster which cannot isolate ad hoc queries and production applications.</p>
-<p>But these problems are solved after upgrading to TiDB <code>4.x</code> version.</p>
-<p>The reason is TiDB 4.x introduces the HTAP architecture, which enables the coexistence of row storage engine and column storage engine. The new column storage engine called TiFlash is independent from the original row storage engine TiKV and will not interfere with each other.</p>
-<p>When the application writes data to TiKV, the data is quickly synchronized to TiFlash through the Raft learner mechanism, so that the row storage and column storage are consistent.</p>
-<p>In addition, TiDB uses internal CBO to know whether the query should use the row or column engine as soon as it comes in and automatically routes the query, which greatly reduces the complexity of the application.</p>
-<p>TiDB 4.x also has a new mechanism that helps improve the performance of the entire data architecture: pessimistic locking. In TiDB 3.x, there was only optimistic locking, which made it easily possible for inter-transaction conflicts under huge data volume of continuous writes.</p>
-<p>Once a transaction conflict occurs, it can only be retried on the client side, which significantly increases the complexity of application development. But pessimistic locking can effectively solve this problem, and the error handling of the application becomes more simple.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Actually, Xiaohongshu has also referred to ClickHouse when making technical selections, and the performance of ClickHouse has some better than TiDB. However, ClickHouse is relatively difficult to operate and maintain.</p>
-<p>In addition, ClickHouse is a column storage engine, in the data update scenario performance is not good. If rewriting “update” to “ append”, it needs a lot of modification cost on one hand and extra de-duplication logic on the other.</p>
-<p>Therefore, TiDB is the final choice.</p>
-<p>From my point of view, HTAP is the future and can cover various use cases by merging row storage engine and column storage engine. It is cost effective to use only one database to handle various needs with big data.</p>
-<p>In the past, in order to support a variety of data products, we had to continuously make technical selections among many databases and carefully consider various use cases, but with HTAP, these complexities no longer exist.</p>
-<p>Personally, I am looking forward to seeing the gradual simplification of data engineering.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/htap-learning-from-xiaohongshu-8d8181d12195">Medium</a></p>
-</blockquote>
-
+          <p>Before explaining the process of importing HTAP into Xiaohongshu, let’s briefly introduce Xiaohongshu.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/HTAP-Learning-from-Xiaohongshu-Medium/20230507/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1339,15 +954,10 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <p><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/XiaohongshuLOGO.png"></p>
-<p>在講解小紅書導入HTAP的過程之前我們先來簡單介紹一下小紅書。</p>
-<p>小紅書號稱是中國版的Instagram，但除了一般的影音圖文分享等社群功能外，還包含電商營運平台等。根據小紅書的官網，截至2019年為止，活躍用戶已經破億了。</p>
-<p>既是社交平台又是電商平台，每天產生的資料量是億級。為了要支援資料驅動決策，這些海量資料必須經過多層的清洗、轉換和聚合，更重要的是，決策的實時性也需要關注。</p>
-<p>除此之外，小紅書的應用場景和用戶數都持續增長，因此整個資料基礎建設的擴充性也是一大挑戰。</p>
-<p>最終，小紅書採用了TiDB作為他們實時串流的存儲。</p>
+          <p>小紅書號稱是中國版的Instagram，但除了一般的影音圖文分享等社群功能外，還包含電商營運平台等。根據小紅書的官網，截至2019年為止，活躍用戶已經破億了。</p>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/Architecture/HTAP-learning-from-Xiaohongshu/20230505/#more" rel="contents">
+              <a class="btn" href="/Architecture/HTAP-learning-from-Xiaohongshu/20230505/">
                 Read more &raquo;
               </a>
             </div>
@@ -1429,21 +1039,10 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h1 id="技術階梯"><a href="#技術階梯" class="headerlink" title="技術階梯"></a>技術階梯</h1><p>之前身為EM的時候(Engineering Manager)很喜歡在1對1會議上問團隊成員一個問題：把能力分成幾個象限，你會各給自己幾分？你預期要達到幾分？</p>
-<p>這套流程我很喜歡，能夠有效在1對1會議上開啟一個有用的對話，並且也能同步彼此的認知以及安排未來的職涯發展和工作規劃。</p>
-<p>事實上，這樣的作法並不是我獨創的，也有很多制式的模版，在<a target="_blank" rel="noopener" href="https://github.com/jorgef/engineeringladders">Github</a>上甚至也有人開源一個工程端的泛用型的模版。</p>
-<p>這篇文章是對這個模版的翻譯。</p>
-<p><img src="https://www.engineeringladders.com/charts/template-dark.png"></p>
-<p>在<a href="https://wirelessr.github.io/Career/What-is-Staff-Engineer/20230425/#more">上一篇文章</a>我們提到主任工程師的四種角色，在這篇文章中我們對工程端的常見四個角色定義其能力象限。</p>
-<ul>
-<li>Developer：另外常見的稱呼有programmer或軟體工程師，這角色需要有很深的技術底子。</li>
-<li>Tech Lead：這就上一篇文章提過的角色，算是系統的擁有者之一，需要兼顧實際開發、架構知識以及線上環境維運。</li>
-<li>Technical Program Manager：TPM是驅動跨工程團隊協做的先鋒，為的是讓產品走向不至於與技術脫節。</li>
-<li>Engineering Manager：部門的管理者，負責讓部門維持和諧氣氛以及提昇部門的技術水準。</li>
-</ul>
+          <p>之前身為EM的時候(Engineering Manager)很喜歡在1對1會議上問團隊成員一個問題：把能力分成幾個象限，你會各給自己幾分？你預期要達到幾分？</p>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/Career/Engineering-Ladders/20230428/#more" rel="contents">
+              <a class="btn" href="/Career/Engineering-Ladders/20230428/">
                 Read more &raquo;
               </a>
             </div>

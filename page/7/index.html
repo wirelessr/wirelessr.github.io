@@ -274,50 +274,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Elasticsearch-Index-Lifecycle-Management-in-a-Nutshell"><a href="#Elasticsearch-Index-Lifecycle-Management-in-a-Nutshell" class="headerlink" title="Elasticsearch Index Lifecycle Management in a Nutshell"></a>Elasticsearch Index Lifecycle Management in a Nutshell</h3><h4 id="Understanding-its-Application-Scenarios-and-Limitations"><a href="#Understanding-its-Application-Scenarios-and-Limitations" class="headerlink" title="Understanding its Application Scenarios and Limitations"></a>Understanding its Application Scenarios and Limitations</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*LQaJhD9iC8n85_qg"></p>
-<p>When we develop data-intensive applications, we usually classify data into frequently used and infrequently used, i.e. hot data and cold data. We have different ways of handling data at different “temperatures”, for example, cold data is stored in lower-cost storage, but with a lower access performance.</p>
-<p>If the databases we use have this kind of temperature management built in, then the operation effort will be greatly reduced.</p>
-<p>Fortunately, Elasticsearch has such a feature, called <a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/7.17/ilm-index-lifecycle.html">index lifecycle management</a> (ILM).</p>
-<p>Before we get into ILM, let’s jump to the conclusion.</p>
-<p>There are two common ways to use Elasticsearch, one is to treat Elasticsearch as an OLTP database, just like a regular database where we CRUD each document. The scenario is we need the search capabilities provided by Elasticsearch, so each document will be a corresponding entity.</p>
-<p>Take an e-commerce website as an example, in order to be able to search for product titles, content, etc., we will add a product as a document to Elasticsearch, and when there are any changes to the product, we will directly find out the corresponding document and modify the fields in it.</p>
-<p>So, the modeling in Elasticsearch will be an index, let’s say <code>products</code>, which contains many documents representing products.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*hiPxw1JZY-AKvbkBCVWWRQ.png"></p>
-<p>On the other hand, Elasticsearch can also be used as a time-series database. All data is continuously written to Elasticsearch, and the written documents are rarely modified. A common example of this is logs. We often use Elasticsearch’s powerful search capabilities to find specific patterns in logs. So in Elasticsearch, there may be a time-divided index, such as log-2024–04–01, log-2024–04–02 and so on.</p>
-<p>Elasticsearch’s ILM only benefits from the latter.</p>
-<h3 id="ILM-Concepts"><a href="#ILM-Concepts" class="headerlink" title="ILM Concepts"></a>ILM Concepts</h3><p>Why ILM can only work on time-series data scenarios and not on OLTP scenarios?</p>
-<p>Briefly, the unit of ILM is index, as indicated by the first letter I. Therefore, when only one index exists, there is no way for ILM to manage it. Either the whole index is hot, or the whole index is cold, and there is no way to distinguish which documents are hot and which are cold within this index.</p>
-<p>The whole concept of ILM in Elasticsearch is to label the index with hot, warm and cold. With different labels, there will be different behaviors, for example, a cold index can only be read but not written. In addition, the nodes in the cluster are labeled so that different temperature indexes belong to specific nodes. In this way, the cold index can be placed in a lower cost machine to save cost.</p>
-<p>In addition to ILM, Elasticsearch has another mechanism that is often paired with ILM, which is <code>Rollover</code>. When time-series data is constantly written to an index, the performance of the index will inevitably degrade. Therefore, <code>Rollover</code> allows the index to generate a new index when certain conditions are met, and the original index will no longer accept write requests.</p>
-<p>The principle of Rollover is to have a dedicated alias for writing to the underlying index, e.g. index-000001, and when a new index is generated, the alias is automatically switched to the new index, e.g. index-000002.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*HzH7HTT4hAB7wu1YVoFHfg.png"></p>
-<p>Based on the configured ILM policy, index-000001 will be converted from a hot index to a warm index, and then to a cold index, achieving a lifecycle.</p>
-<p>This is the whole concept of data tiering in Elasticsearch.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Although Elasticsearch has built-in ILM, there are still many people who misunderstand the concept of ILM. The built-in ILM is indeed a very powerful capability, but it is not a silver bullet as there are limitations on the scenarios it can be applied to.</p>
-<p>Therefore, this article mainly explains the concept of ILM and the applicable scenarios. As for the specific operation is not difficult, the official document has a detailed description, I will not dive into it.</p>
-<p>If we want to use Elasticsearch in an OLTP scenario and want to benefit from ILM, then I think we may need to change our modeling approach so that each CRUD creates a new entity, which might be simpler in this case.</p>
-<p>Here’s a possible approach, let’s continue with the <code>products</code> example.</p>
-<p>When we add a Japanese apple at the first index, <code>products-01</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">POST /products-01/_doc/1  </span><br><span class="line">&#123;  </span><br><span class="line">    &quot;product_id&quot;: &quot;0001&quot;,  </span><br><span class="line">    &quot;product_name&quot;: &quot;Apple&quot;,  </span><br><span class="line">    &quot;description&quot;: &quot;Made in Japan&quot;,  </span><br><span class="line">    &quot;price&quot;: 100  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>After some time, Japanese apples were out of stock, so we switched to importing American apples. But at this time, the index has been changed to <code>products-02</code> due to <code>Rollover</code>, and the original <code>products-01</code> has been cooled down so we can’t update it.</p>
-<p>Then we need to write the same apples and updated information in <code>products-02</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">POST /products-02/_doc/1  </span><br><span class="line">&#123;  </span><br><span class="line">    &quot;product_id&quot;: &quot;0001&quot;,  </span><br><span class="line">    &quot;product_name&quot;: &quot;Apple&quot;,  </span><br><span class="line">    &quot;description&quot;: &quot;Made in USA&quot;,  </span><br><span class="line">    &quot;price&quot;: 50  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>All of these indexes will have the same alias, <code>products-search</code>, for searching.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line">POST /_aliases  </span><br><span class="line">&#123;  </span><br><span class="line">    &quot;actions&quot;: [  </span><br><span class="line">        &#123;  </span><br><span class="line">            &quot;add&quot;: &#123;  </span><br><span class="line">                &quot;index&quot;: &quot;products-01&quot;,  </span><br><span class="line">                &quot;alias&quot;: &quot;products-search&quot;  </span><br><span class="line">            &#125;  </span><br><span class="line">        &#125;,  </span><br><span class="line">        &#123;  </span><br><span class="line">            &quot;add&quot;: &#123;  </span><br><span class="line">                &quot;index&quot;: &quot;products-02&quot;,  </span><br><span class="line">                &quot;alias&quot;: &quot;products-search&quot;  </span><br><span class="line">            &#125;  </span><br><span class="line">        &#125;  </span><br><span class="line">    ]  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>Finally, we search the results directly on <code>products-search</code> but sort them in order, and the top one will be the final result.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line">POST /products-search/_search  </span><br><span class="line">&#123;  </span><br><span class="line">    &quot;query&quot;: &#123;  </span><br><span class="line">        &quot;bool&quot;: &#123;  </span><br><span class="line">            &quot;must&quot;: [  </span><br><span class="line">                &#123;  </span><br><span class="line">                    &quot;match&quot;: &#123;  </span><br><span class="line">                        &quot;product_name&quot;: &quot;Apple&quot;  </span><br><span class="line">                    &#125;  </span><br><span class="line">                &#125;  </span><br><span class="line">            ]  </span><br><span class="line">        &#125;  </span><br><span class="line">    &#125;,  </span><br><span class="line">    &quot;sort&quot;: [  </span><br><span class="line">        &#123;  </span><br><span class="line">            &quot;_index&quot;: &#123;  </span><br><span class="line">                &quot;order&quot;: &quot;desc&quot;  </span><br><span class="line">            &#125;  </span><br><span class="line">        &#125;  </span><br><span class="line">    ]  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>So the client has to de-duplicate the data using <code>product_id</code>, which is a case of updates. Similarly for deletions, a document labeled with a soft delete flag needs to be added so that the client can be aware that the data is invalid.</p>
-<p>In order to implement data tiering on the backend, extra processing must be done on the client side. If the system wasn’t designed this way from the beginning, there would be a lot of development on the client side, which is not always a good approach.</p>
-<p>Alternatively, use additional ETL to move documents that meet the criteria to a different cold index. In this way the client can maintain its existing behavior without awareness.</p>
-<p>Anyway, there’s not much ILM can do for OLTP scenarios, it all depends on the system design.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/elasticsearch-index-lifecycle-management-in-a-nutshell-278072a9aab6">Medium</a></p>
-</blockquote>
-
+          <p>When we develop data-intensive applications, we usually classify data into frequently used and infrequently used, i.e. hot data and cold data. We have…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Elasticsearch/Elasticsearch-Index-Lifecycle-Management-in-a-Nutshell/20240421/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -394,82 +359,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Making-Gemini-a-Tarot-Master"><a href="#Making-Gemini-a-Tarot-Master" class="headerlink" title="Making Gemini a Tarot Master"></a>Making Gemini a Tarot Master</h3><h4 id="Quickly-build-a-RAG-application-with-Streamlit-and-LangChain"><a href="#Quickly-build-a-RAG-application-with-Streamlit-and-LangChain" class="headerlink" title="Quickly build a RAG application with Streamlit and LangChain"></a>Quickly build a RAG application with Streamlit and LangChain</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*DWgc5anGVJRcVN4k"></p>
-<p>Nowadays, AI resources are quite available, which makes it much easier to implement RAG (retrieval-augmented generation) applications.</p>
-<p>In order for me to keep writing programs and not to be out of sync with the technology for too long, I’m going to use <code>LangChain</code> to implement a Tarot bot.</p>
-<p>I chose <code>LangChain</code> because it has an active ecosystem and supports multi-model design, so it’s easy to modify it according to the needs. For example, I’ll be using <code>Gemini Pro</code> as my LLM this time, but it’s easy to switch to <code>ChatGPT</code> or even the free <code>Ollama</code>.</p>
-<p>The whole process is simple.</p>
-<ol>
-<li>Crawl through the web to retrieve a lot of Tarot knowledge and examples.</li>
-<li>Convert these data into vectors and write them to vector storage.</li>
-<li>Build a Web App that can draw cards and present them.</li>
-<li>Feed the drawn cards to AI for interpretation based on the big data.</li>
-</ol>
-<p>The <a target="_blank" rel="noopener" href="https://rider-waite-tarot.streamlit.app/">final result</a> will be as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*8oxm1JCCLCMBOfLA.png"></p>
-<blockquote>
-<p><em>Apologies for the Chinese. I’ve been studying Tarot lately, so I’m more likely to get the meaning right if it is in Chinese.</em></p>
-</blockquote>
-<p>This layout has a button to draw cards. When the button is pressed, three cards are turned over, each with an upright meaning and a reversed meaning. Finally Gemini will try to give a full explanation of the meaning of each card in context.</p>
-<p>Let’s get our hands dirty.</p>
-<h3 id="Preconditions"><a href="#Preconditions" class="headerlink" title="Preconditions"></a>Preconditions</h3><p>Let’s start by installing the packages that will be used.</p>
-<blockquote>
-<p><em>pip install langchain-google-genai langchain pymongo</em></p>
-</blockquote>
-<h3 id="Implementing-a-web-crawler"><a href="#Implementing-a-web-crawler" class="headerlink" title="Implementing a web crawler"></a>Implementing a web crawler</h3><p>Since web crawlers are not the focus of this article, and web crawlers involve finding targets and parsing web content, let me get directly to the heart of the RAG problem.</p>
-<blockquote>
-<p><em>How to put the material into vector storage?</em></p>
-</blockquote>
-<p>First, we make a basic declaration about which data store we want to use and what kind of embedding we want to use to convert the text into vectors.</p>
-<p>In this example, I’ve chosen to use <a target="_blank" rel="noopener" href="https://www.mongodb.com/">MongoDB Atlas</a>, so let’s get the settings right.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> pymongo <span class="keyword">import</span> MongoClient  </span><br><span class="line">  </span><br><span class="line"><span class="comment"># MONGODB_ATLAS_CLUSTER_URI will contain credentials, please modify it accordingly.  </span></span><br><span class="line">client = MongoClient(MONGODB_ATLAS_CLUSTER_URI)  </span><br><span class="line">DB_NAME = <span class="string">&quot;langchain_db&quot;</span>  </span><br><span class="line">COLLECTION_NAME = <span class="string">&quot;test&quot;</span>  </span><br><span class="line">ATLAS_VECTOR_SEARCH_INDEX_NAME = <span class="string">&quot;index_name&quot;</span>  </span><br><span class="line">MONGODB_COLLECTION = client[DB_NAME][COLLECTION_NAME]</span><br></pre></td></tr></table></figure>
-
-<p>Next is Gemini’s own embedding.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> os  </span><br><span class="line"><span class="keyword">from</span> langchain_google_genai <span class="keyword">import</span> GoogleGenerativeAIEmbeddings  </span><br><span class="line">  </span><br><span class="line"><span class="comment"># GEMINI_PRO_API_TOKEN is a credential, please modify it accordingly.  </span></span><br><span class="line">os.environ[<span class="string">&quot;GOOGLE_API_KEY&quot;</span>] = GEMINI_PRO_API_TOKEN  </span><br><span class="line">embeddings = GoogleGenerativeAIEmbeddings(model=<span class="string">&quot;models/embedding-001&quot;</span>)</span><br></pre></td></tr></table></figure>
-
-<p>Before writing to storage, the data needs to be pre-processed. Assuming all the data is in JSON format, we need to split the JSON into smaller chunks to make it easier to use.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> langchain_text_splitters <span class="keyword">import</span> RecursiveJsonSplitter  </span><br><span class="line">  </span><br><span class="line">splitter = RecursiveJsonSplitter(max_chunk_size=<span class="number">300</span>)  </span><br><span class="line"><span class="comment"># json_data is the data source in JSON format  </span></span><br><span class="line">json_chunks = splitter.split_json(json_data=json_data)  </span><br><span class="line"><span class="comment"># docs will be stored  </span></span><br><span class="line">docs = splitter.create_documents(texts=[json_data])</span><br></pre></td></tr></table></figure>
-
-<p>Once everything is ready, it’s just time to convert the data into vectors and write them to MongoDB.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">from langchain_community.vectorstores import MongoDBAtlasVectorSearch  </span><br><span class="line">  </span><br><span class="line"># insert the documents in MongoDB Atlas with their embedding  </span><br><span class="line">vector_orig = MongoDBAtlasVectorSearch.from_documents(  </span><br><span class="line">    documents=docs,  </span><br><span class="line">    embedding=embeddings,  </span><br><span class="line">    collection=MONGODB_COLLECTION,  </span><br><span class="line">    index_name=ATLAS_VECTOR_SEARCH_INDEX_NAME,  </span><br><span class="line">)</span><br></pre></td></tr></table></figure>
-
-<p>Depending on the state of the crawler and the results, this stage can take a lot of time, both for retrieving data and for writing to storage.</p>
-<h3 id="Web-App-implementation"><a href="#Web-App-implementation" class="headerlink" title="Web App implementation"></a>Web App implementation</h3><p>It’s not difficult to build a Web App quickly, as I’ve introduced in my <a target="_blank" rel="noopener" href="https://medium.com/stackademic/simplify-web-app-development-code-lite-create-big-6f87e21ea71c">previous article</a> about Streamlit.</p>
-<p>Therefore, I will only talk about two key points this time.</p>
-<p>There are many spreads in Tarot, each spread has different layouts and corresponding Gemini prompts, so we need to prepare a detailed explanation of the spreads for Gemini to know how to interpret them.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">if spread_type == &#x27;Time Flow&#x27;:  </span><br><span class="line">    spread = init_time_flow_spread()  </span><br><span class="line">    sys_prompt = &#x27;&#x27;&#x27;  </span><br><span class="line">This is a Time Flow Tarot spread where three cards are drawn to represent the past, present and future.  </span><br><span class="line">  </span><br><span class="line">Based on the user&#x27;s question, the meaning of the three cards drawn by the user, and the following &#123;context&#125;, a reasonable explanation is given.  </span><br><span class="line">    &#x27;&#x27;&#x27;</span><br></pre></td></tr></table></figure>
-
-<p>The tarot cards are drawn in upright and reversed positions, so we can’t just use the file paths in <code>st.image</code>, we need to read out the files and process them and use <code>numpy.ndarray</code> as the parameter.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">open_image</span>(<span class="params">fp</span>):  </span><br><span class="line">    <span class="keyword">from</span> PIL <span class="keyword">import</span> Image  </span><br><span class="line">    <span class="keyword">import</span> numpy <span class="keyword">as</span> np  </span><br><span class="line">  </span><br><span class="line">    image = Image.<span class="built_in">open</span>(fp)  </span><br><span class="line">    image_array = np.array(image)  </span><br><span class="line">    flipped_image = image.transpose(Image.ROTATE_180)  </span><br><span class="line">    flipped_image_array = np.array(flipped_image)  </span><br><span class="line">    <span class="keyword">return</span> image_array, flipped_image_array</span><br></pre></td></tr></table></figure>
-
-<h3 id="Integrate-with-Gemini-Pro"><a href="#Integrate-with-Gemini-Pro" class="headerlink" title="Integrate with Gemini Pro"></a>Integrate with Gemini Pro</h3><p>For Gemini to learn about Tarot, the results of the previous crawler are required, so the first step is to make Gemini able to retrieve the vectors we have stored, i.e. the R of the RAG.</p>
-<p>We’ll use the mentioned embedding and the MongoDB settings.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">vector_search = MongoDBAtlasVectorSearch.from_connection_string(  </span><br><span class="line">    MONGODB_ATLAS_CLUSTER_URI,  </span><br><span class="line">    DB_NAME + &quot;.&quot; + COLLECTION_NAME,  </span><br><span class="line">    embeddings,  </span><br><span class="line">    index_name=ATLAS_VECTOR_SEARCH_INDEX_NAME,  </span><br><span class="line">)  </span><br><span class="line">retriever = vector_search.as_retriever()</span><br></pre></td></tr></table></figure>
-
-<p>Next we need to build the LLM using Gemini Pro.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> langchain_google_genai <span class="keyword">import</span> ChatGoogleGenerativeAI  </span><br><span class="line">  </span><br><span class="line">llm = ChatGoogleGenerativeAI(model=<span class="string">&quot;gemini-pro&quot;</span>, convert_system_message_to_human=<span class="literal">True</span>)</span><br></pre></td></tr></table></figure>
-
-<p>Finally, the whole chain is connected.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">from langchain.chains.combine_documents import create_stuff_documents_chain  </span><br><span class="line">from langchain.chains import create_retrieval_chain  </span><br><span class="line">from langchain_core.prompts import ChatPromptTemplate  </span><br><span class="line">  </span><br><span class="line"># sys_promopt is based on Tarot&#x27;s Spreads.  </span><br><span class="line">prompt = ChatPromptTemplate.from_messages([  </span><br><span class="line">    (&#x27;system&#x27;, sys_prompt),  </span><br><span class="line">    (&#x27;user&#x27;, &#x27;Question: &#123;input&#125;&#x27;),  </span><br><span class="line">])  </span><br><span class="line">document_chain = create_stuff_documents_chain(llm, prompt)  </span><br><span class="line">retrieval_chain = create_retrieval_chain(retriever, document_chain)</span><br></pre></td></tr></table></figure>
-
-<p>With the whole chain, we can ask Gemini to start his show.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"># input_text is the three cards drawn by the user.  </span><br><span class="line">response = retrieval_chain.invoke(&#123;  </span><br><span class="line">    &#x27;input&#x27;: input_text,  </span><br><span class="line">    &#x27;context&#x27;: []  </span><br><span class="line">&#125;)</span><br></pre></td></tr></table></figure>
-
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This is the simplest example of a RAG implementation, applying all RAG elements, and each piece can actually be modified as needed. The domain knowledge of application is the results from crawlers, and this application just uses the information to answer questions.</p>
-<p>At the moment, I don’t intend Gemini to act like a real soothsayer with the user. Instead, Gemini will provide a one-time recommendation. For me, Tarot is a tool for inner dialogue, not for seeking magic.</p>
-<p>The whole project is on Github.</p>
-<p>Although this application has both UI and AI integration, the total number of code lines is only 150. I have to say, both Streamlit and LangChain are really great at packaging complex implementations in abstract and sophisticated interfaces, so that users can easily write functionality instead of dealing with miscellaneous things.</p>
-<p>Here are some of the LangChain materials I have references to.</p>
-<ul>
-<li>gemini-pro: <a target="_blank" rel="noopener" href="https://python.langchain.com/docs/integrations/chat/google_generative_ai">https://python.langchain.com/docs/integrations/chat/google_generative_ai</a></li>
-<li>gemini-embedding: <a target="_blank" rel="noopener" href="https://python.langchain.com/docs/integrations/text_embedding/google_generative_ai">https://python.langchain.com/docs/integrations/text_embedding/google_generative_ai</a></li>
-<li>mongo-atlas-vector: <a target="_blank" rel="noopener" href="https://python.langchain.com/docs/integrations/vectorstores/mongodb_atlas">https://python.langchain.com/docs/integrations/vectorstores/mongodb_atlas</a></li>
-<li>json-splitter: <a target="_blank" rel="noopener" href="https://python.langchain.com/docs/modules/data_connection/document_transformers/recursive_json_splitter">https://python.langchain.com/docs/modules/data_connection/document_transformers/recursive_json_splitter</a></li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/making-gemini-a-tarot-master-30086d75b8eb">Medium</a></p>
-</blockquote>
-
+          <p>Nowadays, AI resources are quite available, which makes it much easier to implement RAG (retrieval-augmented generation) applications.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/Making-Gemini-a-Tarot-Master/20240331/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -546,77 +444,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Experience-a-boost-in-API-response-times-with-our-paradigm-shifting-move-from-Semi-Lambda-to-TiDB-Kappa-architecture"><a href="#Experience-a-boost-in-API-response-times-with-our-paradigm-shifting-move-from-Semi-Lambda-to-TiDB-Kappa-architecture" class="headerlink" title="Experience a boost in API response times with our paradigm-shifting move from Semi-Lambda to TiDB &amp; Kappa architecture"></a>Experience a boost in API response times with our paradigm-shifting move from Semi-Lambda to TiDB &amp; Kappa architecture</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*IhK9f60eYRXLUfNL"></p>
-<p>We recently launched a big technical revamp, and the results have been impressive. We’ve seen a 9x improvement in response times for specific APIs (from 9 seconds down to 1 second).</p>
-<p>You may ask why the API response time is so long. It’s mainly because of the product characteristics, it’s a data product, there will be a lot of data aggregation and analysis, and the API response will be the result of a period of analysis. Therefore, in general, there will be a longer latency.</p>
-<p>Nevertheless, through this technical revamp, we have significantly reduced the API latency while maintaining the product features.</p>
-<p>This is due to two core changes.</p>
-<ol>
-<li>Database changes</li>
-<li>Kappa architecture</li>
-</ol>
-<p>Let’s take a closer look at what we did.</p>
-<h3 id="Semi-Lambda-Architecture"><a href="#Semi-Lambda-Architecture" class="headerlink" title="Semi-Lambda Architecture"></a>Semi-Lambda Architecture</h3><p>At first, our architecture is a “semi-Lambda” architecture. To understand what a semi-Lambda architecture is, let’s first look at a Lambda architecture.</p>
-<p>A <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Lambda_architecture">typical Lambda architecture</a> has three components.</p>
-<ol>
-<li>Batch layer</li>
-<li>Speed layer</li>
-<li>Serving layer</li>
-</ol>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_kpuP6tt0HDMdETQ9Ia12A.png"></p>
-<p>Data processing from the data source is divided into two paths, one is periodic batch processing, which has the advantage of processing a large amount of data quickly.</p>
-<p>On the other hand, in order to enhance the freshness of the analysis, there is real-time processing to calculate the data in the current time period. The results from both sides are aggregated into a serving layer so that end users can get the final results.</p>
-<p>For example, if the time is 12:30 and the batch layer runs every full hour, then the data from 12:01 to 12:30 will be processed by the speed layer.</p>
-<p>The above is a standard Lambda architecture.</p>
-<p>Then, what is a semi-Lambda architecture? The illustration is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*ZDyYOvNn7QAEyA--dQBfug.png"></p>
-<p>We also have a batch layer and a serving layer, but we are missing the speed layer. Instead, we write the raw data directly into the serving layer, and the client, e.g. API, which is invoked by the upper layer, runs the logic to process the raw data and combine it with the batch result.</p>
-<p>In other words, we are the on-the-fly speed layer.</p>
-<p>The drawbacks of such an architecture are obvious.</p>
-<ol>
-<li>Postgres is a monolithic database, so even though it can be read-write split, the replicas still need to synchronize with the master constantly. This is fatal in large raw data write scenarios, where I&#x2F;O consumes a lot of system resources.</li>
-<li>Postgres is limited in its capability to handle big data. Although it is possible to make data blocks smaller and easier to read by partitioning, a single database is not enough when the algorithm is designed for a large number of partitions.</li>
-</ol>
-<p>Therefore, we need to propose solutions to these two problems.</p>
-<h3 id="Streaming-ingest-problem"><a href="#Streaming-ingest-problem" class="headerlink" title="Streaming ingest problem"></a>Streaming ingest problem</h3><p>First of all, we need to solve the database bottleneck of writing large amounts of data. Therefore, a proper database is essential.</p>
-<p>For those who have been following me, you should know I have been studying RTOLAP databases such as <a target="_blank" rel="noopener" href="https://medium.com/dev-genius/building-apache-pinot-and-presto-bf91388c7df5">Apache Pinot</a> for some time. But in the end, we didn’t go with RTOLAP.</p>
-<p>The main reason is RTOLAP database does not perform well in two specific scenarios.</p>
-<ol>
-<li>Upsert</li>
-<li>Join</li>
-</ol>
-<p>Because of the application features, we need to perform frequent upserts on big data, and in addition, we need to do a large number of joins, doesn’t matter if it’s a cross-table join or self-table join.</p>
-<p>On the other hand, it is difficult to say RTOLAP database has comprehensive support for SQL statements, and we want to minimize the amount of trial-and-error work required for migration, so we didn’t choose RTOLAP database in the end.</p>
-<p>Fortunately, around the same time, we got some help from a vendor and learned about a distributed database completely compatible with MySQL, i.e. TiDB. Previously, <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/htap-learning-from-xiaohongshu-8d8181d12195">I wrote an article</a> describing TiDB application scenarios. In fact, TiDB can support both OLTP and OLAP scenarios, fitting our needs.</p>
-<h3 id="Speed-layer-problem"><a href="#Speed-layer-problem" class="headerlink" title="Speed layer problem"></a>Speed layer problem</h3><p>Once the database selection is finalized, the next step is to address the lack of a complete speed layer.</p>
-<p>There are two possible directions.</p>
-<ol>
-<li>Build a complete Lambda speed layer.</li>
-<li>Change to Kappa architecture</li>
-</ol>
-<p>In the end, we chose the latter and started to move the architecture to Kappa.</p>
-<p>The reason is both Lambda and Kappa need to build streaming processing capabilities, but to build a speed layer for the Lambda architecture we still need to rewrite the batch logic in a streaming framework. It would be better to migrate the batch logic to the Kappa framework so that if there is a need for any feature in the future, we just need to add the new logic to the streaming framework.</p>
-<p>This is one of the advantages of Kappa over Lambda, there is no need to maintain two pipelines (batch and real-time) with the same logic.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Smd9TkUWEXNFAViOAbsuyw.png"></p>
-<p>After moving to the Kappa paradigm, you can see that the whole architecture has become simple, with Flink being responsible for data processing and batch processing disappearing. In addition, Postgres was moved to TiDB, which of course required changes to the query syntax, but it was well worth it.</p>
-<p>Finally, we solved the OLAP query latency problem by using streaming pre-processing and the power of the TiDB distributed database.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Paradigm shift is a battle against time, and how to keep optimizing the system while guaranteeing development productivity is a big challenge.</p>
-<p>In addition to initiating discussions and a series of technical selections, it is more important to plan the actual migration and develop efficiently. This requires architects, PMs, and developers to work together.</p>
-<p>The question is frequently asked: How much of a benefit is this migration? It’s a tough question to answer before getting one’s hands dirty. But if we don’t know the benefits, how can we have the confidence to invest for such a long period of time?</p>
-<p>From my point of view, we need to list the problems we want to solve and prioritize them in a way that will affect the final solution. Then, identify one or two showcases to act as pilots, and learn as much as possible from these showcases, rather than launching a large-scale revamp all at once.</p>
-<p>When results are achieved in the showcases, we will be able to measure the benefits.</p>
-<p>Engineering is different from science in nature. Engineering is learning by doing, not by theorizing. Airplanes fly before scientific theories can explain them, that’s my mindset on technical revamping, let’s see what you guys think too.</p>
-<h3 id="Stackademic-🎓"><a href="#Stackademic-🎓" class="headerlink" title="Stackademic 🎓"></a>Stackademic 🎓</h3><p>Thank you for reading until the end. Before you go:</p>
-<ul>
-<li>Please consider <strong>clapping</strong> and <strong>following</strong> the writer! 👏</li>
-<li>Follow us <a target="_blank" rel="noopener" href="https://twitter.com/stackademichq"><strong>X</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://www.linkedin.com/company/stackademic"><strong>LinkedIn</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://www.youtube.com/c/stackademic"><strong>YouTube</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://discord.gg/in-plain-english-709094664682340443"><strong>Discord</strong></a></li>
-<li>Visit our other platforms: <a target="_blank" rel="noopener" href="https://plainenglish.io/"><strong>In Plain English</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://cofeed.app/"><strong>CoFeed</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://venturemagazine.net/"><strong>Venture</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://blog.cubed.run/"><strong>Cubed</strong></a></li>
-<li>More content at <a target="_blank" rel="noopener" href="https://stackademic.com/"><strong>Stackademic.com</strong></a></li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/tidb-kappa-accelerating-api-responses-with-smart-architecture-5fe9a28f0f83">Medium</a></p>
-</blockquote>
-
+          <p>We recently launched a big technical revamp, and the results have been impressive. We’ve seen a 9x improvement in response times for specific APIs (from 9…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -693,72 +529,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Simplify-Web-App-Development-Code-Lite-Create-Big"><a href="#Simplify-Web-App-Development-Code-Lite-Create-Big" class="headerlink" title="Simplify Web App Development: Code Lite, Create Big!"></a>Simplify Web App Development: Code Lite, Create Big!</h3><h4 id="Empower-your-ideas-with-Streamlit’s-Magic-—-build-feature-rich-Web-Apps-effortlessly"><a href="#Empower-your-ideas-with-Streamlit’s-Magic-—-build-feature-rich-Web-Apps-effortlessly" class="headerlink" title="Empower your ideas with Streamlit’s Magic — build feature-rich Web Apps effortlessly"></a>Empower your ideas with Streamlit’s Magic — build feature-rich Web Apps effortlessly</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*iyZdGiduMHAeJYvi"></p>
-<p>Hello data engineers and backend engineers!</p>
-<ul>
-<li>Have you ever wanted to implement a Web App but didn’t know where to start because you don’t have frontend skills?</li>
-<li>Have you ever struggled to write interactive components and spent a lot of development time?</li>
-<li>Have you ever wanted to present an idea quickly but didn’t have the right tools?</li>
-</ul>
-<p>Here’s your savior, let’s welcome <a target="_blank" rel="noopener" href="https://streamlit.io/">Streamlit</a>.</p>
-<p>It’s a full-stack framework for Python that allows you to write scripts to generate a Web App that can really work, and it supports a variety of interactive components as well.</p>
-<p>Let me show the power of Streamlit with a real-world example.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*sq55R7q8mzAOiSoF.png"></p>
-<p>The above Web App is a demo of what I actually developed after I know about Streamlit, with several interactive components and integration with the database, and it’s even already live. Guess how long it took me?</p>
-<blockquote>
-<p><em>Less than an hour.</em></p>
-</blockquote>
-<p>A beginner who can write Python can write a Web App in a very short time, and I have to say that this practical experience is truly amazing.</p>
-<p>Moreover, the goal of Streamlit is to provide a framework for fast data visualization, so even drawing is as easy as the following.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*U3y5e36cyMit0DPJ.png"></p>
-<p>In the <a target="_blank" rel="noopener" href="https://streamlit.io/gallery">Streamlit gallery</a> there are a lot of examples that have already been done, and you can see that Streamlit covers almost all of the common components needed for daily work.</p>
-<h3 id="Demo-Site"><a href="#Demo-Site" class="headerlink" title="Demo Site"></a>Demo Site</h3><p>Let’s go back to the beginning of the example I worked on.</p>
-<p>As we can see from the diagram, we have used six input components in the following order.</p>
-<ul>
-<li>Select box</li>
-<li>Calendar</li>
-<li>Time picker</li>
-<li>Text input</li>
-<li>Number input</li>
-<li>Button</li>
-</ul>
-<p>The actual code is quite simple.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@st.cache_data(<span class="params">ttl=<span class="number">600</span></span>)  </span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">get_user</span>():  </span><br><span class="line">    db = client.dev  </span><br><span class="line">    users = db.user.find().sort(<span class="string">&#x27;_id&#x27;</span>, -<span class="number">1</span>)  </span><br><span class="line">    users = [x[<span class="string">&#x27;name&#x27;</span>] <span class="keyword">for</span> x <span class="keyword">in</span> users]  </span><br><span class="line">    <span class="keyword">return</span> users  </span><br><span class="line">  </span><br><span class="line">user = st.selectbox(<span class="string">&#x27;User&#x27;</span>, get_user())  </span><br><span class="line">d = st.date_input(<span class="string">&#x27;Date&#x27;</span>)  </span><br><span class="line">t = st.time_input(<span class="string">&#x27;Time&#x27;</span>)  </span><br><span class="line">item = st.text_input(<span class="string">&#x27;Item&#x27;</span>)  </span><br><span class="line">amount = <span class="built_in">int</span>(st.number_input(<span class="string">&#x27;Amount&#x27;</span>, step=<span class="number">1</span>))  </span><br><span class="line">dt = datetime.combine(d, t)  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">if</span> st.button(<span class="string">&#x27;Submit&#x27;</span>) <span class="keyword">and</span> item <span class="keyword">and</span> amount:  </span><br><span class="line">    db = client.dev  </span><br><span class="line">    db.accounting.insert_one(&#123;<span class="string">&#x27;DateTime&#x27;</span>: dt, <span class="string">&#x27;Item&#x27;</span>: item, <span class="string">&#x27;Amount&#x27;</span>: amount, <span class="string">&#x27;User&#x27;</span>: user&#125;)  </span><br><span class="line">    st.write(<span class="string">&#x27;Submitted&#x27;</span>)</span><br></pre></td></tr></table></figure>
-
-<p>Each input component is actually a function, and the return value is the result of the input component, which makes the whole program as easy as writing a script. There is no callback and no signal, which makes the development of Web App extremely trivial.</p>
-<p>After the script is executed, the corresponding frontend page will be generated.</p>
-<h3 id="Why-am-I-so-impressed"><a href="#Why-am-I-so-impressed" class="headerlink" title="Why am I so impressed?"></a>Why am I so impressed?</h3><p>For someone without frontend skills, making an interactive UI used to rely on packages like <code>PyQt</code> or <code>tkinter</code>.</p>
-<p>Taking <code>PyQt</code> as an example, the way to write a select box is as follows.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">show</span>():  </span><br><span class="line">    text = box.currentText()  </span><br><span class="line">    <span class="built_in">print</span>(text)  </span><br><span class="line">  </span><br><span class="line">box = QtWidgets.QComboBox(form)  </span><br><span class="line">box.addItems([<span class="string">&#x27;A&#x27;</span>,<span class="string">&#x27;B&#x27;</span>,<span class="string">&#x27;C&#x27;</span>,<span class="string">&#x27;D&#x27;</span>])  </span><br><span class="line">box.currentIndexChanged.connect(show)</span><br></pre></td></tr></table></figure>
-
-<p>For components to be able to interact, they need to deal with event binding in addition to appearance definition, which is not intuitive.</p>
-<p>Each component has its own events, and various callbacks need to be defined, all of which are learning curve. In fact, <code>tkinter</code> is a similar implementation.</p>
-<p>But in Streamlit, you can do the same thing with just one line.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">text = st.selectbox(<span class="string">&#x27;Label&#x27;</span>, [<span class="string">&#x27;A&#x27;</span>,<span class="string">&#x27;B&#x27;</span>,<span class="string">&#x27;C&#x27;</span>,<span class="string">&#x27;D&#x27;</span>])  </span><br><span class="line"><span class="built_in">print</span>(text)</span><br></pre></td></tr></table></figure>
-
-<p>This makes development very natural. I call the component I need, and the return result is what I want.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>The greatest advantage of Streamlit is that a person without any frontend skills (HTML, CSS and Javascript) can build a full-featured Web App in a very short time. In addition, Streamlit is a differentiator from many UI packages in providing a simple concept that makes the operation of interactive components natural, and truly what you see is what you get.</p>
-<p>Streamlit is best suited as an internal data analytics platform or a PoC for quick validation, while its biggest shortcoming is that such a Web App is not well suited for high-traffic systems.</p>
-<p>The main reason is because Streamlit, in order to build up the simple concept mentioned above, its implementation is to reload the whole script every time any component changes, which has a very high system load.</p>
-<p>On the other hand, this means that the Web App is stateful and cannot be scaled horizontally through a load balancer.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*6uQlPrZloPCZrHPdnZLm2Q.png"></p>
-<p>And Streamlit itself <a target="_blank" rel="noopener" href="https://docs.streamlit.io/knowledge-base/deploy/does-streamlit-support-wsgi-protocol">so far</a> does not support <a target="_blank" rel="noopener" href="https://gunicorn.org/">Gunicorn</a>, so its vertical scalability is limited.</p>
-<p>In summary, Streamlit is best suited for Data Apps, as mentioned in the official website.</p>
-<blockquote>
-<p><em>A faster way to build and share data apps.</em></p>
-</blockquote>
-<p>Nevertheless, for me, even though I’m able to develop frontend pages, I don’t feel I’ll ever touch HTML again. After all, who wants to deal with the extra technical stack when you can do it all in Python.</p>
-<h3 id="Stackademic-🎓"><a href="#Stackademic-🎓" class="headerlink" title="Stackademic 🎓"></a>Stackademic 🎓</h3><p>Thank you for reading until the end. Before you go:</p>
-<ul>
-<li>Please consider <strong>clapping</strong> and <strong>following</strong> the writer! 👏</li>
-<li>Follow us <a target="_blank" rel="noopener" href="https://twitter.com/stackademichq"><strong>X</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://www.linkedin.com/company/stackademic"><strong>LinkedIn</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://www.youtube.com/c/stackademic"><strong>YouTube</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://discord.gg/in-plain-english-709094664682340443"><strong>Discord</strong></a></li>
-<li>Visit our other platforms: <a target="_blank" rel="noopener" href="https://plainenglish.io/"><strong>In Plain English</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://cofeed.app/"><strong>CoFeed</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://venturemagazine.net/"><strong>Venture</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://blog.cubed.run/"><strong>Cubed</strong></a></li>
-<li>More content at <a target="_blank" rel="noopener" href="https://stackademic.com/"><strong>Stackademic.com</strong></a></li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/simplify-web-app-development-code-lite-create-big-6f87e21ea71c">Medium</a></p>
-</blockquote>
-
+          <p>It’s a full-stack framework for Python that allows you to write scripts to generate a Web App that can really work, and it supports a variety of…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Microservice/Simplify-Web-App-Development-Code-Lite-Create-Big/20240225/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -835,54 +614,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="A-Proven-Theory-of-the-Architect’s-Difficulties"><a href="#A-Proven-Theory-of-the-Architect’s-Difficulties" class="headerlink" title="A Proven Theory of the Architect’s Difficulties"></a>A Proven Theory of the Architect’s Difficulties</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*-WeVzOK-v2oSrvs9"></p>
-<p>As an experienced architect, I have interviewed many candidates. But I have always had one question in my mind: why is it so hard to find candidates who meet the expectations?</p>
-<p>Recently, after reading <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1802.07068">a study</a>, I was able to answer this question in a more systematic way. The topic of this study is: Talent vs Luck: the role of randomness in success and failure.</p>
-<p>It is also the 2022 Ig Informal Lecture for the Economics Prize.</p>
-<p>Before we explain the connection between the architect’s difficulty in finding and this study, let’s quickly summarise the study.</p>
-<p>To make a long story short, a person’s success has nothing to do with talent, but only with luck. To put it further, “Success is <strong>1%</strong> genius and <strong>99%</strong> luck”.</p>
-<p>However, <em>Thomas Edison</em> told us that genius is <strong>1%</strong> inspiration and <strong>99%</strong> perspiration. In other words, to be successful, effort is only <strong>0.99%</strong>.</p>
-<p>Why are so few candidates qualified to be architects?</p>
-<p>Because being an architect is not something you can do just by working hard, it’s very much a matter of chance.</p>
-<h3 id="Wait-that’s-a-bit-arbitrary-isn’t-it"><a href="#Wait-that’s-a-bit-arbitrary-isn’t-it" class="headerlink" title="Wait, that’s a bit arbitrary, isn’t it?"></a>Wait, that’s a bit arbitrary, isn’t it?</h3><p>In fact, every single one of those interviewed was a good senior engineer — yes, every single one.</p>
-<p>They all excel in their positions and have a good grasp of what they are responsible for. Even a team leader or manager who hadn’t actually written code in a long time still had a deep understanding of the service they were working on.</p>
-<p>However, these candidates were eliminated.</p>
-<p>The reason was simple: not enough experience. Yes, I agree that they can all fully handle one or a few microservices. But the volume of these microservices was just not there, either because they lacked the volume of traffic and high-frequency reads and writes, or because they lacked the complexity and interaction with other systems.</p>
-<p>This kind of experience is no match for an architect of a high-volume e-commerce platform.</p>
-<p>Did you notice a key point? They all do their jobs well or even brilliantly, but they are still inexperienced.</p>
-<h3 id="Specialist-vs-Generalist"><a href="#Specialist-vs-Generalist" class="headerlink" title="Specialist vs. Generalist"></a>Specialist vs. Generalist</h3><p>This is actually the difference between I-shaped talents and T-shaped talents, i.e. Specialist and Generalist.</p>
-<p>If you want to become a qualified architect, it is not enough just to do a good job. But to be honest, even if you work very hard, you may not be qualified. As I mentioned at the beginning, whether you can become an architect or not is mostly a matter of luck.</p>
-<ul>
-<li>If you are lucky enough to have worked for a large enterprise, then there is a little more possibility.</li>
-<li>If, luckily, the company is willing to invest in various training, then there are more possibilities.</li>
-<li>If you are lucky enough to have friendships with architects, then you have a little more possibilities.</li>
-</ul>
-<p>Can’t we learn the skills we should have by our own efforts?</p>
-<p>Yes, but it’s really hard.</p>
-<p>If you don’t see how wide the world is, you can’t imagine what you need to learn.</p>
-<p>There is a Chinese idiom, “Frog in the bottom of a well”. A frog who lives in a well all his life cannot know the outside world.</p>
-<p>Back to the architect’s perspective, let’s look at a few real-world examples.</p>
-<p>How do you know you need to learn caching if a system works well with one database and one API service?</p>
-<p>How do you know you need to learn sharding if the amount of data can always be carried by a single database?</p>
-<p>How do you know you need to learn message queuing if the logic of the system is simple and can be responded in a short time?</p>
-<p>More specifically, if a system does not have any search requirement, how do you know you need to learn Elasticsearch?</p>
-<p>All these are the vision that an architect needs to have, so do you know why most of the time you need to rely on “luck”?</p>
-<h3 id="Even-so"><a href="#Even-so" class="headerlink" title="Even so"></a>Even so</h3><p>There are still possibilities for us to try our best.</p>
-<ul>
-<li>Read more books.</li>
-<li>Attend more seminars.</li>
-<li>Visit more blogs.</li>
-</ul>
-<p>Even if we don’t know what’s missing, we can still become what we want to be by learning through various channels.</p>
-<p>Architects are on a never-ending journey of learning.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>We’ve talked a lot about what it takes to be an architect, and explained why it’s so hard to find a qualified candidate, but I have to say that being an architect is just one of the “choices” in a career.</p>
-<p>It doesn’t mean an architect is superior, it doesn’t mean an architect is invincible, and it doesn’t mean an architect is better than a senior engineer.</p>
-<p>If learning is your hobby, then architect is a good choice.</p>
-<p>But a senior software developer is also a good choice.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/why-so-few-qualified-architects-19ccd4730b45">Medium</a></p>
-</blockquote>
-
+          <p>As an experienced architect, I have interviewed many candidates. But I have always had one question in my mind: why is it so hard to find candidates who…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Career/Why-So-Few-Qualified-Architects/20240204/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -960,13 +700,9 @@
     
     <div class="post-body" itemprop="articleBody">
           <p>Netflix的首頁是經過客製化的，會根據使用者的喜好有不同的外觀，當然，推薦影片的種類也會完全根據使用者的偏好。要做到這種程度，是因為在系統背後有一個應用程式會根據各種演算法將好的UX遞送給使用者。</p>
-<p>這個應用程式稱為RMI (Real-time Merched Impression)，其架構如下。</p>
-<pre><code class="highlight mermaid">graph TD
-    imp[Impression Source] --&gt; kb1[KeyBy] --&gt; join[Join] --&gt; rmi[RMI Sink]
-    pb[Playback Source] --&gt; kb2[KeyBy] --&gt; join</code></pre>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/Architecture/Backfill-Streaming-Data-Pipelines-in-Kappa-Architecture/20240119/#more" rel="contents">
+              <a class="btn" href="/Architecture/Backfill-Streaming-Data-Pipelines-in-Kappa-Architecture/20240119/">
                 Read more &raquo;
               </a>
             </div>
@@ -1048,85 +784,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Generating-Avro-Schemas-from-Go-types"><a href="#Generating-Avro-Schemas-from-Go-types" class="headerlink" title="Generating Avro Schemas from Go types"></a>Generating Avro Schemas from Go types</h3><h4 id="To-implement-auto-data-ingest-reflect-go-struct-into-Avro"><a href="#To-implement-auto-data-ingest-reflect-go-struct-into-Avro" class="headerlink" title="To implement auto data ingest, reflect go struct into Avro"></a>To implement auto data ingest, reflect go struct into Avro</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*eR_eVjEO35VNBXWw"></p>
-<p>Previously, I have introduced the evolutionary history of data infrastructure, and I have also introduced real-time data analysis in detail.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://betterprogramming.pub/evolutionary-data-infrastructure-4ddce2ec8a7e">Evolutionary Data Infrastructure</a></li>
-<li><a target="_blank" rel="noopener" href="https://betterprogramming.pub/real-time-data-infra-stack-73c597ed05ee">The Infrastructure Stack for Real-Time Data Analysis</a></li>
-</ul>
-<p>Both of these articles mention a key player, <a target="_blank" rel="noopener" href="https://debezium.io/">Debezium</a>. In fact, Debezium has had a place in the modern infrastructure. Let’s use a diagram to understand why.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*7dOs8Bc1w_EkK-LsA8WITA.png"></p>
-<p>This architecture diagram should be consistent with the data ingest path of most data infrastructures. In order to store and analyze data in a unified way, centralizing the data in a data warehouse is a general solution.</p>
-<p>Debezium captures data changes from various source databases and then writes them to the data warehouse via Kafka and Kafka’s consumers. In other words, Debezium is also a Kafka producer.</p>
-<p>This architecture looks fine, once there are changes in the data will be captured by Debezium and eventually written to the data warehouse, but there is actually a difficult problem behind needs to be solved, that is, the database schema. In order to provide data analytics, the data warehouse is “schemaful”, but how to make the schema of the data warehouse align with the schema of each source database?</p>
-<p>The good news is Debezium supports schema registry, it can capture DDL changes from source databases and synchronize them to the schema registry so that Kafka consumers can get schema from the schema registry and synchronize the schema in the data warehouse.</p>
-<p>Let’s make the architecture mentioned above even more complete.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*F-LynAHg0cMvENt1R2Og8A.png"></p>
-<p>The most common format for describing schema in this scenario is <a target="_blank" rel="noopener" href="https://avro.apache.org/">Apache Avro</a>.</p>
-<p>Unfortunately, a schemaless database like MongoDB doesn’t have DDL at all, so of course Debezium can’t capture DDL, then how does Debezium upload the schema in this scenario? The answer is to guess, by getting the data to determine the data type, and write the type into the schema registry.</p>
-<p>As you can imagine, this is very risky, and the data warehouse schema often faces compatibility challenges due to such guessing. Therefore, there needs to be a way to proactively upload the schema so that the Kafka consumer can correctly recognize the data type and correct the schema of the data warehouse.</p>
-<h3 id="Knowing-it-intellectually-is-one-thing-but-knowing-it-emotionally-is-quite-another"><a href="#Knowing-it-intellectually-is-one-thing-but-knowing-it-emotionally-is-quite-another" class="headerlink" title="Knowing it intellectually is one thing, but knowing it emotionally is quite another."></a>Knowing it intellectually is one thing, but knowing it emotionally is quite another.</h3><p>The story is this: our microservice is developed in Golang and uses <a target="_blank" rel="noopener" href="https://github.com/Kamva/mgm">mgm</a> as the ORM for MongoDB.</p>
-<p>In Golang, we use <code>struct</code> as a Data Transfer Object (DTO), and in the <code>mgm</code> scenario, these DTOs can be marshaled as JSON. So, what we need to do is to generate the corresponding Avro schema based on the definition of <code>struct</code>.</p>
-<p>Therefore, I made the following go module.</p>
-<p>The use of this go module is quite simple.</p>
-<p>If we have a <code>struct</code> as follows.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">type Entity struct &#123;  </span><br><span class="line">	AStrField    string  `json:&quot;a_str_field&quot;`  </span><br><span class="line">	AIntField    int     `json:&quot;a_int_field&quot;`  </span><br><span class="line">	ABoolField   bool    `json:&quot;a_bool_field&quot;`  </span><br><span class="line">	AFloatField  float32 `json:&quot;a_float_field&quot;`  </span><br><span class="line">	ADoubleField float64 `json:&quot;a_double_field&quot;`  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>Then just <code>import</code> the module to generate the corresponding Avro.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">import &quot;github.com/wirelessr/avroschema&quot;  </span><br><span class="line">  </span><br><span class="line">avroschema.Reflect(&amp;Entity&#123;&#125;)</span><br></pre></td></tr></table></figure>
-
-<p>The result will be an Avro JSON.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">&#123;  </span><br><span class="line">    &quot;name&quot;: &quot;Entity&quot;,  </span><br><span class="line">    &quot;type&quot;: &quot;record&quot;,  </span><br><span class="line">    &quot;fields&quot;: [  </span><br><span class="line">      &#123;&quot;name&quot;: &quot;a_str_field&quot;, &quot;type&quot;: &quot;string&quot;&#125;,  </span><br><span class="line">      &#123;&quot;name&quot;: &quot;a_int_field&quot;, &quot;type&quot;: &quot;int&quot;&#125;,  </span><br><span class="line">      &#123;&quot;name&quot;: &quot;a_bool_field&quot;, &quot;type&quot;: &quot;boolean&quot;&#125;,  </span><br><span class="line">      &#123;&quot;name&quot;: &quot;a_float_field&quot;, &quot;type&quot;: &quot;float&quot;&#125;,  </span><br><span class="line">      &#123;&quot;name&quot;: &quot;a_double_field&quot;, &quot;type&quot;: &quot;double&quot;&#125;  </span><br><span class="line">    ]  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>In addition, the module also supports various complex types and nested types as follows.</p>
-<ul>
-<li><code>array</code> and <code>slice</code></li>
-<li><code>map</code></li>
-<li><code>struct</code> in <code>struct</code></li>
-<li><code>time.Time</code></li>
-<li><code>array</code> of <code>struct</code></li>
-<li>etc.</li>
-</ul>
-<p>Of course, the <code>omitempty</code> tag used by JSON in Golang is also supported.</p>
-<p>Fields marked with <code>omitempty</code> become Avro’s union type, which is an optional field. Let’s take a more complicated example.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">type Entity struct &#123;  </span><br><span class="line">	UnionArrayField []int `json:&quot;union_array_field,omitempty&quot;`  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>If it is an optional int array, then it will become a union type with null when converted to Avro.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">&#123;  </span><br><span class="line">    &quot;name&quot;: &quot;Entity&quot;,  </span><br><span class="line">    &quot;type&quot;: &quot;record&quot;,  </span><br><span class="line">    &quot;fields&quot;: [  </span><br><span class="line">      &#123;&quot;name&quot;: &quot;union_array_field&quot;, &quot;type&quot;: [&quot;null&quot;, &#123;  </span><br><span class="line">        &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: &quot;int&quot;  </span><br><span class="line">      &#125;]&#125;  </span><br><span class="line">    ]  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>More detailed tests can be found in the unit test file: <a target="_blank" rel="noopener" href="https://github.com/wirelessr/avroschema/blob/main/reflect_test.go">reflect_test.go</a>.</p>
-<p>However, this is not enough for us, because we need to support various special types in <code>mgm</code>, such as <code>primitive.DateTime</code> or <code>primitive.ObjectID</code>, and most especially <code>mgm.DefaultModel</code>.</p>
-<p>Therefore, it is necessary for this module to provide customization capabilities to extend support for more special types, thus, a plugin is provided for this module to be used. To support <code>mgm</code>, you can use the already made submodule.</p>
-<p>The following is an example of a <code>struct</code> that uses the <code>mgm</code> type.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">type Book struct &#123;  </span><br><span class="line">	mgm.DefaultModel `bson:&quot;,inline&quot;`  </span><br><span class="line">	Name             string             `json:&quot;name&quot; bson:&quot;name&quot;`  </span><br><span class="line">	Pages            int                `json:&quot;pages&quot; bson:&quot;pages&quot;`  </span><br><span class="line">	ObjId            primitive.ObjectID `json:&quot;obj_id&quot; bson:&quot;obj_id&quot;`  </span><br><span class="line">	ArrivedAt        primitive.DateTime `json:&quot;arrived_at&quot; bson:&quot;arrived_at&quot;`  </span><br><span class="line">	RefData          bson.M             `json:&quot;ref_data&quot; bson:&quot;ref_data&quot;`  </span><br><span class="line">	Author           []string           `json:&quot;author&quot; bson:&quot;author&quot;`  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>To support these special types, you can use the built-in custom <code>MgmExtension</code>. This works just like the original <code>Reflect</code>, except it requires the use of a customized instance.</p>
-<figure class="highlight go"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> (  </span><br><span class="line">	<span class="string">&quot;github.com/wirelessr/avroschema&quot;</span>  </span><br><span class="line">	<span class="string">&quot;github.com/wirelessr/avroschema/mongo&quot;</span>  </span><br><span class="line">)  </span><br><span class="line">  </span><br><span class="line">reflector := <span class="built_in">new</span>(avroschema.Reflector)  </span><br><span class="line">reflector.Mapper = MgmExtension  </span><br><span class="line">  </span><br><span class="line">reflector.Reflect(&amp;Book&#123;&#125;)</span><br></pre></td></tr></table></figure>
-
-<p>There are a couple of important points to note here.</p>
-<ol>
-<li><code>DefaultModel</code> is a type that directly generates three fields, <code>_id</code>, <code>created_at</code> and <code>updated_at</code>.</li>
-<li>If <code>primitive.ObjectID</code> then it is treated as a <code>string</code>, since the UUID mentioned in <a target="_blank" rel="noopener" href="https://avro.apache.org/docs/1.11.1/specification/#uuid">Avro specification</a> is also treated as a <code>string</code>.</li>
-<li>If <code>primitive.DateTime</code>, then it is treated as <code>time.Time</code>.</li>
-<li>A special case is <code>bson.M</code>, which is treated as a JSON string because there is no way to be sure what is in it.</li>
-</ol>
-<p>According to the above rules, the final Avro schema is as follows.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line">&#123;  </span><br><span class="line">	&quot;name&quot;: &quot;Book&quot;,  </span><br><span class="line">	&quot;type&quot;: &quot;record&quot;,  </span><br><span class="line">	&quot;fields&quot;: [  </span><br><span class="line">		&#123; &quot;name&quot;: &quot;_id&quot;, &quot;type&quot;: &quot;string&quot; &#125;,  </span><br><span class="line">		&#123; &quot;name&quot;: &quot;created_at&quot;, &quot;type&quot;: &quot;long&quot;, &quot;logicalType&quot;: &quot;timestamp-millis&quot; &#125;,  </span><br><span class="line">		&#123; &quot;name&quot;: &quot;updated_at&quot;, &quot;type&quot;: &quot;long&quot;, &quot;logicalType&quot;: &quot;timestamp-millis&quot; &#125;,  </span><br><span class="line">		&#123; &quot;name&quot;: &quot;name&quot;, &quot;type&quot;: &quot;string&quot; &#125;,  </span><br><span class="line">		&#123; &quot;name&quot;: &quot;pages&quot;, &quot;type&quot;: &quot;int&quot; &#125;,  </span><br><span class="line">		&#123; &quot;name&quot;: &quot;obj_id&quot;, &quot;type&quot;: &quot;string&quot; &#125;,  </span><br><span class="line">		&#123; &quot;name&quot;: &quot;arrived_at&quot;, &quot;type&quot;: &quot;long&quot;, &quot;logicalType&quot;: &quot;timestamp-millis&quot; &#125;,  </span><br><span class="line">		&#123; &quot;name&quot;: &quot;ref_data&quot;, &quot;type&quot;: &quot;string&quot; &#125;,  </span><br><span class="line">		&#123; &quot;name&quot;: &quot;author&quot;, &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: &quot;string&quot; &#125;   </span><br><span class="line">	]  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>When implementing the requirement to convert Golang <code>struct</code> to Avro schema I first tried to look for existing packages, but unfortunately I couldn’t find any. However, there is <a target="_blank" rel="noopener" href="https://github.com/invopop/jsonschema">a similar project</a> that aims to convert Golang <code>struct</code> to JSON schema, so I referred to his practice and made a version of Avro schema.</p>
-<p>In fact, there are still some specifications in the Avro schema that I don’t support, such as the <code>enum</code> type, and there are also many optional parameters that I don’t support because they don’t correspond to <code>struct</code>, such as <code>namespace</code>, <code>aliases</code>, etc.</p>
-<p>But for now, this implementation satisfies my need for data ingest, and allows Kafka consumers to have the correct schema to work with. Maybe I’ll continue to improve this project sometime in the future so that it can really support all kinds of Avro specifications. But I have to say, in terms of functionality, it’s pretty useful right now.</p>
-<p>The project has full unit testing and linter, and I’m sure the code structure isn’t too complicated, so feel free to contribute.</p>
-<h3 id="Stackademic"><a href="#Stackademic" class="headerlink" title="Stackademic"></a>Stackademic</h3><p>Thank you for reading until the end. Before you go:</p>
-<ul>
-<li>Please consider <strong>clapping</strong> and <strong>following</strong> the writer! 👏</li>
-<li>Follow us <a target="_blank" rel="noopener" href="https://twitter.com/stackademichq">X</a> | <a target="_blank" rel="noopener" href="https://www.linkedin.com/company/stackademic"><strong>LinkedIn</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://www.youtube.com/c/stackademic"><strong>YouTube</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://discord.gg/in-plain-english-709094664682340443"><strong>Discord</strong></a></li>
-<li>Visit our other platforms: <a target="_blank" rel="noopener" href="https://plainenglish.io/"><strong>In Plain English</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://cofeed.app/"><strong>CoFeed</strong></a> <strong>|</strong> <a target="_blank" rel="noopener" href="https://venturemagazine.net/"><strong>Venture</strong></a></li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/generating-avro-schemas-from-go-types-38cfb1b9dfbf">Medium</a></p>
-</blockquote>
-
+          <p>Previously, I have introduced the evolutionary history of data infrastructure, and I have also introduced real-time data analysis in detail.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Golang/Generating-Avro-Schemas-from-Go-types/20240114/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1203,86 +869,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Optimizing-Elasticsearch-Reindex-without-Downtime"><a href="#Optimizing-Elasticsearch-Reindex-without-Downtime" class="headerlink" title="Optimizing Elasticsearch Reindex without Downtime"></a>Optimizing Elasticsearch Reindex without Downtime</h3><h4 id="A-Guide-to-achieving-zero-downtime-high-efficiency-and-successful-migration-updates"><a href="#A-Guide-to-achieving-zero-downtime-high-efficiency-and-successful-migration-updates" class="headerlink" title="A Guide to achieving zero downtime, high efficiency, and successful migration updates"></a>A Guide to achieving zero downtime, high efficiency, and successful migration updates</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*gxwIDp8PlQ1rtRIz"></p>
-<p>When using Elasticsearch, there are always times we need to modify the index mapping, and when it happens, we can only do <code>_reindex</code>. In fact, it is a pretty expensive operation because it can take up to several hours to make a complete replication of an index, depending on the amount of data and the amount of shards.</p>
-<p>The time spent is not a big problem, but more seriously, it can affect the performance and even the functionality of the production environment.</p>
-<p>I believe we all understand that data migration consumes a lot of hard drive resources, it definitely affects performance, but what about functionality?</p>
-<p>Let’s take a regular <code>_reindex</code> as an example. Suppose we have created an alias on the index. If we don’t have an alias, we’re in big trouble.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*3acOcjSOnkYeio6x4cQvPw.png"></p>
-<p>A regular <code>_reindex</code> procedure is divided into two steps.</p>
-<ol>
-<li>Call the <code>_reindex</code> command to start data migration.</li>
-<li>When the data migration is complete, call the <code>_aliases</code> command to switch between the old and new indexes.</li>
-</ol>
-<p>After step 2, the new index is officially operational, and will be responsible for all read and write requests. However, this is a perfect ideal scenario, in reality, things won’t work out that way.</p>
-<p>Here is a normal scenario.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*FB8pFsZPCb3dy3Tjw8Da4g.png"></p>
-<p>Actually, during the data migration period or before switching aliases, the client will continue to write data to the original index, and these new changes will not be migrated to the new index, which leads to data inconsistency.</p>
-<p>For the client, the feeling is that after changing the alias, all the changes just made will disappear. Furthermore, as I just mentioned, a big index migration can take hours, so the client’s feeling must be obvious.</p>
-<p>So what to do?</p>
-<h3 id="The-correct-flow-of-Reindex"><a href="#The-correct-flow-of-Reindex" class="headerlink" title="The correct flow of Reindex"></a>The correct flow of Reindex</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*B_mmpCbY7HoGvOo8Q9GavQ.png"></p>
-<p>The above flow makes two changes to the original flow.</p>
-<ol>
-<li><code>_reindex</code> must use <strong>external</strong> type.</li>
-<li><code>_reindex</code> is needed again after switching aliases.</li>
-</ol>
-<p>Let’s explain the concept of the external type.</p>
-<p>By default, <code>_reindex</code> is internal, and such data migration is done by using the original index to overwrite the new index anyway, and dropping the <code>_version</code> of the documents, so all documents in the new index start over.</p>
-<p>If using the external type, the <code>_version</code> of the documents will be carried over to the new index during data migration, then the <code>_version</code> will be compared if there is a conflict between the <code>_id</code> of the old and new indexes. Only if the version of the original document is greater than the destination document will be overwritten.</p>
-<p>A bit abstract? Let’s take an example.</p>
-<p>Let’s say the original index has a document like the following, with Elasticsearch metadata at the beginning of the underscore.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">&#123;  </span><br><span class="line">    &quot;_id&quot;: &quot;1&quot;,  </span><br><span class="line">    &quot;_version&quot;: 1,  </span><br><span class="line">    &quot;data&quot;: &quot;Hello Elastic&quot;  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>When we do external data migration, <code>_version: 1</code> is also written to the new index. if someone changes the original document to <code>Hello Search</code> during the data migration period, then the complete document will look like the following.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">&#123;  </span><br><span class="line">    &quot;_id&quot;: &quot;1&quot;,  </span><br><span class="line">    &quot;_version&quot;: 2,  </span><br><span class="line">    &quot;data&quot;: &quot;Hello Search&quot;  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>A redo of <code>_reindex</code> will find <code>2 &gt; 1</code>, so it will be overwritten with <code>Hello Search</code>.</p>
-<p>Then, what if the second <code>_reindex</code> has someone modifying the documents in the new index? For example, if someone changes <code>Hello Elatic</code> to <code>Hello Elasticsearch</code> in the new index, will it be overwritten with the old value? The whole process would look like below.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*-na9YWkaUD8Ht6eqxyM4OQ.png"></p>
-<p>The answer is no, because the original version has to be greater than the new version to be overwritten, if they are equal (both 2) then they are not affected.</p>
-<h3 id="One-more-problem"><a href="#One-more-problem" class="headerlink" title="One more problem."></a>One more problem.</h3><p>Although we will do a second <code>_reindex</code> to patch the data, if the patch time is very long, it will still be inconsistent for the users. There are two ways to shorten the reindexing time.</p>
-<ol>
-<li>Minimize the time of the first <code>_reindex</code> as much as possible.</li>
-<li>Filter the patch data in advance.</li>
-</ol>
-<p>Regarding the first point, the <code>_reindex</code> process is controlled by Elasticsearch, what else can we do to improve efficiency? Hey, there is.</p>
-<p>We can modify the settings of the new index to minimize the IO overhead during data migration.</p>
-<ol>
-<li><code>refresh_interval = -1</code></li>
-<li><code>number_of_replicas = 0</code></li>
-</ol>
-<p>It’s quite straightforward. First of all, the purpose of turning off <code>refresh_interval</code> is to allow the data migration period to just focus on writing to the <code>Trans log</code> and not spend extra disk IO on Lucene.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*QHksqm1Twzqw8g51yLZF7A.png"></p>
-<p>Secondly, turning off <code>number_of_replicas</code> reduces the additional data replication overhead that the cluster has to deal with.</p>
-<p>On the other hand, in addition to reducing the time of the first <code>_reindex</code>, some data filtering can be used to reduce the amount of data for the second <code>_reindex</code>.</p>
-<p>For example, bringing in the last update time of the data during the <code>_reindex</code> is a possible solution. Assuming that each document has an <code>updated_at</code> field, then adding the following condition to the <code>query</code> of the <code>_reindex</code> would be effective.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">&#123;  </span><br><span class="line">    &quot;range&quot;: &#123;  </span><br><span class="line">        &quot;updated_at&quot;: &#123; &quot;gte&quot;: &quot;now-1d&quot;&#125;  </span><br><span class="line">    &#125;  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Based on the above mentioned details, let’s list out the ideal flow of a reindex.</p>
-<ol>
-<li>Create the destination index.</li>
-<li>Update the settings of the destination index. (<code>refresh_interval = -1</code> and <code>number_of_replicas = 0</code>)</li>
-<li>Use external type for <code>_reindex</code>.</li>
-<li>Switch aliases from original index to destination index.</li>
-<li>Do <code>_reindex</code> again using external type, preferably with additional filtering.</li>
-<li>Update the destination index setting again. (<code>refresh_interval = null</code> and <code>number_of_replicas = null</code>)</li>
-</ol>
-<blockquote>
-<p><em>According to the</em> <a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/8.11/indices-update-settings.html#reset-index-setting"><em>official document</em></a><em>, setting to</em> <code>null</code> <em>allows to restore the original setting.</em></p>
-</blockquote>
-<p>Because <code>_reindex</code> is unavoidable, it is important to know how to do <code>_reindex</code> without downtime.</p>
-<p>In fact, with Elasticsearch’s streaming index, there are more elegant ways to get it done. However, there are a lot of limitations on the use case for a streaming index, so it’s more common to use a regular index in practice.</p>
-<p>This article provides a complete procedure to do <code>_reindex</code> as fast as possible and minimize the time of data inconsistency. However, all of this assumes that the alias is properly created, and if it is not, then more extra steps are required. I feel the lack of aliases is already a violation of Elasticsearch’s best practices, so this article doesn’t specifically cover that scenario.</p>
-<h3 id="Stackademic"><a href="#Stackademic" class="headerlink" title="Stackademic"></a>Stackademic</h3><p><em>Thank you for reading until the end. Before you go:</em></p>
-<ul>
-<li><em>Please consider</em> <em><strong>clapping</strong></em> <em>and</em> <em><strong>following</strong></em> <em>the writer! 👏</em></li>
-<li><em>Follow us on</em> <a target="_blank" rel="noopener" href="https://twitter.com/stackademichq"><em><strong>Twitter(X)</strong></em></a><em>,</em> <a target="_blank" rel="noopener" href="https://www.linkedin.com/company/stackademic"><em><strong>LinkedIn</strong></em></a><em>, and</em> <a target="_blank" rel="noopener" href="https://www.youtube.com/c/stackademic"><em><strong>YouTube</strong></em></a><em><strong>.</strong></em></li>
-<li><em>Visit</em> <a target="_blank" rel="noopener" href="http://stackademic.com/"><em><strong>Stackademic.com</strong></em></a> <em>to find out more about how we are democratizing free programming education around the world.</em></li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/optimizing-elasticsearch-reindex-without-downtime-0f70cb4949d6">Medium</a></p>
-</blockquote>
-
+          <p>When using Elasticsearch, there are always times we need to modify the index mapping, and when it happens, we can only do reindex. In fact, it is a pretty…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Elasticsearch/Optimizing-Elasticsearch-Reindex-without-Downtime/20231224/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1359,41 +954,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Getting-Started-with-Flink-SQL-Apache-Iceberg-and-DynamoDB-Catalog"><a href="#Getting-Started-with-Flink-SQL-Apache-Iceberg-and-DynamoDB-Catalog" class="headerlink" title="Getting Started with Flink SQL, Apache Iceberg and DynamoDB Catalog"></a>Getting Started with Flink SQL, Apache Iceberg and DynamoDB Catalog</h3><h4 id="Navigating-Flink-SQL-Apache-Iceberg-and-DynamoDB-Catalog-for-a-Lakehouse-Experience"><a href="#Navigating-Flink-SQL-Apache-Iceberg-and-DynamoDB-Catalog-for-a-Lakehouse-Experience" class="headerlink" title="Navigating Flink SQL, Apache Iceberg, and DynamoDB Catalog for a Lakehouse Experience"></a>Navigating Flink SQL, Apache Iceberg, and DynamoDB Catalog for a Lakehouse Experience</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*f3Xbi4Ln0uLjQO0P"></p>
-<p>Due to the technology transformation we want to do recently, we started to investigate <a target="_blank" rel="noopener" href="https://iceberg.apache.org/">Apache Iceberg</a>. In addition, the data processing engine we use in house is <a target="_blank" rel="noopener" href="https://flink.apache.org/">Apache Flink</a>, so it’s only fair to look for an experiment environment that integrates Flink and Iceberg.</p>
-<p>The purpose of this experiment is simply to experience using Flink SQL to operate Iceberg, but I didn’t realize that it would be so difficult to set up the whole environment.</p>
-<p>Actually, Iceberg’s <a target="_blank" rel="noopener" href="https://iceberg.apache.org/docs/latest/flink/">official document</a> has a “large” description of the integration with Flink, but it is based on Hadoop and Hive. For a data engineer who has not experienced the legacy Hadoop ecosystem, Hadoop is like an abyss, and obviously the official documents don’t work.</p>
-<p>So I referred to <a target="_blank" rel="noopener" href="https://www.dremio.com/blog/getting-started-with-flink-sql-and-apache-iceberg/">Dremio’s article</a>, fixed a few fatal flaws in the article, and finally built an experiment environment where I could experience the full Flink Iceberg integration. Moreover, it’s completely local and free of charge.</p>
-<p>Before introducing the environment, let’s quickly introduce Iceberg.</p>
-<h3 id="A-short-introduction-to-Iceberg"><a href="#A-short-introduction-to-Iceberg" class="headerlink" title="A short introduction to Iceberg"></a>A short introduction to Iceberg</h3><p>Apache Iceberg is one of the three types of lakehouse, the other two are <a target="_blank" rel="noopener" href="https://hudi.apache.org/">Apache Hudi</a> and <a target="_blank" rel="noopener" href="https://delta.io/">Delta Lake</a>.</p>
-<p>Lakehouse, in a nutshell, is to provide a layer of interface for Object Storage that can be operated by SQL, so that lakehouse has more structured data than data lake and has the ease of use of a data warehouse.</p>
-<p>In addition, lakehouse also provides integration with major common data processing engines, so we can enjoy the low cost of Object Storage but at the same time make the data easy to use.</p>
-<p>Here’s a diagram that I found very impressive.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*rdFO09Xqqeid7zgr.gif"></p>
-<blockquote>
-<p><em>Comparison of the three types of lakehouses is not the point of this article, there is a detailed benchmark in</em> <a target="_blank" rel="noopener" href="https://www.onehouse.ai/blog/apache-hudi-vs-delta-lake-vs-apache-iceberg-lakehouse-feature-comparison"><em>Kyle Weller’s article</em></a><em>.</em></p>
-</blockquote>
-<h3 id="Experiment-environment"><a href="#Experiment-environment" class="headerlink" title="Experiment environment"></a>Experiment environment</h3><p>After reading the above introduction, we understand in order to be able to perform structured data operations on Object Storage, we need a mechanism to store a schema, which is called a catalog on Iceberg.</p>
-<p>Iceberg provides a number of options for implementing catalogs, including the Hive metastore mentioned at the beginning, and DynamoDB, which will be used in this article.</p>
-<p>The entire playground is completely free, and at its core are the following three components.</p>
-<ol>
-<li>DynamoDB: This is the catalog store, and uses the local version to avoid expenses.</li>
-<li>Minio: This is where the actual iceberg is stored, again using minio to avoid the expense of s3.</li>
-<li>Flink: the key to Playground.</li>
-</ol>
-<p>The entire experiment environment has been in Github, you can clone to follow the steps.</p>
-<h3 id="The-journey-of-experimentation"><a href="#The-journey-of-experimentation" class="headerlink" title="The journey of experimentation"></a>The journey of experimentation</h3><p>This environment is extremely easy to use, all you have to do is <code>docker-compose up -d</code> and you’re good to go.</p>
-<p>But to get it working, I looked at a lot of articles and found that none of them actually worked, either they were buggy or just provided snippets, so I set out to make one myself.</p>
-<p>I especially want to talk about Dremio’s article, it inspired me a lot. The only difference is that it uses <code>Nessie</code> as the catalog, and I’m not familiar with Nessie at all, so I used DynamoDB instead.</p>
-<p>On the other hand, about <code>DynamoDbCatalog</code>, there is poor information on the Internet, not even what parameters need to be modified, I finally found out by reviewing the following source code.</p>
-<p>Changing DynamoDB’s table name should be important if the environment goes to production, but even this parameter (<code>dynamodb.table-name</code>) has to be found in the code.</p>
-<p>In addition, because the experiment environment enabled minio as an alternative to s3, there is another parameter besides endpoint that is also critical, and it requires a change in the path style approach, and again, this parameter (<code>s3.path-style-access</code>) is what I found by looking at the source code, which is completely undocumented.</p>
-<p>Finally, the experiment environment has been built, there is a docker image that has been packaged with Flink and all the dependencies that need to be built, the image is a bit large and needs to be built for a period of time, so I also provide a ready-made one.</p>
-<p>Just replace the image used by <code>sql-client</code> in <code>docker-compose.yml</code>.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/getting-started-with-flink-sql-apache-iceberg-and-dynamodb-catalog-71b96817e3c3">Medium</a></p>
-</blockquote>
-
+          <p>Due to the technology transformation we want to do recently, we started to investigate Apache Iceberg. In addition, the data processing engine we use in…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Getting-Started-with-Flink-SQL-Apache-Iceberg-and-DynamoDB-Catalog/20231217/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1470,41 +1039,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Agile-Evolution-Beyond-Methods"><a href="#Agile-Evolution-Beyond-Methods" class="headerlink" title="Agile Evolution: Beyond Methods"></a>Agile Evolution: Beyond Methods</h3><h4 id="Why-the-Agile-Manifesto-author-said-Agile-is-dead"><a href="#Why-the-Agile-Manifesto-author-said-Agile-is-dead" class="headerlink" title="Why the Agile Manifesto author said Agile is dead"></a>Why the Agile Manifesto author said Agile is dead</h4><p>Recently, I reviewed <a target="_blank" rel="noopener" href="https://www.programmingtalks.org/talk/agile-is-dead-pragmatic">“Agile is dead”</a> by Dave Thomas, one of the authors of the Agile Manifesto, and after a few years of reviewing it again, I still have some new insights because of my different role (from developer to architect).</p>
-<p>While the topic is “Agile is dead,” a more accurate statement is that Agile has survived in a wrong form. Agile hasn’t died; it’s merely subsisting.</p>
-<p>Back to the root of the problem, Agile is essentially a spirit, a concept, or more precisely, an adjective rather than a noun. Thus, the essence of an Agile development process lies in the development process itself, not in Agile methodologies. The key is not in frameworks like Scrum, Kanban, or various other methodologies but in how to get things done quickly.</p>
-<p>With this understanding, we realize that achieving speed in work varies based on organizational structure and existing practices. Therefore, any “general rules” provided by Agile experts or books lack reference value because:</p>
-<ul>
-<li>No rules are universal.</li>
-<li>All rules need context.</li>
-</ul>
-<p>There are no one-size-fits-all rules; Agile practices should be adjusted according to the needs of the organization. Agile is not something that can be achieved by hiring a consultant for a short period of time, the key is to find a reasonable direction of evolution by grasping the spirit of Agile.</p>
-<p>The conclusion of the entire talk can be summarized as follows:</p>
-<ul>
-<li>Agile is not about what you do.</li>
-<li>Agility is about how you do it.</li>
-</ul>
-<p>Translated into concrete steps (not specific processes), it might be the following process:</p>
-<ol>
-<li>Identify the problem.</li>
-<li>Review historical experiences.</li>
-<li>Make small adjustments and observe the results.</li>
-</ol>
-<p>In fact, this aligns the familiar DevOps’ The Three Ways.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*L9P-N40k3G7dzE6l"></p>
-<p>Additionally, the talk introduces another compelling point, especially given my current role as an architect:</p>
-<ul>
-<li>Don’t let the turkeys get you down.</li>
-<li>All experts are turkeys.</li>
-</ul>
-<p>When I was a developer before, I used to dislike authoritative figures coming in to give directions and then leaving after stirring up the situation. They were always clean-cut, directing those in the mud from the safety of the shore. Thus, now as an architect, I try to avoid making the same mistake.</p>
-<p>Most of the time, I provide a few suggestions and highlight the pros and cons of various solutions based on the context, allowing the engineering team I collaborate with to have a blueprint. But they need to weigh it against their own measurements themselves. Because, in the end, I am also a turkey.</p>
-<p>This also echoes the commonly mentioned chicken and pig story in Agile.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*O_Up4VEEmm07XBSB.png"></p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/agile-evolution-beyond-methods-9168fba147c0">Medium</a></p>
-</blockquote>
-
+          <p>Recently, I reviewed “Agile is dead” by Dave Thomas, one of the authors of the Agile Manifesto, and after a few years of reviewing it again, I still have…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/Agile-Evolution-Beyond-Methods/20231203/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 

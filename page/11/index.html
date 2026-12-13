@@ -274,88 +274,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Microservices-start-Here-Chassis-Pattern"><a href="#Microservices-start-Here-Chassis-Pattern" class="headerlink" title="Microservices start Here: Chassis Pattern"></a>Microservices start Here: Chassis Pattern</h3><h4 id="A-good-service-template-is-the-top-priority"><a href="#A-good-service-template-is-the-top-priority" class="headerlink" title="A good service template is the top priority"></a>A good service template is the top priority</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*2tInONkKydGYHRSg"></p>
-<p>When we talk about microservices, we have to understand that <strong>the number of services within the microservices architecture is significant</strong>; in some large organizations where the number of microservices is even in the tens of thousands.</p>
-<p>If each service setup has to go through a complicated programming process, then it will be a huge overhead to develop a large number of microservices just to build them. Therefore, we would like to have a service template that can be applied across the organization, so that <strong>we can develop a new service without the complicated “first step” and start directly from the functionality.</strong></p>
-<p>Such a design pattern is called a microservice chassis.</p>
-<p>Nevertheless, there is no standard definition of what should be included in the chassis, but a few essential items are listed in <a target="_blank" rel="noopener" href="https://microservices.io/book">some books</a>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*ConOfNBBR1LGJ7VG.png"></p>
-<ul>
-<li>Security</li>
-<li>Externalized configuration</li>
-<li>Logging</li>
-<li>Health check</li>
-<li>Metrics</li>
-<li>Distributed tracing</li>
-</ul>
-<p>Indeed, these are the keys to running a microservice, but from my point of view, they are far from enough. Because, in an organization, there is a lot of additional works must be handled when setting up a service.</p>
-<p>So, this article will describe what my ideal chassis should contain. I will divide these items into three parts: <strong>must-have</strong>, <strong>nice-to-have</strong>, and <strong>best-effort</strong>, and explain the meaning of each item.</p>
-<h3 id="Must-have"><a href="#Must-have" class="headerlink" title="Must-have"></a><code>Must-have</code></h3><p>Let’s start with the must-have items, which can be divided into several categories within the must-have items.</p>
-<ul>
-<li>CI&#x2F;CD related</li>
-<li>Function related</li>
-<li>Troubleshooting related</li>
-</ul>
-<p><em><strong>CI&#x2F;CD related</strong></em></p>
-<p>Items under this category are when a new source code repository is created and there are established rules based on organizational specifications or team practices, so whether it is a microservice or not, these items should be available as long as the code is managed.</p>
-<ol>
-<li><strong>Linter</strong>: Whatever the programming language is, there are actually corresponding development specifications, for example, Python has PEP8, Javascript has ESLint’s Airbnb rules, etc.</li>
-<li><strong>Formatter</strong>: In addition to code writing conventions, there are also conventions for code layout, such as Golang’s built-in gofmt.</li>
-<li><strong>Folder structure</strong>: The structure of folders has some fixed conventions in various programming languages or frameworks, for example, Golang has <a target="_blank" rel="noopener" href="https://github.com/golang-standards/project-layout">standard project layout</a>.</li>
-<li><strong>Unit testing</strong>: Of course, as long as the software is developed, it should be tested, so each source code repository needs to have a well-defined test framework. In addition to the test suite that must be installed, it is also necessary to define where the test files should be placed, such as in the <code>src/tests</code> directory or on the same level as the source code.</li>
-<li><strong>Integration testing</strong>: With unit testing, integration testing is also important. If you are not sure how to distinguish between the two, please refer to <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/whats-difference-between-unit-test-and-integration-test-aae6ef13220">my previous article</a>. Integration testing will need to prepare application dependencies, such as databases, etc. A common practice is to define the entire test environment through <code>docker-compose.yml</code>.</li>
-<li><strong>Package management</strong>: Each language has a corresponding package management tool, such as <code>pip</code> or <code>poetry</code> for Python, <code>npm</code> or <code>yarn</code> for Javascript, etc. In addition to the package management tool, it is also necessary to prepare a lock file to fix the versions of the dependent packages.</li>
-<li><strong>Dockerfile</strong>: In the microservices architecture now mostly exists in the container system, so it is important to prepare a <code>Dockerfile</code> developed based on best practices, in order to make containers more secure and efficient. <a target="_blank" rel="noopener" href="https://pythonspeed.com/docker/#articles-best-practices-for-production">Here are</a> some best practices for building Python containers.</li>
-<li><strong>Pipeline template</strong>: When the Dockerfile is available, I believe it should be possible to publish at least one of the simplest applications. Then, depending on the version control system or release system used by the organization and the organization’s defined release specifications, a basic CI&#x2F;CD release pipeline can be written. Because each organization uses a different system, it should be prepared to meet the needs of the moment, such as Bitbucket pipeline, Gitlab CI, Github Action, etc. They all use different formats.</li>
-<li><strong>Static application analysis</strong>: The last item is static analysis, which is divided into code level analysis and application level analysis. Common code analysis includes test coverage, memory leaks, package dependencies, etc. Application-level analysis is for possible vulnerabilities, such as the use of <a target="_blank" rel="noopener" href="https://snyk.io/">Synk</a>.</li>
-</ol>
-<p><em><strong>Function related</strong></em></p>
-<p>There are many items listed above, but they are not finished yet.</p>
-<p>Those items focus on CI&#x2F;CD, but application development is the core, so there will be some preconditions in the software development.</p>
-<ol>
-<li><strong>Config loader</strong>: An application’s configuration may come from many different sources, for example, the default configuration file can be overwritten by environment variables, and even specify the path to a new configuration file. Take the Postgres container as an example, it is possible to create a database through <code>POSTGRES_DB</code>, and if we want to create multiple databases, then we can mount the sql files under <code>docker-entrypoint-initdb.d</code>. These rules should be part of the template when setting up a new application, so we don’t need to write each once again.</li>
-<li><strong>Feature toggle loader</strong>: The feature toggle and its use are described in <a target="_blank" rel="noopener" href="https://medium.com/better-programming/feature-toggle-introduction-68d58f5c709">my previous article</a>. Feature toggles are already a common strategy in software development, so they should be pre-defined in the similar way as the config loader.</li>
-<li><strong>Web framework</strong>: The most important thing in a microservice chassis is of course to choose the front&#x2F;back end framework. I believe that the same framework should be used cross the same organization, then the framework should be from the template.</li>
-</ol>
-<p><em><strong>Troubleshooting related</strong></em></p>
-<p>When there is a function that can be published, what happens when there is a problem in the production environment? Especially when there are a large number of microservices under the microservice architecture, it is necessary to provide sufficient observability to identify the root cause of the problem.</p>
-<ol>
-<li><strong>Distributed tracing</strong>: It is a common requirement for microservice architectures to be able to trace the processing rate between each service, and even the time share of database calls within each service, so that the entire service mesh can be mapped. There are many common tools, such as the open sourced Open Telemetry or the commercial New Relic, Elastic APM, etc. These tools require an agent to be installed in the application, and therefore the package and initialization need to be defined.</li>
-<li><strong>Logger</strong>: In order to analyze the behavior of applications, logging plays a significant role. How to record logs, how logs are collected and the format of logs are all related to the team practice, so how logger should be implemented will also be a standard process.</li>
-<li><strong>Health check</strong>: Among the tens of thousands of microservices, how to know each service is still alive? The most common practice is to define a fixed REST API for monitoring, so this fixed API will be defined by the template, but the implementation still has to be developed based on each service’s characteristics.</li>
-<li><strong>Metric exporter</strong>: Although distributed tracing is already available to collect general metrics, some application-related behaviors cannot be collected, and some distributed tracing frameworks provide the ability to customize metrics, so how the application’s custom metrics are exported also needs to be defined.</li>
-<li><strong>Local development environment</strong>: In the VM era or earlier machine era, we used to debug directly on the production environment and even reproduce the problems on it, but in the microservice era, we should develop and debug locally. After all, with thousands of microservices and many instances of each service, it is impractical to run them in the production environment, so how to develop and debug locally? I believe templates also need to provide the corresponding capabilities.</li>
-</ol>
-<p>In fact, all these items are closely related to organizational specifications or team practices, so each different organization should have a service template of its own, and there may be a corresponding template for each programming language.</p>
-<p>But the above list is the basic requirements of microservice development, and I will list some more advanced items. However, whether these advanced items are needed depends on the size of the organization and the nature of the service.</p>
-<h3 id="Nice-to-have"><a href="#Nice-to-have" class="headerlink" title="Nice-to-have"></a><code>Nice-to-have</code></h3><p>In order to build a stable, robust and secure service, there are many items to consider.</p>
-<p><em><strong>Robustness related</strong></em></p>
-<ol>
-<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/previous-versions/msp-n-p/dn589784%28v=pandp.10%29"><strong>Circuit breaker</strong></a>: One of the issues we need to consider in a microservice architecture is that when a downstream service fails, it will not cause an avalanche, i.e., a cascade failure. Circuit breaker is a common strategy we use to ensure the system will not crash even if the downstream service fails, please refer to the link for more details.</li>
-<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/previous-versions/msp-n-p/dn589798%28v=pandp.10%29"><strong>Rate limiter</strong></a>: On the other hand, when our service is faced with a large number of requests, can the service handle it? Some services may rely on external gateways to block excess traffic, but I believe that every service should know its capacity and act on excess traffic, so a rate limiter is a worthy option.</li>
-<li><strong>Authenticator</strong>: External communication sessions or JWT tokens, which require specific packages to be installed, and access control for each interface is also a topic that usually requires middlewares or decorators to be added to the API development, which should also be included in the templates. Furthermore, APIs often need to have Role-based access control, which requires domain experts to participate during development.</li>
-</ol>
-<p>I believe there are many organizations that have a practice of cutting internal and external services over a physical network, so internal services use a full trust model without any authentication or even using unencrypted channels to communicate, which is not really appropriate.</p>
-<p>In recent years, the concept of <a target="_blank" rel="noopener" href="https://www.microsoft.com/en/security/business/zero-trust">Zero Trust</a> has emerged that any service should have basic authentication capabilities to avoid unexpected access.</p>
-<p><em><strong>Security related</strong></em></p>
-<p>If the service is for external users also need security mechanisms other than authentication, including CSRF and CORS, the details and principles are not the focus of this article, but all these security features should be provided by the service template.</p>
-<ol>
-<li>CSRF</li>
-<li>CORS</li>
-</ol>
-<h3 id="Best-effort"><a href="#Best-effort" class="headerlink" title="Best-effort"></a><code>Best-effort</code></h3><p>In addition to the items listed above, a service usually requires many external dependencies, such as various databases, message queues, and so on. For example, Python with Postgres may be SQLAlchemy and nothing else, and the version number will be fixed.</p>
-<p>A complete service template should also include the various drivers used within the organization, although not every service will need to use the full toolset.</p>
-<p>Therefore, some large organizations use scaffolding to allow developers to set options when applying templates, such as whether they need databases, message queues, programming languages, etc.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*Tj9GeemUHzl9Xx8X.png"></p>
-<p>The example above is Netflix’s job generator, NEWT.</p>
-<p>A complete project can be generated with simple commands and interactive options. This is the ultimate in service templates.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In this article we have introduced the items needed to build a microservice, which <strong>should not be built manually by the developer</strong>, but rather as a turnkey solution. Ideally, the developer should be able to interactively build the entire project in one shot, depending on the requirements.</p>
-<p>Although we have listed many items, these are actually a checklist of production-ready microservices, compiled from my past experience. If there are items that you are not entirely sure what they mean, I suggest looking at the links in the article or the information in the relevant books. After all, the items listed in this article are not super tricky concepts, but rather design patterns for general purposes.</p>
-<p>Of course, if you or your organization has other items in the service templates, feel free to share them with me. I’d be glad to know more about design patterns.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/microservices-start-here-chassis-pattern-f1be783c522b">Medium</a></p>
-</blockquote>
-
+          <p>When we talk about microservices, we have to understand that the number of services within the microservices architecture is significant; in some large…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Microservice/Microservices-start-Here-Chassis-Pattern/20230212/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -432,47 +359,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Introducing-Decision-Making-Process"><a href="#Introducing-Decision-Making-Process" class="headerlink" title="Introducing Decision Making Process"></a>Introducing Decision Making Process</h3><h4 id="Top-down-and-Bottom-up-which-one-is-better"><a href="#Top-down-and-Bottom-up-which-one-is-better" class="headerlink" title="Top-down and Bottom-up, which one is better"></a>Top-down and Bottom-up, which one is better</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*g9F0dE12dKgQfnsf.png"></p>
-<p>Last time we talked about <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-make-a-technical-selection-f1b21b24c503">how to do technical selection</a>, the key is to understand the requirements completely, so that we can pick the most fit among the options. Remember, it’s the right fit, not the best, because there is no perfect solution.</p>
-<p>Nevertheless, sometimes we don’t just make one selection, we have to make a series of decisions, especially when doing a paradigm shift. For example, if we want to decompose a monolith into microservices, then in addition to making technical selections among many databases and backend frameworks, we must also make decisions about service boundaries, communication contracts, and so on.</p>
-<p>This series of decisions will ultimately achieve what we started with: decomposing the monolith.</p>
-<p>In fact, such a decision making process is called top-down decision making.</p>
-<h3 id="Top-Down-Decision-Making"><a href="#Top-Down-Decision-Making" class="headerlink" title="Top Down Decision Making"></a>Top Down Decision Making</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*Llm4KqkC_SnY9cki.png"></p>
-<p>At first, we know exactly what we are aiming for, as we evaluated microservices as a more appropriate architecture for the moment, with a high flexibility and scalability. At the same time, to avoid getting further away from the best practices, we learned the details of microservices and the steps of decomposition from various books and articles.</p>
-<p>After making a series of decisions to define the final service blueprint, that is, the <em>N</em> microservices, we then carefully develop a migration plan on how to implement those services from a monolith step by step. The whole process is established from top to bottom.</p>
-<p>When designing an architecture, we tend to use top-down decision making.</p>
-<p>The most important reason is we know exactly what to do and how to do it right. In order to avoid confusion, we set a complete plan at the beginning and implement it step by step to achieve our goal.</p>
-<p>In fact, many of my previous articles on paradigm shift were written with a top-down decision making process.</p>
-<p>These articles cover how to scale a service, how to decompose a service, and even introduce the evolution of a data architecture. The common point in all these decision making processes is to evolve the system when the current architecture encounters a problem that cannot be solved, but we know how to do it better.</p>
-<h3 id="Bottom-Up-Decision-Making"><a href="#Bottom-Up-Decision-Making" class="headerlink" title="Bottom Up Decision Making"></a>Bottom Up Decision Making</h3><p>Since there is top-down decision making, is there the opposite? Of course yes, that is, bottom-up decision making.</p>
-<p>But this is a strange process, isn’t it? We first define which services we want to do, then we decide the communication medium between the services, and finally we define the service boundaries.</p>
-<p>Well, it’s incorrect.</p>
-<p>Because in this context, a bottom-up decision process “doesn’t fit”.</p>
-<p>What kind of context is right for bottom-up decision making? Let’s take another example.</p>
-<p>Suppose we want to build a complete online environment monitoring, with the goal that any problems are detected and started to be solved before they are aware by the customer, then the customer may not even feel the problem or report it and it is solved in a very short time.</p>
-<p>First, we try to use top-down decision making to see what happens.</p>
-<p>In general, we might start building a monitoring and alerting system that generates alerts and gets people involved when any problem occurs. Hardware metrics such as CPU, memory, and network throughput are basic requirements, while service response latency, error rates, and exception logs are common software metrics.</p>
-<p>But is that enough?</p>
-<p>One very common malfunction is not covered, i.e., data consistency. In addition, I believe there are various software behavior problems that cannot be disclosed by the basic metrics.</p>
-<p>This is where the bottom-up decision process comes into play. First, we analyze the many problems that have been reported, and then set a goal of detecting the same problem next time without being reported.</p>
-<p>Through these practices, we can categorize the types of problems and the corresponding practices, and finally generate a set of rules that can be applied to achieve our original goals.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*2CTw7U-26352ihTX.png"></p>
-<p>Such a process is a classic bottom-up decision. We cannot define a complete framework to achieve our goals at the beginning, whether the scope is too large to focus or the impact level is too large to cause a big bang, so we eventually find a reasonable framework boundary by accumulating successful practices.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>The top-down and bottom-up decision making processes are fundamentally different and therefore apply in different contexts. So how do we know from the start whether to go top-down or bottom-up?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*QGEdwYUA7-Qj-TNd.png"></p>
-<p>Let me borrow the above diagram to explain, although what I want to express is not equal to the source diagram.</p>
-<p>In the context of Box 1 and Box 2, we would use top-down, and conversely, in Box 3, we would use bottom-up. As for Box 4, I believe that we rarely need to touch this box in software development.</p>
-<p>Back to the first example of decomposing a monolith, we were convinced that microservices was the most fitting approach and we understood the details of microservices and decomposing a monolith, so we landed at Box 1.</p>
-<p>Even so, we may use unfamiliar databases, software frameworks and even programming languages in the process of implementing microservices, so there must be many problems that need to be experienced, and that would land at Box 2, but that does not affect our migration plan, at most we need to make more decisions and experiment more.</p>
-<p>But if we only have a practice direction, know how to do it better, but do not have an overall view, then we will fall in Box 3. At this point, what we need to do is to accumulate more successful practices, and then find the rules to make those unknowns known.</p>
-<p>Of course, these are ideal scenarios, and most of the time we need to make additional trade-offs in terms of human resources and time, so sometimes the top-down process has to become a bottom-up process. But, no matter what the decision making process is, it is important to choose what is most appropriate at the moment.</p>
-<blockquote>
-<p><em>Never shoot for the best architecture, but rather the least worst architecture.<br> — Neal Ford</em></p>
-</blockquote>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/introducing-decision-making-process-cbb68e3b5f7">Medium</a></p>
-</blockquote>
-
+          <p>Last time we talked about how to do technical selection, the key is to understand the requirements completely, so that we can pick the most fit among the…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/Introducing-Decision-Making-Process/20230205/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -549,49 +444,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="There-are-so-many-tradeoffs-how-to-carry-on"><a href="#There-are-so-many-tradeoffs-how-to-carry-on" class="headerlink" title="There are so many tradeoffs, how to carry on?"></a>There are so many tradeoffs, how to carry on?</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*6FYZM1uKNUSB3jTu"></p>
-<p>Last week, an engineer asked me how to make a technical selection. And he provided a real-world example. Their organization wanted to implement an event-driven architecture, and there were three options available right now — MQTT, AMQP, and Kafka — but he didn’t know how to make a decision.</p>
-<p>My answer, as always, was “it depends”.</p>
-<blockquote>
-<p><em>“Everything in software architecture is a tradeoff”. — Mark Richards</em></p>
-</blockquote>
-<p>Because of the tradeoffs, there will never be a standard answer, in other words, there will never be a silver bullet.</p>
-<p>However, we always have to make a decision, what are the tradeoffs? At that moment, I turned back to him and asked.</p>
-<ul>
-<li>Do you understand your requirements completely?</li>
-<li>Do you know what these three techniques are exactly doing?</li>
-</ul>
-<p>Take message queues as an example, I have written an article previously on what use cases to consider when choosing a message queue.</p>
-<ul>
-<li>Propagation: Can fan-out be supported?</li>
-<li>Delivery: What kind of delivery guarantee does it have? At least once or exactly once?</li>
-<li>Persistence: Can messages be persisted?</li>
-<li>Consumer group: Does the receiver scale horizontally?</li>
-</ul>
-<p>These are the generic requirements for a message queue, and even if you don’t choose a message queue, listing the generic requirements for a technical stack can more or less filter out some options.</p>
-<p>Then, after filtering by generic requirements, further filtering could be done based on the specific use cases. For instance.</p>
-<ul>
-<li>Is there a large volume of messages to be written?</li>
-<li>Is there a limit to the bandwidth that can be transferred?</li>
-<li>What kind of security is required?</li>
-<li>What programming languages are expected to be integrated?</li>
-</ul>
-<p>To answer questions such as these, in addition to a precise understanding of the requirements, we must also have a clear understanding of the technical stack candidates.</p>
-<p>Therefore, architects use a similar thought process when making a technical selection to clarify requirements and learn about the technical stack, and finally make a decision. The decision is not about choosing the latest technique, or just playing around with it as if it works.</p>
-<p>Nevertheless, we will always encounter the situation that all needs are well met, after all, nowadays technology is developing rapidly, and many of our needs have already been implemented, so what should we do? Throw the dice?</p>
-<p>Wait, you can ask more questions.</p>
-<ul>
-<li>Should we maintain this technical stack ourselves or purchase a managed service?</li>
-<li>Is there a budget limit?</li>
-<li>How do we monitor it, whether we operate it ourselves or buy a managed service?</li>
-<li>Do we have any experience in using it?</li>
-</ul>
-<p>When there is no more question to ask to filter, then the last thing to do is to choose what we love and love what we choose, and not to waver from one option to another.</p>
-<p>Any technical stack from finalization to production environment must go through time, experience and learning in the process of use. If we change our choices easily, it’s hard to become an expert.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-make-a-technical-selection-f1b21b24c503">Medium</a></p>
-</blockquote>
-
+          <p>Last week, an engineer asked me how to make a technical selection. And he provided a real-world example. Their organization wanted to implement an…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/How-to-Make-a-Technical-Selection/20230122/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -668,52 +529,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Data-Pipeline-From-ETL-to-EL-Plus-T"><a href="#Data-Pipeline-From-ETL-to-EL-Plus-T" class="headerlink" title="Data Pipeline: From ETL to EL Plus T"></a>Data Pipeline: From ETL to EL Plus T</h3><h4 id="New-challenges-lead-to-new-tools-then-new-challenges"><a href="#New-challenges-lead-to-new-tools-then-new-challenges" class="headerlink" title="New challenges lead to new tools, then new challenges?"></a>New challenges lead to new tools, then new challenges?</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*bJUifR2TtbI7hmA7"></p>
-<p>In the data pipeline, we often talk about ETL, aka Extract-Transform-Load, which is actually a very simple process as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*r_MNWhwg7nVKZm-_B-2JtA.png"></p>
-<p>Given an application extracts data from a source and saves it to another data storage after some processing and conversion, this is what ETL does. This is a complete ETL process, and to be honest, most non-ETL applications are doing something like that.</p>
-<p>Let me use a simple Python example to demonstrate the implementation of ETL.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"># Open the CSV file containing the data  </span><br><span class="line">with open(&quot;orders.csv&quot;, &quot;r&quot;) as file:  </span><br><span class="line">  # Use the CSV module to read the data  </span><br><span class="line">  reader = csv.DictReader(file)  </span><br><span class="line">  </span><br><span class="line">  # Iterate over the rows in the CSV file  </span><br><span class="line">  for row in reader:  </span><br><span class="line">    # Extract the data from the row  </span><br><span class="line">    order_id = row[&quot;order_id&quot;]  </span><br><span class="line">    customer_name = row[&quot;customer_name&quot;]  </span><br><span class="line">    order_date = row[&quot;order_date&quot;]  </span><br><span class="line">    order_total = row[&quot;order_total&quot;]  </span><br><span class="line">    # Insert the data into the database  </span><br><span class="line">    cursor = db.cursor()  </span><br><span class="line">    cursor.execute(  </span><br><span class="line">      &quot;INSERT INTO orders (order_id, customer_name, order_date, order_total) VALUES (%s, %s, %s, %s)&quot;,  </span><br><span class="line">      (order_id, customer_name, order_date, order_total)  </span><br><span class="line">    )  </span><br><span class="line">    db.commit()</span><br></pre></td></tr></table></figure>
-
-<p>This is a simple ETL example, we extract each line from a CSV file (data source), and convert the order details from CSV format to the corresponding columns in the database, and finally write to the database.</p>
-<p>As the database evolves, this process also evolves, and the ETL also has a variation, ELT, which seems to be a sequential exchange of T and L. But behind the scenes, the database has actually become more powerful.</p>
-<p>Let’s continue with the above example, and see how would ELT be handled?</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">with open(&quot;orders.csv&quot;, &quot;r&quot;) as file:  </span><br><span class="line">  # Use the LOAD DATA INFILE statement to load the data into the database  </span><br><span class="line">  cursor = db.cursor()  </span><br><span class="line">  cursor.execute(  </span><br><span class="line">    &quot;LOAD DATA INFILE &#x27;orders.csv&#x27; INTO TABLE orders FIELDS TERMINATED BY &#x27;,&#x27; ENCLOSED BY &#x27;\&quot;&#x27; LINES TERMINATED BY &#x27;\n&#x27; IGNORE 1 ROWS&quot;  </span><br><span class="line">  )  </span><br><span class="line">  db.commit()</span><br></pre></td></tr></table></figure>
-
-<p>In this example, we use MySQL’s <code>LOAD DATA</code> command to write a CSV file directly into the database, converting it during the writing process, rather than converting the format first and then writing it to the database.</p>
-<p>In the data pipeline, it is actually various combinations of ETL and ELT, and eventually we will produce a data structure to fit the analysis and utilization.</p>
-<p>This process is the same concept in the big data domain, except that the data pipeline of big data multiplies a much larger volume of data and needs to face a more diverse data storage.</p>
-<h3 id="From-ETL-to-EL-plus-T"><a href="#From-ETL-to-EL-plus-T" class="headerlink" title="From ETL to EL plus T"></a>From ETL to EL plus T</h3><p>In my previous articles, we have already discussed the implementation of many big data pipeline architectures.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://betterprogramming.pub/evolutionary-data-infrastructure-4ddce2ec8a7e" title="https://betterprogramming.pub/evolutionary-data-infrastructure-4ddce2ec8a7e">Evolutionary Data Infrastructure</a></li>
-<li><a target="_blank" rel="noopener" href="https://betterprogramming.pub/real-time-data-infra-stack-73c597ed05ee" title="https://betterprogramming.pub/real-time-data-infra-stack-73c597ed05ee">The Infrastructure Stack for Real-Time Data Analysis</a></li>
-</ul>
-<p>For the data source part, we rely heavily on <a target="_blank" rel="noopener" href="https://debezium.io/">Debezium</a> to capture data changes (CDC).</p>
-<p>The process underlying Debezium is that a group of workers extracts the binlogs of various databases, restores the binlogs to the original data, and identifies the contents of the schema to be passed on to the next data storage.</p>
-<p>In other words, each data source must have a group of Debezium workers to be responsible for it.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*iMSO6zO4Wh1RgowDIeVbgA.png"></p>
-<p>When the number of data sources is large, it is a huge effort just to build and maintain the corresponding Debezium. After all, the software does not work properly when left alone, but also requires a complete monitoring and alerting mechanism, which will eventually create a huge operation overhead.</p>
-<p>In fact, E and L in ETL are the most worthless things in a pipeline. For a pipeline to be effective, the most important thing is to produce effective data based on business logic, and T should be the part we should be focusing on.</p>
-<p>However, we have to take a lot of time on E and L in the operation of the pipeline, which is not what we expect.</p>
-<p>So, is there a solution to this dilemma?</p>
-<p>Yes, absolutely, <a target="_blank" rel="noopener" href="https://airbyte.com/">Airbyte</a>, and there are many similar solutions, but Airbyte is open source and relatively easy to use.</p>
-<p>Let’s take MongoDB to Kafka as an example, as soon as the setup is done it will be like the example below.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*m2lRwue0sdFazt45.png"></p>
-<p>Airbyte can sync automatically or manually according to the settings, and it can choose incremental sync or full sync. Each sync record is listed, and the sync process can be seen after expanding logs.</p>
-<p>As a result, the creation of data pipelines is effectively simplified, and data storage can be integrated smoothly through Airbyte’s Web UI.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This article is not to promote Airbyte, nor is it to introduce the Airbyte architecture in depth, but from the standpoint of an architect, we will find that in the domain of big data, we will face various challenges, and each challenge has a corresponding solution, but also requires high learning costs.</p>
-<p>In fact, Airbyte also has its limitations, for example, the synchronization period must specify a regular time interval, such as every hour, even though it can use <a target="_blank" rel="noopener" href="https://crontab.guru/">cron representation</a>, but still limited by the fixed time, can not do the real streaming, i.e., once the data is triggered.</p>
-<p>In addition, when relying on additional tools, it can be frustrating to encounter this problem.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*bGwrLDPiDy3z6igO.png"></p>
-<p>Once the problem occurs, where to start to troubleshoot, and how to clarify the scope of the disaster, all need to experience and in-depth learning before there is a way to deal with.</p>
-<p>Learning these tools is also the biggest challenge for data engineers and data architects, there are many tools to solve many problems. However, big data is really big, and learning all tools is almost impossible.</p>
-<p>Finally, let me conclude with a picture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*5i9hq78ueoNhPD1d.jpg"></p>
-<p>What’s the next?</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/data-pipeline-from-etl-to-el-plus-t-4cbf3d5a6c1e">Medium</a></p>
-</blockquote>
-
+          <p>In the data pipeline, we often talk about ETL, aka Extract-Transform-Load, which is actually a very simple process as follows.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/Data-Pipeline-From-ETL-to-EL-Plus-T/20230108/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -790,67 +614,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="The-difference-between-the-perspective-of-a-backend-engineer-and-a-data-engineer"><a href="#The-difference-between-the-perspective-of-a-backend-engineer-and-a-data-engineer" class="headerlink" title="The difference between the perspective of a backend engineer and a data engineer"></a>The difference between the perspective of a backend engineer and a data engineer</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*B3f-c9YlGN-1Nkuc"></p>
-<p>Although I have been working with data in the past, this year, I have been working closely with data engineers and finally fully realized the concept of data-centric.</p>
-<p>We all know that applications are made up of data, so as a backend engineer or architect, we must be involved in all kinds of data storage and data structures. How to get the most efficiency out of all kinds of data storage is the goal of every backend engineer, and our focus is on maximizing the throughput of data storage with the most efficient data structures.</p>
-<p>There are many technical details involved, including but not limited to the following.</p>
-<ol>
-<li>Indexing: improve database query performance.</li>
-<li>Sharding: reduce data volume of datasets.</li>
-<li>Caching: use faster medium.</li>
-<li>Denormalization: pre-aggregate complex query results.</li>
-</ol>
-<p>But for data engineers, the focus is completely different.</p>
-<blockquote>
-<p><em>How to find the answer to a question quickly with a lot of data at hand?</em></p>
-</blockquote>
-<p>Quick here has a very different meaning to what a backend engineer cares about. Data engineers care about quickness in terms of productivity, so they can use all kinds of complex SQL queries, let’s say over 100 lines, to find the answer, even though the SQL query takes a long time.</p>
-<p>This is the opposite of what the backend engineers care about, which is the speed of response. From the backend engineer’s point of view, such a complex and time-consuming query is unimaginable.</p>
-<p>Data engineers have different data requirements in order to achieve their goals.</p>
-<ol>
-<li>ETL and ELT: make data more structured.</li>
-<li>Data Lakehouse: continuous data cleanup and compilation.</li>
-<li>Governance: manage data catalogs and lineages.</li>
-</ol>
-<p>How to organize the data from many sources into a structure that is suitable for use, and put it in an easy-to-access place and reduce the complexity of maintenance is the focus of data engineers.</p>
-<p>Therefore, let me summarize this year’s experience in one sentence.</p>
-<blockquote>
-<p><em>Only those who focus on data and care about data are data engineers.</em></p>
-</blockquote>
-<p>This is the meaning behind data-centric, and I have spent a lot of time this year learning and changing my mindset in order to understand this.</p>
-<h3 id="Data-centric-Monitoring"><a href="#Data-centric-Monitoring" class="headerlink" title="Data-centric Monitoring"></a>Data-centric Monitoring</h3><p>In fact, the concerns of backend engineers and data engineers are also reflected in the metrics of the monitoring system.</p>
-<p>The application quality metrics usually include the following key points.</p>
-<ol>
-<li>response latency</li>
-<li>throughput</li>
-<li>error rate</li>
-</ol>
-<p>However, for data applications, the quality metrics will be as follows.</p>
-<ol>
-<li>Freshness: time lag between source and landing.</li>
-<li>Completeness: whether data is lost at each stage of transformation.</li>
-<li>Correctness: similar to the above, whether each stage of transformation is correct.</li>
-</ol>
-<p>Although, both are applications, they are very different for telemetry. Of course, the underlying infrastructure is also different.</p>
-<h3 id="Data-Team-Organizations"><a href="#Data-Team-Organizations" class="headerlink" title="Data Team Organizations"></a>Data Team Organizations</h3><p>Let’s break down the composition of a data team.</p>
-<p>From my point of view, a complete data team would have at least two roles with completely different skill sets and totally different responsibilities: data engineer and data analyst.</p>
-<p>In my opinion, there is a simple dichotomy between how to differentiate these two roles.</p>
-<ul>
-<li>Data Analyst: the person who uses data to answer questions.</li>
-<li>Data Engineer: the person who generates the “data” above.</li>
-</ul>
-<p>Of course, there are two other roles that can be created depending on how the questions are answered.</p>
-<ul>
-<li>Data Scientist: the person who answers the question through himself.</li>
-<li>Machine learning engineer: answers questions through AI.</li>
-</ul>
-<p>But for a healthy data team, I believe there needs to be at least a distinction between the roles of data engineer and data analyst. Just as the focus of a backend engineer is different from that of a data engineer, the focus of a data engineer is different from that of a data analyst.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Throughout 2022, I learned a lot of new experiences and was able to find my blind spots in my domain knowledge in a new role.</p>
-<p>As an architect, I believe I still have a lot to learn, so please continue to share and discuss with me in the new year.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/my-2022-review-about-data-centric-185abf03b11b">Medium</a></p>
-</blockquote>
-
+          <p>Although I have been working with data in the past, this year, I have been working closely with data engineers and finally fully realized the concept of…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Misc/My-2022-Review-About-Data-Centric/20221229/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -927,48 +699,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Playing-Window-Function-in-Postgres"><a href="#Playing-Window-Function-in-Postgres" class="headerlink" title="Playing Window Function in Postgres"></a>Playing Window Function in Postgres</h3><h4 id="Demonstrating-some-common-practices-of-SQL-Window-Function"><a href="#Demonstrating-some-common-practices-of-SQL-Window-Function" class="headerlink" title="Demonstrating some common practices of SQL Window Function"></a>Demonstrating some common practices of SQL Window Function</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*Qz0v2k7uXZjAYaZ1"></p>
-<p>When doing ETL, we always write data into the database one batch at a time, which contains the snapshot of each batch. these snapshots are basically historical data and may contain a lot of duplicates, so how do we find the data we need in these batches?</p>
-<p>This article will use a simple scenario to describe some of our common processing methods, mainly <a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/tutorial-window.html">window function</a>.</p>
-<h3 id="User-Scenario"><a href="#User-Scenario" class="headerlink" title="User Scenario"></a>User Scenario</h3><p>Suppose a company uses a BPM system to manage employee changes and salary changes, then a simple BPM system will usually have two tables with the details of the employee and the salary of each person as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*QMUMLc5QuFJs2vuR0IcgFQ.png"></p>
-<p>When working with relational databases, we usually normalize the data, i.e., we plan the tables in terms of requirement dimensions and keep only the necessary fields, which are related to each other by foreign keys.</p>
-<p>But in the data analysis context, we often need a fact table, which means everything is aggregated together. An example of a fact table for salary analysis might look like the following.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_hPyMFxp41l67vOM0n6imA.png"></p>
-<p>The common practice in aggregation is batch processing ETL, where each time the required columns are fetched from the employee details table and salary table and saved for later analysis such as salary increase trend. The fact table after the ETL aggregation is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*hLFP6AMHFWqcml1N.png"></p>
-<p>This is an ETL for batch processing in days, and the two tables will be aggregated every day, so there will be <code>job_process_id</code> for batch processing and <code>create_time</code> for data creation.</p>
-<p>Here is the SQL used in the example.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> <span class="keyword">TABLE</span> &quot;public&quot;.&quot;cdc_test&quot; (  </span><br><span class="line">	&quot;id&quot; serial <span class="keyword">NOT</span> <span class="keyword">NULL</span>,  </span><br><span class="line">	&quot;create_time&quot; <span class="type">DATE</span> <span class="keyword">NOT</span> <span class="keyword">NULL</span>,  </span><br><span class="line">	&quot;job_process_id&quot; <span class="type">INT</span> <span class="keyword">NOT</span> <span class="keyword">NULL</span>,  </span><br><span class="line">	&quot;empid&quot; <span class="type">INT</span> <span class="keyword">NOT</span> <span class="keyword">NULL</span>,  </span><br><span class="line">	&quot;ename&quot; <span class="type">VARCHAR</span>(<span class="number">100</span>) <span class="keyword">NOT</span> <span class="keyword">NULL</span>,  </span><br><span class="line">	&quot;sal&quot; <span class="type">INT</span> <span class="keyword">NOT</span> <span class="keyword">NULL</span>,  </span><br><span class="line">	<span class="keyword">PRIMARY</span> KEY (&quot;id&quot;)  </span><br><span class="line">);  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">INSERT</span> <span class="keyword">INTO</span> &quot;public&quot;.&quot;cdc_test&quot; (&quot;id&quot;, &quot;create_time&quot;, &quot;job_process_id&quot;, &quot;empid&quot;, &quot;ename&quot;, &quot;sal&quot;) <span class="keyword">VALUES</span>  </span><br><span class="line">(<span class="number">1</span>, <span class="string">&#x27;2018-12-10&#x27;</span>, <span class="number">111</span>, <span class="number">1</span>, <span class="string">&#x27;Ravi&#x27;</span>, <span class="number">3000</span>),  </span><br><span class="line">(<span class="number">2</span>, <span class="string">&#x27;2018-12-10&#x27;</span>, <span class="number">111</span>, <span class="number">2</span>, <span class="string">&#x27;Raj&#x27;</span>, <span class="number">4000</span>),  </span><br><span class="line">(<span class="number">3</span>, <span class="string">&#x27;2018-12-10&#x27;</span>, <span class="number">111</span>, <span class="number">3</span>, <span class="string">&#x27;Ram&#x27;</span>, <span class="number">5000</span>),  </span><br><span class="line">(<span class="number">4</span>, <span class="string">&#x27;2018-12-11&#x27;</span>, <span class="number">112</span>, <span class="number">1</span>, <span class="string">&#x27;Ravi&#x27;</span>, <span class="number">3000</span>),  </span><br><span class="line">(<span class="number">5</span>, <span class="string">&#x27;2018-12-11&#x27;</span>, <span class="number">112</span>, <span class="number">2</span>, <span class="string">&#x27;Raj&#x27;</span>, <span class="number">4000</span>),  </span><br><span class="line">(<span class="number">6</span>, <span class="string">&#x27;2018-12-11&#x27;</span>, <span class="number">112</span>, <span class="number">3</span>, <span class="string">&#x27;Ram&#x27;</span>, <span class="number">5000</span>),  </span><br><span class="line">(<span class="number">7</span>, <span class="string">&#x27;2018-12-11&#x27;</span>, <span class="number">112</span>, <span class="number">4</span>, <span class="string">&#x27;Srini&#x27;</span>, <span class="number">6500</span>),  </span><br><span class="line">(<span class="number">8</span>, <span class="string">&#x27;2018-12-12&#x27;</span>, <span class="number">113</span>, <span class="number">1</span>, <span class="string">&#x27;Ravi&#x27;</span>, <span class="number">7000</span>),  </span><br><span class="line">(<span class="number">9</span>, <span class="string">&#x27;2018-12-12&#x27;</span>, <span class="number">113</span>, <span class="number">2</span>, <span class="string">&#x27;Raj&#x27;</span>, <span class="number">4000</span>),  </span><br><span class="line">(<span class="number">10</span>, <span class="string">&#x27;2018-12-12&#x27;</span>, <span class="number">113</span>, <span class="number">3</span>, <span class="string">&#x27;Ram&#x27;</span>, <span class="number">5000</span>),  </span><br><span class="line">(<span class="number">11</span>, <span class="string">&#x27;2018-12-12&#x27;</span>, <span class="number">113</span>, <span class="number">4</span>, <span class="string">&#x27;Srini&#x27;</span>, <span class="number">6500</span>);</span><br></pre></td></tr></table></figure>
-
-<p>In this example there are two state changes.</p>
-<ol>
-<li>Srini was on board on 2018-12-11.</li>
-<li>Ravi got a pay raise on 2018-12-12.</li>
-</ol>
-<h3 id="Get-the-latest-state"><a href="#Get-the-latest-state" class="headerlink" title="Get the latest state"></a>Get the latest state</h3><p>As we can see from the above figure, the fact table generated by ETL will contain a lot of duplicate data, if we need to know the current state and to exclude duplicates, how to do? This is where the window function comes into play.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span>  </span><br><span class="line">  t.<span class="operator">*</span>  </span><br><span class="line"><span class="keyword">FROM</span> (  </span><br><span class="line">  <span class="keyword">SELECT</span>  </span><br><span class="line">    cdc_test.<span class="operator">*</span>,  </span><br><span class="line">    (<span class="built_in">ROW_NUMBER</span>() <span class="keyword">OVER</span> (<span class="keyword">PARTITION</span> <span class="keyword">BY</span> empid,  </span><br><span class="line">      ename <span class="keyword">ORDER</span> <span class="keyword">BY</span> create_time <span class="keyword">DESC</span>)) <span class="keyword">AS</span> seqnum  </span><br><span class="line">  <span class="keyword">FROM</span>  </span><br><span class="line">    cdc_test) t  </span><br><span class="line"><span class="keyword">WHERE</span>  </span><br><span class="line">  t.seqnum <span class="operator">=</span> <span class="number">1</span>;</span><br></pre></td></tr></table></figure>
-
-<p>By using <code>PARTITION BY</code> to lock the fixed columns <code>(empid, ename)</code>, and sorting the time in reverse order, we can know the first one will be the latest state.</p>
-<p>The result is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*zyjNnsBEAks_-J5tXgns8w.png"></p>
-<h3 id="Get-changes-per-salary"><a href="#Get-changes-per-salary" class="headerlink" title="Get changes per salary"></a>Get changes per salary</h3><p>With the latest state, we usually still want to know about every salary change. We can still achieve our goal through the window function.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span>  </span><br><span class="line">  t.<span class="operator">*</span>  </span><br><span class="line"><span class="keyword">FROM</span> (  </span><br><span class="line">  <span class="keyword">SELECT</span>  </span><br><span class="line">    cdc_test.<span class="operator">*</span>,  </span><br><span class="line">    (<span class="built_in">ROW_NUMBER</span>() <span class="keyword">OVER</span> (<span class="keyword">PARTITION</span> <span class="keyword">BY</span> empid,  </span><br><span class="line">      ename,  </span><br><span class="line">      sal <span class="keyword">ORDER</span> <span class="keyword">BY</span> create_time)) <span class="keyword">AS</span> seqnum  </span><br><span class="line">  <span class="keyword">FROM</span>  </span><br><span class="line">    cdc_test) t  </span><br><span class="line"><span class="keyword">WHERE</span>  </span><br><span class="line">  t.seqnum <span class="operator">=</span> <span class="number">1</span></span><br></pre></td></tr></table></figure>
-
-<p>This time, we <code>PARTITION BY</code> to lock the target is <code>(empid, ename, sal)</code>, because we want to treat the same three columns as the same group, then once the <code>sal</code> changes will create a new group.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*LQjrIjHXJzm3ZX96.png"></p>
-<p>From the results, we can see that Ravi got one raise, from 3000 to 7000.</p>
-<h3 id="Get-changes-per-salary-and-include-the-result-before-salary-increase"><a href="#Get-changes-per-salary-and-include-the-result-before-salary-increase" class="headerlink" title="Get changes per salary and include the result before salary increase"></a>Get changes per salary and include the result before salary increase</h3><p>In the above two examples, we only use <code>ROW_NUMBER()</code>, but in fact there are many other functions available in the window function.</p>
-<p>This time, we not only want to get the salary change, but also want the query result to include the column before the salary increase, so we can use <code>LAG()</code>.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span>  </span><br><span class="line">  t.<span class="operator">*</span>  </span><br><span class="line"><span class="keyword">FROM</span> (  </span><br><span class="line">  <span class="keyword">SELECT</span>  </span><br><span class="line">    cdc_test.<span class="operator">*</span>,  </span><br><span class="line">    (<span class="built_in">LAG</span>(sal) <span class="keyword">OVER</span> (<span class="keyword">PARTITION</span> <span class="keyword">BY</span> empid,  </span><br><span class="line">      ename <span class="keyword">ORDER</span> <span class="keyword">BY</span> create_time)) <span class="keyword">AS</span> prev_sal  </span><br><span class="line">  <span class="keyword">FROM</span>  </span><br><span class="line">    cdc_test) t  </span><br><span class="line"><span class="keyword">WHERE</span>  </span><br><span class="line">  prev_sal <span class="keyword">IS</span> <span class="keyword">NULL</span>  </span><br><span class="line">  <span class="keyword">OR</span> prev_sal <span class="operator">&lt;&gt;</span> sal;</span><br></pre></td></tr></table></figure>
-
-<p>Similar to the above, except that another window function is used and the <code>WHERE</code> clause is changed.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*5rPkg0n2qAQnr8dp.png"></p>
-<p>Now we can see a new column.</p>
-<h3 id="Reference"><a href="#Reference" class="headerlink" title="Reference"></a>Reference</h3><blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/playing-window-function-in-postgres-1eb7bb781f8e">Medium</a></p>
-</blockquote>
-
+          <p>When doing ETL, we always write data into the database one batch at a time, which contains the snapshot of each batch. these snapshots are basically…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Database/Playing-Window-Function-in-Postgres/20221225/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1045,96 +784,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Three-Pagination-Approaches-with-SQL-and-ElasticSearch-Demonstration"><a href="#Three-Pagination-Approaches-with-SQL-and-ElasticSearch-Demonstration" class="headerlink" title="Three Pagination Approaches with SQL and ElasticSearch Demonstration"></a>Three Pagination Approaches with SQL and ElasticSearch Demonstration</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*z_KdwaWl6y2DMX6w"></p>
-<p>Pagination is a common technique for web page presentation. When there is a lot of returned data, either to reduce the load on the backend or to improve the user experience, it is usually a good idea to limit the amount of presentation and keep the option to continue browsing.</p>
-<p>Here’s a quick look at the most common appearance.</p>
-<p><code>&lt; [1] | 2 | 3 | 4 | ... &gt;</code></p>
-<p>The user can know the current page number, choose the previous or next page, or even jump directly to the specified page. There are three types of pagination approaches as follows.</p>
-<ul>
-<li>Offset Pagination</li>
-<li>Keyset Pagination</li>
-<li>Cursor-based Pagination</li>
-</ul>
-<p>But this article is to introduce ElasticSearch pagination, so I will briefly describe these three.</p>
-<h3 id="Offset-Pagination"><a href="#Offset-Pagination" class="headerlink" title="Offset Pagination"></a>Offset Pagination</h3><p>This is the most common pagination pattern, and let’s represent it in SQL.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span>  </span><br><span class="line"><span class="keyword">FROM</span> table_name  </span><br><span class="line">LIMIT <span class="number">10</span> <span class="keyword">OFFSET</span> <span class="number">20</span>;</span><br></pre></td></tr></table></figure>
-
-<p>Suppose there are 10 records on one page, then we can get the result of the third page by this command. Use <code>LIMIT</code> to limit the number of records per page and use <code>OFFSET</code> to jump to the specified page.</p>
-<p>There are many advantages of such a pagination.</p>
-<ol>
-<li>It is very easy to implement, as well as very intuitive.</li>
-<li>It is possible to jump to a random page.</li>
-</ol>
-<p>But the disadvantages are also obvious.</p>
-<ol>
-<li>Performance is a problem.</li>
-</ol>
-<p>Why is there a performance problem?</p>
-<p>In the above example, it looks like we only need to take 10 records from the database, but in fact, the database will take 30 records and discard the first 20 records. When <code>OFFSET</code> is very large then the database will still take all the records and create a lot of overhead.</p>
-<h3 id="Keyset-Pagination"><a href="#Keyset-Pagination" class="headerlink" title="Keyset Pagination"></a>Keyset Pagination</h3><p>In order to solve the performance problem, we have the keyset pagination approach.</p>
-<p>We still use SQL as an example, following the above scenario, we limit the number of records per page to 10 and take the third page.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span>  </span><br><span class="line"><span class="keyword">FROM</span> table_name  </span><br><span class="line"><span class="keyword">WHERE</span> id <span class="operator">&gt;</span> <span class="number">20</span>  </span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> id  </span><br><span class="line">LIMIT <span class="number">10</span>;</span><br></pre></td></tr></table></figure>
-
-<p>Using <code>LIMIT</code> to limit the number of records per page is the same as above, except that we first sort by <code>ORDER BY</code> and then set the starting position by <code>WHERE</code> instead of <code>OFFSET</code>. In this way, we can get the third page without taking 30 records.</p>
-<p>There are several implementation details that must be paid attention.</p>
-<ol>
-<li>Must be able to sort quickly, in the case of relational databases, the columns to be sorted must have indexes.</li>
-<li>Where do the <code>WHERE</code> clause come from? It can be from the frontend with the last position of pages, or it can be the backend through some storage mechanism.</li>
-</ol>
-<p>Of course, there are advantages and disadvantages to such a pagination. The advantages are as follows.</p>
-<ol>
-<li>It works well when implemented correctly, e.g., on index columns.</li>
-<li>It can run on very large data sets.</li>
-</ol>
-<p>But these advantages come at a price.</p>
-<ol>
-<li>difficult to implement</li>
-<li>no way to jump to random pages</li>
-</ol>
-<p>I believe the first drawback is easy to understand, after all, it is not a very intuitive approach, the <code>WHERE</code> clause is determined by engineering methods.</p>
-<p>The second drawback is to jump to a specific page, there must be a correct <code>WHERE</code> clause, but this <code>WHERE</code> clause depends on the last page jump result, whether it is frontend or backend processing. Therefore, users cannot jump pages as they wish.</p>
-<h3 id="Cursor-based-Pagination"><a href="#Cursor-based-Pagination" class="headerlink" title="Cursor-based Pagination"></a>Cursor-based Pagination</h3><p>This is an advanced version of keyset pagination, which is actually a special case of cursor-based pagination.</p>
-<p>A cursor is an object defined by the engineering side to mark where the pagination starts. There are several common types of cursors.</p>
-<ol>
-<li>Encoded cursor, such as base64. Suppose the cursor is <code>eyJpZCI6IDIwfQ==</code>, then we will find out it is a JSON format string and the specified <code>id</code> is 20.</li>
-<li>Token cursor, the backend generates a token for each search result and stores the token, the frontend can use the token to specify the jump page, the backend can know where to start from based on the token.</li>
-</ol>
-<p>No matter which cursor is used, the backend still uses the keyset pagination mechanism for pagination.</p>
-<p>The advantages and disadvantages of cursor-based pagination are fully inherited from keyset pagination, but cursor has the extra advantage that cursor can store more information, such as session timeout, user privilege, etc.</p>
-<h3 id="How-about-ElasticSearch"><a href="#How-about-ElasticSearch" class="headerlink" title="How about ElasticSearch"></a>How about ElasticSearch</h3><p>The examples above use SQL as an example, but in fact ElasticSearch supports these methods as well.</p>
-<p>Here is an example of offset pagination.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">GET /index_name/_search  </span><br><span class="line">&#123;  </span><br><span class="line">  &quot;from&quot;: 20,  </span><br><span class="line">  &quot;size&quot;: 10,  </span><br><span class="line">  &quot;query&quot;: &#123;  </span><br><span class="line">    &quot;match_all&quot;: &#123;&#125;  </span><br><span class="line">  &#125;  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>Similar to the principle of SQL, <code>from</code> is used to specify where to start, and <code>size</code> is used to limit the number of records per page. Then, of course, there are also scalability limitations, and moreover, ElasticSearch directly limits the maximum amount of <code>from</code> and <code>size</code> in order to avoid poorly performing queries from affecting the health of the cluster.</p>
-<ul>
-<li>max_result_window: The maximum amount of data that can be searched at once, the default is 10000. If <code>from + size &gt; 10000</code>, it will directly return an error.</li>
-</ul>
-<p>How to solve it? Use the keyword <code>search_after</code> for keyset pagination.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line">GET index_name/_search  </span><br><span class="line">&#123;  </span><br><span class="line">  &quot;size&quot;: 10,  </span><br><span class="line">  &quot;sort&quot;: [  </span><br><span class="line">    &#123;  </span><br><span class="line">      &quot;id&quot;: &#123;  </span><br><span class="line">        &quot;order&quot;: &quot;asc&quot;  </span><br><span class="line">      &#125;  </span><br><span class="line">    &#125;,  </span><br><span class="line">  ],  </span><br><span class="line">  &quot;query&quot;: &#123;  </span><br><span class="line">    &quot;match_all&quot;: &#123;&#125;  </span><br><span class="line">  &#125;,  </span><br><span class="line">  &quot;search_after&quot;: [  </span><br><span class="line">    20  </span><br><span class="line">  ]  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>This is a typical implementation of keyset pagination on ElasticSearch.</p>
-<p>So does ElasticSearch have support for cursor-based pagination? Yes, and unlike SQL, you have to implement your own cursor in the application. ElasticSearch already has its own cursor mechanism, called the <a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/current/scroll-api.html">Scroll API</a>.</p>
-<p>The principle is to create a snapshot of the current query and jump to the next page by calling <code>scroll</code> every time. A practical example would look like the following one.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">POST index_name/_search?scroll=1m  </span><br><span class="line">&#123;  </span><br><span class="line">  &quot;size&quot;: 10,  </span><br><span class="line">  &quot;sort&quot;: [  </span><br><span class="line">    &#123;  </span><br><span class="line">      &quot;id&quot;: &#123;  </span><br><span class="line">        &quot;order&quot;: &quot;asc&quot;  </span><br><span class="line">      &#125;  </span><br><span class="line">    &#125;,  </span><br><span class="line">  ],  </span><br><span class="line">  &quot;query&quot;: &#123;  </span><br><span class="line">    &quot;match_all&quot;: &#123;&#125;  </span><br><span class="line">  &#125;  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>This will get a response with <code>_scroll_id</code>, and then we can jump to the next page just by using this <code>_scroll_id</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">POST /_search/scroll  </span><br><span class="line">&#123;  </span><br><span class="line">  &quot;scroll&quot;: &quot;1m&quot;,  </span><br><span class="line">  &quot;scroll_id&quot;: &quot;OXOXQQ==&quot;  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>Since it is a cursor-based pagination, we cannot specify which page we want to jump to, we can only keep going to the next page until there is no result.</p>
-<p>Because <code>Scroll API</code> is a snapshot of the current query result, so we must carefully choose the TTL or delete the snapshot after finishing, otherwise it will occupy the hard drive space.</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">DELETE</span> <span class="operator">/</span>_search<span class="operator">/</span><span class="keyword">scroll</span>  </span><br><span class="line">&#123;  </span><br><span class="line">  &quot;scroll_id&quot; : &quot;OXOXQQ==&quot;  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>In the new version of ElasticSearch, it is no longer recommended to use Scroll API for deep pagination, instead, another new mechanism (released after 7.10), <a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/current/point-in-time-api.html">PIT (Point In Time)</a>.</p>
-<p>PIT works similarly to Scroll API, but is more flexible and better optimized for performance.</p>
-<p>Scroll API takes a snapshot of a single query and can only jump pages on that snapshot, but PIT takes a snapshot of the current data set and can do anything after getting the snapshot, not just jump pages.</p>
-<p>However, this is not related to the pagination, so I will not dive into PIT in this article.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In general, there are two major types of pagination, offset pagination and keyset pagination, and only keyset pagination can run on big data, but if you want to jump pages randomly, only offset pagination can, which is a trade-off.</p>
-<p>In fact, in a big data scenario, if the feature requirements strictly define the maximum number of pages, then even using offset pagination will not affect performance.</p>
-<p>Therefore, it is not just a technical decision to choose the implementation method, but more often a trade-off in terms of feature requirements. Nevertheless, engineers should know if there is a requirement for random page jumping on big data without page limit, it is time to say no, please clearly reject.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/explaining-pagination-in-elasticsearch-3ac59656fdd2">Medium</a></p>
-</blockquote>
-
+          <p>Pagination is a common technique for web page presentation. When there is a lot of returned data, either to reduce the load on the backend or to improve…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Elasticsearch/Explaining-Pagination-in-ElasticSearch/20221218/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1211,77 +869,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="How-to-Determine-API-Slow-Downs"><a href="#How-to-Determine-API-Slow-Downs" class="headerlink" title="How to Determine API Slow Downs"></a>How to Determine API Slow Downs</h3><h4 id="A-statistical-solution-to-know-if-its-time-to-refactor-your-code"><a href="#A-statistical-solution-to-know-if-its-time-to-refactor-your-code" class="headerlink" title="A statistical solution to know if its time to refactor your code"></a>A statistical solution to know if its time to refactor your code</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*78o50Oz16WdfGi3Z"></p>
-<p>API slowdown has a great impact on the user experience or even loss of trust, so we always want to know the latency as early as possible.</p>
-<p>Therefore, it is common to integrate performance tests and measurement benchmarks into automation testing.</p>
-<p>But the concept of slow is very difficult to evaluate.</p>
-<ul>
-<li>Did it happen by accident? Or is it an ongoing status?</li>
-<li>Is it caused by the experimental environment? Or is it a side effect of the code?</li>
-<li>Is it the result of increased features? Or is it a defect?</li>
-</ul>
-<p>It is difficult to have a clear answer to these questions.</p>
-<p>Assuming we have a way to detect “slow”, then we will send an alarm or a report. But if it’s just a “coincidence” or a false alarm caused by experimental environments, eventually people will try to ignore these signals.</p>
-<p>In addition, it is to be expected that APIs will slow down as features are added. When we have more parameters, more business logic, and more <code>if-else</code>, it’s no wonder that the response time slows down.</p>
-<p>Furthermore, if we use threshold to avoid the above problem, then when we really recognize API slowdown, we won’t know what the root cause of the slowdown is.</p>
-<p>All these factors make the task of detecting API slowdowns extremely hard.</p>
-<h3 id="It’s-time-for-statistics-to-come-into-play"><a href="#It’s-time-for-statistics-to-come-into-play" class="headerlink" title="It’s time for statistics to come into play"></a>It’s time for statistics to come into play</h3><p>To address the mentioned issues, let’s summarize the requirements.</p>
-<ol>
-<li>to be able to know specifically when the problem occurs</li>
-<li>to be able to allow accidental outliers</li>
-<li>to be able to avoid the normal phenomenon of slow rise</li>
-<li>to be able to issue alarms</li>
-</ol>
-<p>First, let’s look at a diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*tMj_LdNdjVQMAMAY.png"></p>
-<ul>
-<li>The horizontal axis indicates each test, which can be considered as time or release version, or even if integrated into CI&#x2F;CD pipeline, that is each commit.</li>
-<li>The vertical axis is the latency of the target tests.</li>
-<li>The red line is the main character of this article, Linear Regression.</li>
-</ul>
-<p>From the diagram, we can know before a certain time, basically the latency is slowly increasing, but after a certain time, the whole latency is rapidly increasing. And that time point is the problem we want to know.</p>
-<p>Perhaps you will say, it is easy to find out by the naked eye by looking at the numbers each time? After all, it is quite intuitive.</p>
-<p>The key is the scale of the latency. If the average of the data points from the group below is 0.1 seconds, and the group behind is 0.2 seconds, will you still feel very intuitive?</p>
-<p>Therefore, we need a brain-friendly standard, i.e., linear regression.</p>
-<p>Through linear regression, we can know the overall trend of the data set is up. However, this is not enough, because just knowing that the trend is up does not mean we can judge whether it is normal or abnormal.</p>
-<p>The group of dense data points in the front is also up, so how can we determine that the trend is abnormal and the front is normal?</p>
-<p>Let’s look at another diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*2xL-leRQxaIq25eB.png"></p>
-<p>Question: Is the latency of this diagram normal or abnormal?</p>
-<p>It looks very similar to the previous diagram, there is a clear upward trend, so it should be abnormal, right? Really?</p>
-<p>Let’s add some reference points and zoom out a bit.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*tlEi8HA7jn8aX-MG.png"></p>
-<p>Have you found? The diagram above is actually a normal part of the original diagram, just a slow rise.</p>
-<p>By simply doing linear regression analysis on a single data set, we may get wrong conclusions because we have no benchmark for comparison and cannot tell whether it is a natural phenomenon caused by increased features or a problem caused by defects.</p>
-<h3 id="Solution"><a href="#Solution" class="headerlink" title="Solution"></a>Solution</h3><p>Back to our question, how can we detect the problem as early as possible without false positives?</p>
-<p>First, we need to choose a reference point, e.g., one day ago. Then, we perform a linear regression on the entire data to get a red line. Of course, we also need to perform a linear regression on the data before the reference point, which will lead to the green line.</p>
-<p>The slope of the red line and the green line is used to calculate the angle as the judgment basis. In other words, when the angle between the red line and the green line is larger, then it is more likely to be abnormal.</p>
-<p>Therefore, the threshold for setting an alarm is neither the latency itself nor the slope, but the angle of the two lines.</p>
-<p>Given the slopes of the two lines are k1 and k2, then the formula for the angle θ is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*yVcX05DNgFQgVvX1yJQEtw.png"></p>
-<p>In Python, it would be:</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> math  </span><br><span class="line">thera = math.degrees(math.atan2(<span class="built_in">abs</span>(k2 - k1), <span class="built_in">abs</span>(<span class="number">1</span> + k1 * k2)))  </span><br><span class="line"><span class="comment"># atan2 does not need to handle denominator zero error cases  </span></span><br><span class="line"><span class="comment"># If we use atan  </span></span><br><span class="line"><span class="comment"># we need to solve the case where k1 * k2 is equal to -1 first</span></span><br></pre></td></tr></table></figure>
-
-<p>We can do several experiments with simulated values to get our ideal alarm threshold.</p>
-<p>Finally, in addition to the angle threshold, we also need another alarm indicator, which is the upper bound of the allowed latency.</p>
-<p>Why do we need to set an upper bound?</p>
-<p>Because if our latency keeps increasing in a green line trend, one day it will reach an unacceptable value, but if we just set the angle threshold, we will never know how bad the situation is until we have a disaster on the production.</p>
-<p>Finally, the following is an example of how to compute linear regression in Python.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np  </span><br><span class="line"><span class="keyword">from</span> sklearn.linear_model <span class="keyword">import</span> LinearRegression  </span><br><span class="line">  </span><br><span class="line"><span class="comment"># raw_x and raw_y are the results of each test  </span></span><br><span class="line"><span class="comment"># raw_x can be a time, version or commit normalization  </span></span><br><span class="line"><span class="comment"># raw_y are latencies  </span></span><br><span class="line">x = np.array(raw_x)[:, np.newaxis]  </span><br><span class="line">y = np.array(raw_y)[:, np.newaxis]  </span><br><span class="line">  </span><br><span class="line">bfl = LinearRegression()  </span><br><span class="line">bfl.fit(x,y)  </span><br><span class="line">y_pred = bfl.predict(x)  </span><br><span class="line">  </span><br><span class="line">slope = bfl.coef_[<span class="number">0</span>, <span class="number">0</span>]</span><br></pre></td></tr></table></figure>
-
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>So, how do we know if the API is slowing down? We need two alerts.</p>
-<ol>
-<li>the angle between the current data line and the data line of the reference point after linear regression.</li>
-<li>the maximum upper bound of the latency.</li>
-</ol>
-<p>When we have these two alarms, we can know exactly when the code is causing problems and if it is time to refactor the system.</p>
-<p>In fact, this is a statistical approach to achieve the goal, but there are still some drawbacks to this. For example, how to set the threshold value of the slope angle? How to choose the reference point? What is the statistical range to be chosen? All these questions require experiments to find the answers.</p>
-<p>Therefore, the most effective way is to introduce machine learning into the system of latency analysis, and judge whether the current result is normal or abnormal through the prediction model, rather than through human settings. It’s more difficult for humans to make judgments than machines.</p>
-<p>However, to build a machine learning model requires corresponding domain knowledge and skills, which may not be suitable for small organizations, so linear regression is a reliable and low-cost solution.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-know-api-is-slowing-down-2957b9e1341d">Medium</a></p>
-</blockquote>
-
+          <p>API slowdown has a great impact on the user experience or even loss of trust, so we always want to know the latency as early as possible.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Testing/How-to-Determine-API-Slow-Downs/20221211/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1358,109 +954,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="The-Infrastructure-Stack-for-Real-Time-Data-Analysis"><a href="#The-Infrastructure-Stack-for-Real-Time-Data-Analysis" class="headerlink" title="The Infrastructure Stack for Real-Time Data Analysis"></a>The Infrastructure Stack for Real-Time Data Analysis</h3><h4 id="A-look-at-the-popular-options-available"><a href="#A-look-at-the-popular-options-available" class="headerlink" title="A look at the popular options available"></a>A look at the popular options available</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*OR8t-ZiGcCm7-DPH"></p>
-<p>Previously, we introduced the <a target="_blank" rel="noopener" href="https://betterprogramming.pub/evolutionary-data-infrastructure-4ddce2ec8a7e">evolution of data infrastructure</a>, where we evolved the original data monolith step by step into an architecture that can support both real time analysis and various data governance.</p>
-<p>However, in that article, we didn’t cover what technical selections were available but only a high-level view of the architecture evolution process.</p>
-<p>In this article, we will focus on the stack of real-time analysis and list some hot or gradually popular options.</p>
-<h3 id="Real-Time-Infra"><a href="#Real-Time-Infra" class="headerlink" title="Real-Time Infra"></a>Real-Time Infra</h3><p>Before starting, let’s briefly introduce the whole architecture of real-time analysis.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*40ZENKJxciSlfoCmma66TA.png"></p>
-<p>As we mentioned before, the core of the entire real-time infrastructure is streaming.</p>
-<p>In order to quickly process all events from event producers, streaming plays an important role, and within streaming, there are stream platforms and stream processors. Stream platform is the broker of streaming, which is used to store and distribute streams to processors. And the processor will send the stream back to the platform after processing the stream.</p>
-<blockquote>
-<p><em>Why don’t processors deliver the streams directly backwards?</em></p>
-</blockquote>
-<p>Because the stream may go through more than one processor. To complete a full use case, the stream may go through many processors, each of them focusing on what they are intended to do. This is the same concept as a data pipeline.</p>
-<p>When the streaming is processed, it is persisted and is available for users as needed. Therefore, the serving layer must be a data store with high throughput and provide a variety of complex queries. For this requirement, traditional RDBMS cannot meet the throughput requirements, so the serving layer is usually not a relational database.</p>
-<p>The final front is for presenting the data to the end-user, which can be tables, diagrams, or even a complete report.</p>
-<h3 id="Event-Producer"><a href="#Event-Producer" class="headerlink" title="Event Producer"></a>Event Producer</h3><p>We already know that event producer are responsible for generating various “events”, but what kinds of events exactly are there?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*iMhg-dW7SAXHR57z-9GenQ.png"></p>
-<p>There are three types.</p>
-<ul>
-<li>Existing OLTP database</li>
-<li>Event tracker</li>
-<li>Language SDK</li>
-</ul>
-<h4 id="Existing-OLTP-database"><a href="#Existing-OLTP-database" class="headerlink" title="Existing OLTP database"></a><em><strong>Existing OLTP database</strong></em></h4><p>Any system will have a database, whether it is a relational database or a NoSQL database, and as long as the application has storage requirements, it will use the database that suits its needs.</p>
-<p>To capture data changes from these databases and deliver them to the streaming platform, we often use <a target="_blank" rel="noopener" href="https://debezium.io/">Debezium</a>.</p>
-<h4 id="Event-tracker"><a href="#Event-tracker" class="headerlink" title="Event tracker"></a><em><strong>Event tracker</strong></em></h4><p>When a user operates a system, whether it is a web frontend or a mobile application, we always want to capture those events for subsequent analysis of user behavior.</p>
-<p>We want the trackers to be able to digest the rapidly generated events for us, but we also want them to have some customization, such as enriching the events. Therefore, plug-ins and customization will be a priority when selecting a tracker.</p>
-<p>Common options are listed below.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://segment.com/">TWILIO segment</a></li>
-<li><a target="_blank" rel="noopener" href="https://snowplow.io/">SNOWPLOW</a></li>
-</ul>
-<p><code>SNOWPLOW</code> provides an open source version, while <code>segment</code> does not.</p>
-<h4 id="Language-SDK"><a href="#Language-SDK" class="headerlink" title="Language SDK"></a><em><strong>Language SDK</strong></em></h4><p>The last is the events generated by various application backends, which are delivered through the SDK provided by the stream platform. The technical selection here will depend on the stream platform and the programming language in use.</p>
-<h3 id="Stream-Platform"><a href="#Stream-Platform" class="headerlink" title="Stream Platform"></a>Stream Platform</h3><p>The concept of stream platform is very simple, it is a broker with high throughput.</p>
-<p>The most common option is <a target="_blank" rel="noopener" href="https://kafka.apache.org/">Kafka</a>, but there are also various open-source software and managed services. By the way, the following order does not represent the recommendation order.</p>
-<h4 id="Open-Source"><a href="#Open-Source" class="headerlink" title="Open Source"></a><em><strong>Open Source</strong></em></h4><ul>
-<li><a target="_blank" rel="noopener" href="https://redpanda.com/">Redpanda</a></li>
-<li><a target="_blank" rel="noopener" href="https://pulsar.apache.org/">Apache Pulsar</a></li>
-</ul>
-<h4 id="Managed-Service"><a href="#Managed-Service" class="headerlink" title="Managed Service"></a><em><strong>Managed Service</strong></em></h4><ul>
-<li>AWS Kinesis</li>
-<li>GCP Pub&#x2F;Sub</li>
-<li>Azure Event Hub</li>
-<li><a target="_blank" rel="noopener" href="https://www.confluent.io/">Confluent</a></li>
-<li><a target="_blank" rel="noopener" href="https://upstash.com/">upstash</a></li>
-<li><a target="_blank" rel="noopener" href="https://ably.com/">ably</a></li>
-<li><a target="_blank" rel="noopener" href="https://solace.com/">solace</a></li>
-</ul>
-<h3 id="Stream-Processor"><a href="#Stream-Processor" class="headerlink" title="Stream Processor"></a>Stream Processor</h3><p>A stream processor, as the name implies, is a role that handles streams. It must have scalability, availability, and fault tolerance, and the ability to support various data sources and sinks is also an important consideration.</p>
-<p>The <a target="_blank" rel="noopener" href="https://flink.apache.org/">Apache Flink</a>, which is often mentioned, is one of these options, and there are many others.</p>
-<h4 id="Open-Source-1"><a href="#Open-Source-1" class="headerlink" title="Open Source"></a><em><strong>Open Source</strong></em></h4><ul>
-<li><a target="_blank" rel="noopener" href="https://kafka.apache.org/documentation/streams/">Apache Kafka Streams</a></li>
-<li><a target="_blank" rel="noopener" href="https://ksqldb.io/">ksqlDB</a></li>
-<li><a target="_blank" rel="noopener" href="https://beam.apache.org/">Apache Beam</a>: Streaming framework which can be run on several runner such as Apache Flink and GCP Dataflow</li>
-<li><a target="_blank" rel="noopener" href="https://materialize.com/">Materialize</a>: Streaming database like ksqlDB and based on Postgres</li>
-<li><a target="_blank" rel="noopener" href="https://memgraph.com/">MEM GRAPH</a>: Graph database built for real-time streaming and compatible with Neo4j</li>
-<li><a target="_blank" rel="noopener" href="https://bytewax.io/">bytewax</a>: Python framework</li>
-<li><a target="_blank" rel="noopener" href="https://faust-streaming.github.io/faust/">Faust</a>: Python framework</li>
-</ul>
-<h4 id="Managed-Service-1"><a href="#Managed-Service-1" class="headerlink" title="Managed Service"></a><em><strong>Managed Service</strong></em></h4><ul>
-<li>GCP Dataflow</li>
-<li><a target="_blank" rel="noopener" href="https://www.deltastream.io/">DELTA STREAM</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.quix.io/">Quix</a></li>
-</ul>
-<h3 id="Serving-Layer"><a href="#Serving-Layer" class="headerlink" title="Serving Layer"></a>Serving Layer</h3><p>The function of the serving layer is to persist the results of the stream processing and make them easily available to users. Therefore, it must have two important conditions, first, a large throughput, and second, the ability to support more complex query operations.</p>
-<p>In general, there are two different approaches, one is to choose a common NoSQL database, such as <a target="_blank" rel="noopener" href="https://www.mongodb.com/home">MongoDB</a>, <a target="_blank" rel="noopener" href="https://www.elastic.co/">ElasticSearch</a> or <a target="_blank" rel="noopener" href="https://cassandra.apache.org/_/index.html">Apache Cassandra</a>. All of these NoSQL databases have good scalability and can support complex queries. In addition, these databases are very mature, so the learning curve is low for both use and operation.</p>
-<p>In addition, there are also some NoSQL databases rising up for low latency and big data, e.g., <a target="_blank" rel="noopener" href="https://www.scylladb.com/">SCYLLA</a>.</p>
-<p>On the other hand, there are many newcomers to the SQL family. These new SQL-compatible databases have a completely different implementation logic than traditional relational databases, and thus have a high throughput and can even interact directly with stream platforms.</p>
-<p>Moreover, these databases have the scalability that traditional RDBMSs do not have, and can still have low query latency in big data scenarios.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://pinot.apache.org/">Apache Pinot</a></li>
-<li><a target="_blank" rel="noopener" href="https://druid.apache.org/">Apache Druid</a></li>
-<li><a target="_blank" rel="noopener" href="https://clickhouse.com/">ClickHouse</a></li>
-<li><a target="_blank" rel="noopener" href="https://rockset.com/">ROCKSET</a></li>
-</ul>
-<h3 id="Frontend"><a href="#Frontend" class="headerlink" title="Frontend"></a>Frontend</h3><p>The most common in the frontend is still to build services using common web frameworks, such as these three most commonly frameworks.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://angularjs.org/">AngularJS</a></li>
-<li><a target="_blank" rel="noopener" href="https://vuejs.org/">Vue.js</a></li>
-<li><a target="_blank" rel="noopener" href="https://reactjs.org/">React</a></li>
-</ul>
-<p>Furthermore, low-code frameworks are becoming popular in recent years. Low code means developers only need to write a small amount of code to use plenty of pre-defined functions, which can significantly shorten the development time and speed up the release.</p>
-<p>In order to make the data more real-time, the purpose is to make the value of the data as early as possible, so agile development in the production environment is also a reasonable consideration. Here are two popular low-code frameworks.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://streamlit.io/">Streamlit</a></li>
-<li><a target="_blank" rel="noopener" href="https://dash.plotly.com/">Dash</a></li>
-</ul>
-<p>Finally, there are various data visualization platforms.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://superset.apache.org/">Apache Superset</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.metabase.com/">Metabase</a></li>
-<li><a target="_blank" rel="noopener" href="https://redash.io/">redash</a></li>
-<li>PowerBI</li>
-</ul>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Although this article lists a lot of targets for technical selection, there are definitely others that I haven’t listed, which may be either outdated, less-used options such as <a target="_blank" rel="noopener" href="https://storm.apache.org/">Apache Storm</a> or out of my radar from the beginning, like Java ecosystem.</p>
-<p>Besides, I did not put links to the three major public cloud platforms that are already relatively mature (AWS, GCP, Azure), because those can be found in many resources on the Internet at any time.</p>
-<p>Even though these technical stacks are listed by category, some fields actually overlap. For example, although <a target="_blank" rel="noopener" href="https://materialize.com/">Materialize</a> is classified as a stream processor, it makes sense to treat as a serving layer because it is essentially a streaming database, and the same is true for <a target="_blank" rel="noopener" href="https://ksqldb.io/">ksqlDB</a>.</p>
-<p>Each project has its own strengths and applications. When making a choice, it is important to consider the existing practices and stacks within the organization, as well as the objectives that you want to accomplish, so that you can find the right answer among the many options.</p>
-<p>If there is a project I didn’t list and you feel it is worth mentioning, please feel free to leave me a comment and I will find time to survey it.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/real-time-data-infra-stack-73c597ed05ee">Medium</a></p>
-</blockquote>
-
+          <p>Previously, we introduced the evolution of data infrastructure, where we evolved the original data monolith step by step into an architecture that can…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Data/The-Infrastructure-Stack-for-Real-Time-Data-Analysis/20221204/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1537,47 +1039,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Insights-from-Worldwide-Software-Architecture-Summit-vol-2"><a href="#Insights-from-Worldwide-Software-Architecture-Summit-vol-2" class="headerlink" title="Insights from Worldwide Software Architecture Summit vol.2"></a>Insights from Worldwide Software Architecture Summit vol.2</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*HSl2YAwcZF0X4AiM"></p>
-<p>Six months ago, I attended Worldwide Software Architecture Summit (WSAS’22), where many sessions were discussing complexity, especially the complexity of microservices. At that time, I wrote two insights as follows.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/original-sin-of-microservices-part-1-90461ddcefb">Original Sin of Microservices, Part 1</a></li>
-<li><a target="_blank" rel="noopener" href="https://lazypro.medium.com/original-sin-of-microservices-part-2-8856c0e8426d">Original Sin of Microservices, Part 2</a></li>
-</ul>
-<p>The main point is building a microservice architecture is not always the best solution, the complexity of microservice architecture is very high and there are many trade-offs, how to find a relatively good option among many choices is a challenge.</p>
-<p>Recently, WSAS’22 was held for the second half of the year, and I also attended.</p>
-<p>Among those sessions, Conway’s Law was mentioned several times.</p>
-<p>In order to maintain the microservice architecture, the organization structure also needs to be adjusted to properly maintain many services. In the reorganization, how to let engineers do their work more efficiently also became an important issue.</p>
-<p>During the three-day session, I came to one conclusion.</p>
-<blockquote>
-<p><em>The productivity of engineers can only be increased by focusing on the happiness of engineers.</em></p>
-</blockquote>
-<p>How to do that? Well, it’s not that hard.</p>
-<ol>
-<li>Optimize the onboarding process. Let new engineers get into work mode faster.</li>
-<li>Be able to local development. Although the software architecture is moving towards microservices, engineers need to be able to build a development environment with the equipment at hand.</li>
-<li>Establish software testing, whether it is unit testing, integration testing or even continuous integration, having a good testing framework to find defects as early as possible will make people more motivated.</li>
-<li>Reduce the cognitive load. This covers a wide range of topics, including complete documentation to guide engineers, service templates to reduce the initial process of developing a new service, and a good continuous deployment process to reduce the background knowledge on operations.</li>
-<li>Have the permission to do whatever needs to be done, otherwise it will be stuck in various approval processes.</li>
-</ol>
-<p>These five items are more from the engineer’s point of view and I believe they are easy to understand.</p>
-<p>If you can focus on what needs to be done and have a good way to get it done, then the engineer should be happy.</p>
-<p>But there is another item I feel is the most important.</p>
-<blockquote>
-<p><em>Improving the code quality.</em></p>
-</blockquote>
-<p>I believe we can all agree poor code can have a serious impact on productivity, but how much? Is there any way to measure it?</p>
-<p>One session is a static scanning company, they published a <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2203.04374">paper</a>, which mentioned that</p>
-<ol>
-<li>15 times more bugs in poor code than good code.</li>
-<li>the development speed of poor code is 2 times slower than good code.</li>
-<li>the feature delivery time of poor code is 9 times longer than that of good code.</li>
-</ol>
-<p>From these supporting evidence, it is also indirectly proven that if an engineer has to suffer from poor code, he will not be happy.</p>
-<p>From my point of view, microservice governance is much more important than microservice architecture. As an architect, I put more emphasis on how to practice than the perfect architecture. An architecture that makes engineers happy is a good architecture, whether it’s a monolith or a microservice.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/engineer-happiness-matters-5777e7f6a555">Medium</a></p>
-</blockquote>
-
+          <p>Six months ago, I attended Worldwide Software Architecture Summit (WSAS’22), where many sessions were discussing complexity, especially the complexity of…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Career/Engineer-Happiness-Matters/20221127/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 

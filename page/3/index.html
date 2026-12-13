@@ -274,120 +274,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Tame-complex-workflows-and-simplify-testing-with-the-Command-design-pattern"><a href="#Tame-complex-workflows-and-simplify-testing-with-the-Command-design-pattern" class="headerlink" title="Tame complex workflows and simplify testing with the Command design pattern"></a>Tame complex workflows and simplify testing with the Command design pattern</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*tcU611MD19oGjo6esmgANA.png"></p>
-<p>Reviewing some legacy code lately has given me a headache.</p>
-<p>The main issue is one massive function crammed with every piece of logic spread out flat inside it. I have to say, this is what I consider the worst kind of “code smell.”</p>
-<p>You might ask, “But this function works fine, so what’s wrong with it?”</p>
-<p>If it were a static function with no further iterations needed, that’d be fine. But if this function still requires iterations, or worse, isn’t even stable yet with a bunch of process bugs still needing fixing, then it’s absolutely terrible.</p>
-<p>Modifying the flow of a massive function is challenging, whether adding conditional checks or introducing new steps. First, developers must understand every existing process to grasp the context and make changes.</p>
-<p>After spending tremendous effort to understand the function and complete the modification, the next problem is how to test it.</p>
-<p>If it’s a massive function, I believe its unit tests are likely filled with various mocks. Once part of the logic is modified, the worst-case is that all unit tests fail. Moreover, these failures aren’t due to test scenario issues, but simply because the mocks no longer work.</p>
-<p>The book Refactoring also ranks Long Methods very high among code smells.</p>
-<p>To sum up, a massive function causes numerous problems. So, are there any effective approaches to mitigate this?</p>
-<h3 id="Abstraction"><a href="#Abstraction" class="headerlink" title="Abstraction"></a>Abstraction</h3><p>Software development is essentially a series of abstraction processes.</p>
-<p>Therefore, the most common approach to solving the Long Method problem is to encapsulate each process node into a sub-method. Through effective naming of these sub-methods, we can more easily understand the original complete workflow.</p>
-<p>Each sub-method also facilitates unit testing. By ensuring each sub-method functions correctly, the overall behavior remains correct as long as the flow is accurate.</p>
-<p>Abstracting a massive function resolves the first issue: maintainability. New team members can grasp the flow faster and continue development.</p>
-<p>However, sub-methods alone cannot solve every problem.</p>
-<p>For example, in the following example we break down a complex <code>handle_order</code> into a clear, step-by-step process, making it easy for anyone taking over to understand it.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">handle_order</span>(<span class="params">order_data</span>):   </span><br><span class="line">    ok = validateOrder(order_data)  </span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> ok: <span class="keyword">raise</span> ValidateException()  </span><br><span class="line">  </span><br><span class="line">    ok = processPayment(order_data)  </span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> ok: <span class="keyword">raise</span> ProcessException()  </span><br><span class="line">      </span><br><span class="line">    ok = sendNotification(order_data)  </span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> ok: <span class="keyword">raise</span> NotificationException()</span><br></pre></td></tr></table></figure>
-
-<p>Now, we want to add a new process, which is when the order amount exceeds 1000, we need to incorporate an approval step.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">handle_order</span>(<span class="params">order_data</span>):   </span><br><span class="line">    ok = validateOrder(order_data)  </span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> ok: <span class="keyword">raise</span> ValidateException()  </span><br><span class="line">  </span><br><span class="line">    ok = processPayment(order_data)  </span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> ok: <span class="keyword">raise</span> ProcessException()  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">if</span> order_data[<span class="string">&#x27;amount&#x27;</span>] &gt; <span class="number">1000</span>:  </span><br><span class="line">        ok = approval(order_data)  </span><br><span class="line">        <span class="keyword">if</span> <span class="keyword">not</span> ok: <span class="keyword">raise</span> ApprovalException()  </span><br><span class="line">      </span><br><span class="line">    ok = sendNotification(order_data)  </span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> ok: <span class="keyword">raise</span> NotificationException()</span><br></pre></td></tr></table></figure>
-
-<p>Looks fine, right?</p>
-<p>My first thought is it looks a bit tricky to write tests for.</p>
-<p>Let’s write a classic Python test case to demonstrate the underlying logic behind testing.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line">@patch(&#x27;orders.sendNotification&#x27;)  </span><br><span class="line">@patch(&#x27;orders.approval&#x27;)  </span><br><span class="line">@patch(&#x27;orders.processPayment&#x27;)  </span><br><span class="line">@patch(&#x27;orders.validateOrder&#x27;)  </span><br><span class="line">def test_approval_is_called_when_amount_is_high(self, mock_validate, mock_payment, mock_approval, mock_notification):  </span><br><span class="line">    # 1. Arrange  </span><br><span class="line">    mock_validate.return_value = True  </span><br><span class="line">    mock_payment.return_value = True  </span><br><span class="line">    mock_approval.return_value = True  </span><br><span class="line">    mock_notification.return_value = True  </span><br><span class="line">  </span><br><span class="line">    order_data = &#123;&#x27;amount&#x27;: 1500, &#x27;user_id&#x27;: &#x27;U123&#x27;&#125;  </span><br><span class="line">  </span><br><span class="line">    # 2. Act  </span><br><span class="line">    handle_order(order_data)  </span><br><span class="line">  </span><br><span class="line">    # 3. Assert  </span><br><span class="line">    mock_validate.assert_called_once()  </span><br><span class="line">    mock_payment.assert_called_once()  </span><br><span class="line">    mock_notification.assert_called_once()  </span><br><span class="line">      </span><br><span class="line">    # Core assert  </span><br><span class="line">    mock_approval.assert_called_once()</span><br></pre></td></tr></table></figure>
-
-<p>This test presents several challenges for me.</p>
-<ol>
-<li>An overwhelming number of mocks, making them extremely difficult to manage</li>
-<li>The use of <code>assert_called_once</code> to validate logic feels counterintuitive</li>
-<li>When if-else conditions multiply, such test cases become highly confusing.</li>
-</ol>
-<p>Therefore, simply extracting sub-methods is insufficient for achieving a high level of abstraction.</p>
-<h3 id="Where’s-the-problem"><a href="#Where’s-the-problem" class="headerlink" title="Where’s the problem?"></a>Where’s the problem?</h3><p>I believe most software development or refactoring actually stops at the previous step. Then layers upon layers get stacked between sub-methods, and eventually spaghetti code emerges.</p>
-<p>Because we haven’t achieved true abstraction.</p>
-<blockquote>
-<p><em>The purpose of abstraction is not to be vague, but to create a new semantic level in which one can be absolutely precise. — Edsger Dijkstra</em></p>
-</blockquote>
-<p>We only handled the syntax but not the semantics.</p>
-<p>If it were me, I would do it this way.</p>
-<p>First, we abstract these tasks to be executed into individual tasks.</p>
-<p>So we would have an abstract list (A, B, C, D), which is the ultimate expression of abstraction.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">commands = &#123;  </span><br><span class="line">    &#x27;A&#x27;: validateOrder,  </span><br><span class="line">    &#x27;B&#x27;: processPayment,  </span><br><span class="line">    &#x27;C&#x27;: approval,  </span><br><span class="line">    &#x27;D&#x27;: sendNotification,  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>We’ve transformed the entire handle order process into the following two types.</p>
-<ol>
-<li>A -&gt; B -&gt; D</li>
-<li>A -&gt; B -&gt; C -&gt; D</li>
-</ol>
-<p>This essentially forms a directed acyclic graph (DAG).</p>
-<p>Consequently, our subsequent tasks involve DAG operations, where any workflow modification simply adds a node or an edge. Our validation no longer needs to focus on what each node does; we only need to verify that the DAG matches our expectations.</p>
-<p>In other words, we are comparing whether <code>assert(workflow == “A -&gt; B -&gt; C -&gt; D”)</code> holds true under specific conditions.</p>
-<h3 id="Command-Design-Pattern"><a href="#Command-Design-Pattern" class="headerlink" title="Command Design Pattern"></a>Command Design Pattern</h3><p>We have now abstracted the process into a DAG, but this is still insufficient.</p>
-<p>For each node, its interface is not standardized, so we cannot treat all nodes equally. Therefore, we need to introduce a common interface for these nodes. In design patterns, there is one that fits this scenario perfectly, called Command.</p>
-<p>Since these nodes are essentially operations, using Command also satisfies the semantic requirements.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">OrderProcessingReceiver</span>:  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">validate_order</span>(<span class="params">self, context</span>): <span class="built_in">print</span>(<span class="string">&quot;Step A: validate order&quot;</span>)  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">process_payment</span>(<span class="params">self, context</span>): <span class="built_in">print</span>(<span class="string">&quot;Step B: process payment&quot;</span>)  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">manual_approval</span>(<span class="params">self, context</span>): <span class="built_in">print</span>(<span class="string">&quot;Step C: approval&quot;</span>)  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">send_notification</span>(<span class="params">self, context</span>): <span class="built_in">print</span>(<span class="string">&quot;Step D: send notification&quot;</span>)  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">Command</span>(<span class="title class_ inherited__">ABC</span>):  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, receiver</span>): self._receiver = receiver  </span><br><span class="line">      </span><br><span class="line"><span class="meta">    @abstractmethod  </span></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">execute</span>(<span class="params">self, context</span>): <span class="keyword">pass</span>  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">ValidateOrderCommand</span>(<span class="title class_ inherited__">Command</span>):  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">execute</span>(<span class="params">self, context</span>): self._receiver.validate_order(context)  </span><br><span class="line">      </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">ProcessPaymentCommand</span>(<span class="title class_ inherited__">Command</span>):  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">execute</span>(<span class="params">self, context</span>): self._receiver.process_payment(context)  </span><br><span class="line">      </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">ManualApprovalCommand</span>(<span class="title class_ inherited__">Command</span>):  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">execute</span>(<span class="params">self, context</span>): self._receiver.manual_approval(context)  </span><br><span class="line">      </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">SendNotificationCommand</span>(<span class="title class_ inherited__">Command</span>):  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">execute</span>(<span class="params">self, context</span>): self._receiver.send_notification(context)</span><br></pre></td></tr></table></figure>
-
-<p>We consolidated all logic under a single class, <code>OrderProcessingReceiver</code>, to prevent workflow logic from being scattered across multiple locations.</p>
-<p>Next, we defined the standard Command interface method <code>execute</code>. With this Command, we can create the operation classes for the four nodes on the DAG, which will later be converted into nodes A, B, C, and D.</p>
-<h3 id="DAG-Builder"><a href="#DAG-Builder" class="headerlink" title="DAG Builder"></a>DAG Builder</h3><p>Once we have our operations, we proceed to create the DAG.</p>
-<p>First, we need methods to create nodes and edges. In fact, Python 3.9 and later includes a built-in library <code>graphlib</code> that already handles this. We don’t need to reinvent the wheel ourselves.</p>
-<p>However, the data structures used by <code>graphlib</code> are a bit ugly, and I’m not particularly comfortable with them.</p>
-<pre><code class="highlight mermaid">graph = &#123;  
-    &#x27;A&#x27;: set(),  
-    &#x27;B&#x27;: &#123;&#x27;A&#x27;&#125;,  
-    &#x27;C&#x27;: &#123;&#x27;B&#x27;&#125;,  
-    &#x27;D&#x27;: &#123;&#x27;C&#x27;&#125;  
-&#125;</code></pre>
-
-<p>The DAG generated by the graph above would be A -&gt; B -&gt; C -&gt; D. However, you may notice that this definition reverses the order of the DAG, which I personally find counterintuitive. Therefore, I referenced <a target="_blank" rel="noopener" href="https://airflow.apache.org/">Airflow</a>’s notation and made some modifications.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">DAGBuilder</span>:  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self</span>):   </span><br><span class="line">        self.graph, self._nodes = &#123;&#125;, &#123;&#125;  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">task</span>(<span class="params">self, name</span>):  </span><br><span class="line">        <span class="keyword">if</span> name <span class="keyword">not</span> <span class="keyword">in</span> self._nodes:  </span><br><span class="line">            self.graph.setdefault(name, <span class="built_in">set</span>())  </span><br><span class="line">            self._nodes[name] = self._Node(self, name)  </span><br><span class="line">        <span class="keyword">return</span> self._nodes[name]  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">build</span>(<span class="params">self</span>):   </span><br><span class="line">        <span class="keyword">return</span> self.graph  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">class</span> <span class="title class_">_Node</span>:  </span><br><span class="line">        <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, builder, name</span>):   </span><br><span class="line">            self.builder, self.name = builder, name  </span><br><span class="line">              </span><br><span class="line">        <span class="keyword">def</span> <span class="title function_">__rshift__</span>(<span class="params">self, other</span>):  </span><br><span class="line">            self.builder.graph[other.name].add(self.name)  </span><br><span class="line">            <span class="keyword">return</span> other</span><br></pre></td></tr></table></figure>
-
-<p>Within the node, I overrode <code>__rshift__</code>. This is purely to make the edges in the entire DAG resemble Airflow’s style. Using it is essentially syntactic sugar.</p>
-<p>By combining our original example with this <code>DAGBuilder</code>, we can now implement a workflow that generates a DAG.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">create_workflow_blueprint</span>(<span class="params">order_data: <span class="built_in">dict</span></span>) -&gt; <span class="built_in">dict</span>:  </span><br><span class="line">    builder = DAGBuilder()  </span><br><span class="line">    task_a = builder.task(<span class="string">&#x27;A&#x27;</span>)  </span><br><span class="line">    task_b = builder.task(<span class="string">&#x27;B&#x27;</span>)  </span><br><span class="line">    task_c = builder.task(<span class="string">&#x27;C&#x27;</span>)  </span><br><span class="line">    task_d = builder.task(<span class="string">&#x27;D&#x27;</span>)  </span><br><span class="line">  </span><br><span class="line">    task_a &gt;&gt; task_b  </span><br><span class="line">    <span class="keyword">if</span> order_data[<span class="string">&#x27;amount&#x27;</span>] &gt; <span class="number">1000</span>:  </span><br><span class="line">        task_b &gt;&gt; task_c  </span><br><span class="line">        task_c &gt;&gt; task_d  </span><br><span class="line">    <span class="keyword">else</span>:  </span><br><span class="line">        task_b &gt;&gt; task_d  </span><br><span class="line">          </span><br><span class="line">    <span class="keyword">return</span> builder.build()</span><br></pre></td></tr></table></figure>
-
-<p>At this point, we can abstract the entire process into a unified notation. But we need to execute this workflow, right?</p>
-<p>So let’s continue.</p>
-<h3 id="DAG-Runner"><a href="#DAG-Runner" class="headerlink" title="DAG Runner"></a>DAG Runner</h3><p>We have previously performed numerous abstractions.</p>
-<ol>
-<li>Abstracting the workflow into a DAG</li>
-<li>Abstracting operations into Commands</li>
-</ol>
-<p>Now, we will combine these two to transform this DAG into an executable sequence of Commands.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> graphlib <span class="keyword">import</span> TopologicalSorter  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">DAGRunner</span>:  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, graph_definition, commands</span>):  </span><br><span class="line">        self.ts = TopologicalSorter(graph_definition)  </span><br><span class="line">        self.commands = commands  </span><br><span class="line">          </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">run</span>(<span class="params">self</span>):  </span><br><span class="line">        context = &#123;&#125;  </span><br><span class="line">        self.ts.prepare()  </span><br><span class="line">        <span class="keyword">for</span> task_name <span class="keyword">in</span> self.ts.static_order():  </span><br><span class="line">            self.commands[task_name].execute(context)  </span><br><span class="line">        <span class="keyword">return</span> context</span><br></pre></td></tr></table></figure>
-
-<p>This runner doesn’t do anything special. It simply takes the DAG we just generated and our defined commands, feeds them in, and executes them in order using the <code>TopologicalSorter</code>.</p>
-<p>The <code>TopologicalSorter</code> correctly extracts the node that should be executed at any given moment based on the DAG’s content, then finds the corresponding operation in the command list and executes it.</p>
-<p>Finally, let’s see what <code>handle_order</code> will look like.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">handle_order</span>(<span class="params">order_data</span>):  </span><br><span class="line">    graph_def = create_workflow_blueprint(order_data)  </span><br><span class="line">      </span><br><span class="line">    receiver = OrderProcessingReceiver()  </span><br><span class="line">    commands = &#123;  </span><br><span class="line">        <span class="string">&#x27;A&#x27;</span>: ValidateOrderCommand(receiver),  </span><br><span class="line">        <span class="string">&#x27;B&#x27;</span>: ProcessPaymentCommand(receiver),  </span><br><span class="line">        <span class="string">&#x27;C&#x27;</span>: ManualApprovalCommand(receiver),   </span><br><span class="line">        <span class="string">&#x27;D&#x27;</span>: SendNotificationCommand(receiver),  </span><br><span class="line">    &#125;  </span><br><span class="line">      </span><br><span class="line">    runner = DAGRunner(graph_def, commands)  </span><br><span class="line">    runner.run()</span><br></pre></td></tr></table></figure>
-
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>From the final <code>handle_order</code> method, we can see that when abstraction is taken to its extreme, the main program contains no “impurities.” All workflow logic is defined in <code>create_workflow_blueprint</code>, while all operations reside in <code>OrderProcessingReceiver</code>.</p>
-<p>When writing tests, unit tests only need to focus on the internal implementation of each Command, ensuring each Command is correct. Integration tests become even simpler, requiring only verification that <code>create_workflow_blueprint</code> produces the expected DAG.</p>
-<p>For example.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">test_blueprint_for_high_value_order</span>():  </span><br><span class="line">    <span class="comment"># Arrange  </span></span><br><span class="line">    high_value_order = &#123;<span class="string">&#x27;amount&#x27;</span>: <span class="number">1500</span>, <span class="string">&#x27;customer_id&#x27;</span>: <span class="string">&#x27;vip-001&#x27;</span>&#125;  </span><br><span class="line">      </span><br><span class="line">    expected_blueprint = &#123;  </span><br><span class="line">        <span class="string">&#x27;A&#x27;</span>: <span class="built_in">set</span>(),  </span><br><span class="line">        <span class="string">&#x27;B&#x27;</span>: &#123;<span class="string">&#x27;A&#x27;</span>&#125;,  </span><br><span class="line">        <span class="string">&#x27;C&#x27;</span>: &#123;<span class="string">&#x27;B&#x27;</span>&#125;,  </span><br><span class="line">        <span class="string">&#x27;D&#x27;</span>: &#123;<span class="string">&#x27;C&#x27;</span>&#125;  </span><br><span class="line">    &#125;  </span><br><span class="line">      </span><br><span class="line">    <span class="comment"># Act  </span></span><br><span class="line">    actual_blueprint = create_workflow_blueprint(high_value_order)  </span><br><span class="line">      </span><br><span class="line">    <span class="comment"># Assert  </span></span><br><span class="line">    <span class="keyword">assert</span> actual_blueprint == expected_blueprint</span><br></pre></td></tr></table></figure>
-
-<p>Compared to our initial test full of mock objects, this test is straightforward and easy to understand, and it’s also easier to maintain. That’s the power of abstraction.</p>
-<p>Besides making the process easier to understand and tests easier to write, what other benefits does this kind of abstraction offer?</p>
-<p>Of course it does, and plenty of them.</p>
-<p>When we abstract each operation, all operations become equivalent to the <code>DAGRunner</code>. This allows us to add more functionality to the <code>DAGRunner</code>. For example, we can make each operation retry-capable. Without this abstraction layer, adding retry functionality would require modifying every sub-method individually.</p>
-<p>Moreover, we can even implement rollback using the Command pattern. If you’re familiar with the Command pattern, you’ll notice that besides the required <code>execute</code> interface, we can also introduce a <code>redo</code> method. This allows <code>DAGRunner</code> to perform a sequential rollback after a Command fails.</p>
-<p>Furthermore, we can introduce additional parallel processing. Let’s use the following DAG as an example.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*D7MHu7huriH_BBP-kYjgTQ.png"></p>
-<p>After task A completes, tasks B and C can run concurrently until both finish, at which point task D is processed. This mechanism can also be implemented within <code>DAGRunner</code>.</p>
-<p>Since today’s article is already quite large, I can save these follow-up points for the next article if needed.</p>
-<p>Let’s call it a day.</p>
-<h3 id="A-message-from-our-Founder"><a href="#A-message-from-our-Founder" class="headerlink" title="A message from our Founder"></a>A message from our Founder</h3><p><strong>Hey,</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>Sunil</strong></a> <strong>here.</strong> I wanted to take a moment to thank you for reading until the end and for being a part of this community.</p>
-<p>Did you know that our team run these publications as a volunteer effort to over 3.5m monthly readers? <strong>We don’t receive any funding, we do this to support the community. ❤️</strong></p>
-<p>If you want to show some love, please take a moment to <strong>follow me on</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>LinkedIn</strong></a><strong>,</strong> <a target="_blank" rel="noopener" href="https://tiktok.com/@messyfounder"><strong>TikTok</strong></a>, <a target="_blank" rel="noopener" href="https://instagram.com/sunilsandhu"><strong>Instagram</strong></a>. You can also subscribe to our <a target="_blank" rel="noopener" href="https://newsletter.plainenglish.io/"><strong>weekly newsletter</strong></a>.</p>
-<p>And before you go, don’t forget to <strong>clap</strong> and <strong>follow</strong> the writer️!</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/refactor-long-method-with-a-lightweight-dag-d5fda0ae2f04">Medium</a></p>
-</blockquote>
-
+          <p>The main issue is one massive function crammed with every piece of logic spread out flat inside it. I have to say, this is what I consider the worst kind…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/Refactor-Long-Method-with-a-Lightweight-DAG/20250928/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -464,72 +359,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Boost-Microservice-Testing-with-DNS-Hijack"><a href="#Boost-Microservice-Testing-with-DNS-Hijack" class="headerlink" title="Boost Microservice Testing with DNS Hijack"></a>Boost Microservice Testing with DNS Hijack</h3><h4 id="Use-DNS-spoofing-to-create-mock-services-for-easier-local-integration-tests"><a href="#Use-DNS-spoofing-to-create-mock-services-for-easier-local-integration-tests" class="headerlink" title="Use DNS spoofing to create mock services for easier local integration tests"></a>Use DNS spoofing to create mock services for easier local integration tests</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*WF64EocB0XZdwP69aEugBQ.png"></p>
-<p>When developing and testing microservices, we often encounter a common challenge, that is, the functionality of microservices heavily relies on external services. This makes it difficult to conduct functional testing in a closed environment or even a local environment.</p>
-<p>Here is a classic example.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*uK9V8bl-0uGQeF70tx9S7A.png"></p>
-<p>This microservice has numerous dependencies, some being internal databases and others external web services. When doing integration testing, especially when running locally, we encounter a serious problem, most tests either fail or become difficult to execute.</p>
-<p>There are several common challenging scenarios.</p>
-<ol>
-<li>HTTP requests time out because the external service is unavailable, causing subsequent calls to fail.</li>
-<li>HTTP requests are processed correctly without timeouts, but return unexpected results, such as a 404 Not Found error.</li>
-<li>HTTP requests are received by the corresponding service but cause side effects.</li>
-</ol>
-<p>This scenario makes development and testing extremely difficult. Without a real environment to validate the correctness of our own services, the entire correctness is constrained by those external dependencies.</p>
-<p>Is there a solution?</p>
-<p>Well, we can use DNS Hijack.</p>
-<h3 id="DNS-Hijack"><a href="#DNS-Hijack" class="headerlink" title="DNS Hijack"></a>DNS Hijack</h3><p>DNS Hijack is a common cyberattack that redirects our network connections to unexpected destinations, potentially causing harm.</p>
-<p>The most classic example occurs when using public Wi-Fi, where the DNS server is hijacked to a malicious DNS. When you visit specific websites, your connection is redirected to phishing sites. This leads you to unknowingly enter your credentials, resulting in credential leakage.</p>
-<p>However, DNS Hijack can also be a highly useful tool, particularly during integration testing in development environments, where it significantly boosts development and testing efficiency.</p>
-<p>Let’s continue using the example above to illustrate.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_ciaNQC_pGnM69z8deJx2w.png"></p>
-<p>For the microservices we’re developing, it remains completely unaware. Everything proceeds as usual, continuing to request services A, B, and C. However, these services have actually been hijacked and redirected to a mock service.</p>
-<p>This mock service is highly customizable, capable of consistently returning a 200 OK status or even generating different responses based on the service path and payload.</p>
-<p>As a result, microservices can complete various integration tests without being interfered with or even noticing any changes.</p>
-<h3 id="How-to"><a href="#How-to" class="headerlink" title="How-to"></a>How-to</h3><p>To implement this functionality, two core components are required. One is a DNS server capable of performing spoofing, and the other is a mock service that can handle various requests.</p>
-<blockquote>
-<p><em>I am not teaching you how to perform DNS hijacking. Please exercise caution when deciding where to use this.</em></p>
-</blockquote>
-<p>The final solution is available in this GitHub Repo.</p>
-<p>Let’s quickly understand this project.</p>
-<p>It has three <a target="_blank" rel="noopener" href="https://github.com/wirelessr/dep-hijack-mock/blob/main/docker-compose.yml">components</a>.</p>
-<ol>
-<li>The <code>app</code> plays the role of the original service. It demonstrates a non-intrusive implementation, so the <code>app</code> can be replaced with any service.</li>
-<li><code>dns-proxy</code> is the project’s core component. It redirects all “unknown” hosts to <code>mock-server</code>. The emphasis on “unknown” is crucial because, in microservice integration testing scenarios, we still need microservices to correctly access databases and other essential dependencies.</li>
-<li><code>mock-server</code> is another core component. It responds with a 200 OK to “any” HTTP request. The emphasis on “any” means it can handle requests regardless of the port.</li>
-</ol>
-<p>The entire process is straightforward. The app first sends a hostname query to the DNS proxy to obtain the IP address. Since this is merely a proxy, the DNS proxy then queries the actual DNS server for the IP.</p>
-<p>If the DNS server recognizes the hostname, it returns the real IP address; otherwise, the query fails. When the DNS proxy fails to obtain the IP, it returns the IP address of the mock server to the app.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*5TNYmwh8ojr3Cn0NljrOJg.png"></p>
-<p>Although it’s non-intrusive for the app, we did make a minor modification to it. However, this change is at the infrastructure layer, not at the code level.</p>
-<p>The key to achieving DNS hijacking lies in manually specifying the app’s DNS server and configuring it as a DNS proxy. Details can be found in the <code>docker-compose.yml</code> file.</p>
-<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">app:</span>  </span><br><span class="line">  <span class="attr">image:</span> <span class="string">nginx:alpine</span>  <span class="comment"># Placeholder - will be replaced with actual application image  </span></span><br><span class="line">  <span class="attr">container_name:</span> <span class="string">dns-hijack-app</span>  </span><br><span class="line">  <span class="attr">networks:</span>  </span><br><span class="line">    <span class="attr">dns-hijack-net:</span>  </span><br><span class="line">      <span class="attr">ipv4_address:</span> <span class="number">172.19</span><span class="number">.0</span><span class="number">.10</span>  </span><br><span class="line">  <span class="attr">dns:</span>  </span><br><span class="line">    <span class="bullet">-</span> <span class="number">172.19</span><span class="number">.0</span><span class="number">.20</span>  <span class="comment"># Use DNS proxy as primary DNS server</span></span><br></pre></td></tr></table></figure>
-
-<p>When using public Wi-Fi, this DNS server is assigned by the DHCP server, which is precisely why public Wi-Fi poses such risks.</p>
-<p>The process above details how a DNS proxy operates. Now let’s examine the mock server.</p>
-<p>The mock server functions relatively simply, it’s essentially a basic HTTP server that always returns a 200 OK response. Despite this, its core functionality lies in the <a target="_blank" rel="noopener" href="https://github.com/wirelessr/dep-hijack-mock/blob/main/mock-server/start-with-port-forwarding.sh">startup script</a>. Within this script, we use a series of <code>iptables</code> <code>nat</code> rules to redirect any destination port to port 8080, which the mock server is listening on.</p>
-<p>This enables the mock server to handle any destination. In other words, when the application initiates requests to external services, whether <code>abc.test:1234</code> or <code>def.svc:5678</code>, they ultimately reach port 8080 on the mock server.</p>
-<h3 id="Integration-Details"><a href="#Integration-Details" class="headerlink" title="Integration Details"></a>Integration Details</h3><p>Since we’re using a DNS proxy without overriding the original DNS server, the network access that was originally available to the app remains completely unaffected.</p>
-<p>I tested numerous target combinations in my end-to-end tests, including hosts within the VPN (<code>internal-db.company.example</code>). If you run the e2e tests directly, they will likely fail. The primary reason is that if your network segment cannot access <code>internal-db.company.example</code>, requests will be redirected to the mock server, which is inconsistent with my test assertions.</p>
-<p>Therefore, you can modify the e2e validation conditions to better align with your use case.</p>
-<p>Additionally, while I mentioned in <a target="_blank" rel="noopener" href="http://readme.md/">README.md</a> that swapping the app image allows testing any service, sometimes we already have a complex Docker Compose script where such changes are difficult. That’s okay, as there’s an even simpler approach.</p>
-<p>Simply add <code>include</code> to the original microservice’s test script and manually configure <code>dns</code> and <code>networks</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">include:  </span><br><span class="line">  - &lt;dep-hijack-mock folder&gt;/docker-compose.yml  </span><br><span class="line">  </span><br><span class="line">services:  </span><br><span class="line">  orig_svc:  </span><br><span class="line">    image: orig_image  </span><br><span class="line">    networks:  </span><br><span class="line">      dns-hijack-net:  </span><br><span class="line">        ipv4_address: 172.19.0.25  </span><br><span class="line">    dns:  </span><br><span class="line">      - 172.19.0.20</span><br></pre></td></tr></table></figure>
-
-<p>If the service was originally running on a VM or physical machine, it’s straightforward, just edit <code>/etc/resolv.conf</code>. Essentially, you need to specify the DNS server to point to the DNS proxy.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>Although this article explains DNS Hijack, our use case is development and testing within our local environment. Within our controllable scope, redirecting DNS to our required mock server is the fastest and most effective approach.</p>
-<p>In this project, it’s evident that the mock server I’m using currently has minimal functionality. It simply responds with a 200 OK to all requests. However, we can expand the mock server’s capabilities to better suit integration testing scenarios.</p>
-<p>For example, when the app expects <code>/v1/user/info</code> to return JSON data containing a test user, we can configure the mock server to customize responses based on this path. This depends entirely on what we aim to validate in integration testing and which workflows we wish to replicate.</p>
-<p>Any cyberattack is essentially a double-edged sword. On one hand, we need to understand its underlying principles to avoid being compromised. On the other hand, we can leverage its mechanisms to achieve remarkable results.</p>
-<p>I hope this project brings some fresh insights.</p>
-<h3 id="A-message-from-our-Founder"><a href="#A-message-from-our-Founder" class="headerlink" title="A message from our Founder"></a>A message from our Founder</h3><p><strong>Hey,</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>Sunil</strong></a> <strong>here.</strong> I wanted to take a moment to thank you for reading until the end and for being a part of this community.</p>
-<p>Did you know that our team run these publications as a volunteer effort to over 3.5m monthly readers? <strong>We don’t receive any funding, we do this to support the community. ❤️</strong></p>
-<p>If you want to show some love, please take a moment to <strong>follow me on</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>LinkedIn</strong></a><strong>,</strong> <a target="_blank" rel="noopener" href="https://tiktok.com/@messyfounder"><strong>TikTok</strong></a>, <a target="_blank" rel="noopener" href="https://instagram.com/sunilsandhu"><strong>Instagram</strong></a>. You can also subscribe to our <a target="_blank" rel="noopener" href="https://newsletter.plainenglish.io/"><strong>weekly newsletter</strong></a>.</p>
-<p>And before you go, don’t forget to <strong>clap</strong> and <strong>follow</strong> the writer️!</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/boost-microservice-testing-with-dns-hijack-61d655748e92">Medium</a></p>
-</blockquote>
-
+          <p>When developing and testing microservices, we often encounter a common challenge, that is, the functionality of microservices heavily relies on external…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Testing/Boost-Microservice-Testing-with-DNS-Hijack/20250914/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -606,48 +444,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Kiro-Workflow-for-Copilot-Claude-More"><a href="#Kiro-Workflow-for-Copilot-Claude-More" class="headerlink" title="Kiro Workflow for Copilot, Claude &amp; More"></a>Kiro Workflow for Copilot, Claude &amp; More</h3><h4 id="Implement-spec-driven-development-for-AI-agents-like-Copilot-Claude-and-more"><a href="#Implement-spec-driven-development-for-AI-agents-like-Copilot-Claude-and-more" class="headerlink" title="Implement spec-driven development for AI agents like Copilot, Claude, and more"></a>Implement spec-driven development for AI agents like Copilot, Claude, and more</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*rUoga17Uf0eF6_BN8EyKEg.png"></p>
-<p>Last week we introduced how an agent <a target="_blank" rel="noopener" href="https://medium.com/stackademic/ai-agents-for-complex-codebase-analysis-eef748fe6dfd">understands a codebase</a> and built an actual <a target="_blank" rel="noopener" href="https://github.com/wirelessr/codebase-analyzer-agent">codebase agent</a> to demonstrate the underlying mechanism.</p>
-<p>During this process, we highlighted some current limitations of Kiro. For instance, even with a detailed <code>design.md</code> file, Kiro frequently deviates from the plan during execution, producing results that diverge significantly from the intended design.</p>
-<p>The root cause lies in Kiro’s execution process, where it uses <code>design.md</code> as context but fails to fully read the entire file. This issue becomes particularly serious when steering content is extensive, as the agent tends to protect its context window. Consequently, it may only read the first few lines of a file and consider it fully processed.</p>
-<p>This means when Kiro executes plans, we still need to constantly remind it to deviate from the design. Not only does this waste a lot of vibe request quotas, but it also lowers overall development efficiency. After all, we need to review every detail more carefully.</p>
-<p>The problem is that Kiro is a closed-source product, so we can’t fine-tune its prompts. We’re left watching this cycle repeat over and over. So I wondered if there’s a way to use prompts to make tools like Copilot or Claude Code perform Kiro-like workflows while still allowing adjustment of each execution detail.</p>
-<p>After actually trying it out, it turns out to work.</p>
-<p>Although this project is written in Copilot’s format, it can be applied to any agent, including Claude Code. However, since I’m using Copilot, I’ll demonstrate using its actual workflow.</p>
-<p>Installation is straightforward, simply place these prompt files in the project directory or a global prompts folder to use them directly in Copilot’s chat window.</p>
-<p>All prompt files are thoroughly explained in the <code>README.md</code>. This article will focus on how to use them.</p>
-<h3 id="Copilot-Spec-driven-Development"><a href="#Copilot-Spec-driven-Development" class="headerlink" title="Copilot Spec-driven Development"></a>Copilot Spec-driven Development</h3><p>At first, just like Kiro’s spec mode, we need to ask Copilot to create a spec directory and convert our requirements into an EARS specification document.</p>
-<blockquote>
-<p><code>/createSpec</code> <em>I want to build a web service with OAuth authentication, integrating Google OAuth and requiring a database to store user information.</em></p>
-</blockquote>
-<p>By running the <code>/createSpec</code> command with these requirements, the Agent begins preparing the <code>requirements.md</code> file. If there are materials under <code>.kiro/steering</code> that provide behavioral guidelines for the Agent, it will also reference those contents.</p>
-<p>Throughout the requirements creation process, we can continuously interact with the Agent to refine the details of the entire requirements document.</p>
-<p>Here’s an interesting observation, I’ve noticed Kiro tends to over-engineer things, adding some obsessive details. So I used system instructions to make our Agent more pragmatic like Linus Torvalds, adhering to the KISS (Keep It Simple, Stupid) principle.</p>
-<p>Once we have the <code>requirements.md</code> file, we move on to the design phase.</p>
-<blockquote>
-<p><code>/design</code> <em>I approve the requirements document. Let’s begin the design phase.</em></p>
-</blockquote>
-<p>The design phase requires no prompting, as demonstrated by Kiro. We only need to approve <code>requirements.md</code>, after which the Agent will autonomously initiate the design process. Of course, the Agent will still reference steering documents for design guidance, and we can continue to fine-tune the process throughout.</p>
-<p>Upon completing the design, the Agent will generate the corresponding <code>design.md</code> file, enabling us to proceed to the next step, the planning phase.</p>
-<blockquote>
-<p><code>/createTask</code> <em>I approve the design document. Let’s begin planning.</em></p>
-</blockquote>
-<p>Here, explicit approval is still required; otherwise, the Agent will not proceed.</p>
-<p>After this phase is complete, we will have the three most critical specifications: <code>requirements.md</code>, <code>design.md</code>, and <code>tasks.md</code>. Interestingly, these outputs follow Kiro’s rules exactly. Therefore, switching back to Kiro to execute tasks from this stage is no problem at all.</p>
-<p>After approving <code>tasks.md</code>, the final step is to enter the execution phase.</p>
-<blockquote>
-<p><code>/executeTask</code> <em>task1</em></p>
-</blockquote>
-<p>You can explicitly specify which task to start with, or omit the task number altogether. In that case, the Agent will attempt to begin with the first uncompleted task.</p>
-<p>This workflow finishes once the entire <code>tasks.md</code> file is marked as complete. We can see this is basically identical to Kiro’s process.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>In these prompts, I explicitly state that all documents must be thoroughly reviewed before proceeding. However, the preceding steps don’t need to be so meticulous, as humans will collaborate with the Agent to co-create those specification documents.</p>
-<p>However, <code>/executeTask</code> operates in headless execution mode, so we absolutely must ensure the Agent understands its purpose. Therefore, within the <code>executeTask</code> prompt, I not only require it to thoroughly review all files but also demand it summarize each one. Only by asking for summaries can we enforce sufficient rigor to ensure the Agent genuinely reads everything carefully.</p>
-<p>This insight emerged during my implementation of the codebase agent. The greatest advantage of this workflow is that we can achieve results comparable to Kiro, or even better. Using tools we’re familiar with (and have paid for), we can customize prompts to meet specific needs. Just as I required the agent to thoroughly read files, there’s lots of room for adjustment, allowing us to fully unleash our creativity.</p>
-<p>If you have any good ideas, feel free to contribute to my project. Currently, I’ve tailored the prompts based on my own habits and needs, but you might have even more insights to share.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/kiro-workflow-for-copilot-claude-more-5fce620ab52b">Medium</a></p>
-</blockquote>
-
+          <p>Last week we introduced how an agent understands a codebase and built an actual codebase agent to demonstrate the underlying mechanism.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/Kiro-Workflow-for-Copilot-Claude-More/20250907/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -724,96 +529,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="AI-Agents-for-Complex-Codebase-Analysis"><a href="#AI-Agents-for-Complex-Codebase-Analysis" class="headerlink" title="AI Agents for Complex Codebase Analysis"></a>AI Agents for Complex Codebase Analysis</h3><h4 id="Discover-a-novel-dual-agent-method-for-accurate-and-deep-codebase-understanding"><a href="#Discover-a-novel-dual-agent-method-for-accurate-and-deep-codebase-understanding" class="headerlink" title="Discover a novel dual-agent method for accurate and deep codebase understanding"></a>Discover a novel dual-agent method for accurate and deep codebase understanding</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*KH9mjV0vImltD_hrAEWqAw.png"></p>
-<p>Vibe coding has become a major trend lately, with many KOLs claiming they can create and monetize products despite lacking programming skills. Well, I generally respect this approach, since vibe coding excels at greenfield projects, meaning building something from scratch.</p>
-<p>As long as the project isn’t overly complex and the requirements are clear, mainstream LLM models can generate decent-quality applications.</p>
-<p>However, the real challenge for vibe coding emerges with brownfield projects, where you don’t start from scratch. Instead, you must first establish foundational knowledge and then iterate upon that understanding. This is where vibe coding faces significant difficulties.</p>
-<p>This challenge comes from many areas, but the core issue lies in how to comprehend the existing massive codebase.</p>
-<p>Therefore, I conducted my own experiments to observe the thought processes of AI agents and attempted to understand their limitations. On one hand, gaining deeper insight into their operations enables more effective utilization. On the other hand, this exploratory journey itself can yield fresh insights.</p>
-<p>I’ll try to describe the evolution of this project in a relatively straightforward way, which might also show you how those vibe coding tools work behind the scenes.</p>
-<h3 id="The-first-step-and-the-most-crucial-one-is-recognition"><a href="#The-first-step-and-the-most-crucial-one-is-recognition" class="headerlink" title="The first step, and the most crucial one, is recognition."></a>The first step, and the most crucial one, is recognition.</h3><p>In order to let the agent understand the codebase, we first need to know a few things.</p>
-<ol>
-<li>Each LLM call is static, so the agent must be able to decide what to do next based on the results of the previous call.</li>
-<li>As an LLM is a large language model, we must empower it to use tools — whether through the LLM’s built-in function tooling capabilities or by having the LLM generate plans executed by code.</li>
-<li>Since understanding the codebase inevitably requires multiple LLM calls, we must establish strategies, such as where to start and what actions to take. The LLM must also recognize the need to prepare for subsequent rounds.</li>
-<li>Multi-round interactions inherently require termination conditions. These conditions must strike a balance between sufficient generalization and maintaining domain expertise. Generalization prevents exhaustive scenario coverage, while expertise ensures reliable outcomes regardless of context.</li>
-<li>Most importantly, the context window size is finite. We cannot overload it with excessive information at once.</li>
-</ol>
-<h3 id="Step-2-Establish-an-analyzer"><a href="#Step-2-Establish-an-analyzer" class="headerlink" title="Step 2: Establish an analyzer"></a>Step 2: Establish an analyzer</h3><p>With the above understanding, we can proceed to design this agent.</p>
-<p>First, we need an analyzer capable of utilizing tools and sustaining multi-round conversations. Additionally, it must incorporate a self-assessment mechanism.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*uT2s6tvr2Ti6eYvyPdesSw.png"></p>
-<p>Thus, an agent capable of invoking tools and conducting multi-round conversations is complete.</p>
-<p>But this raises a problem: when an agent reviews its own generated reports, might it fall into a state of self-satisfaction? Perhaps it finds the report perfectly satisfactory, yet others actually consider it worthless.</p>
-<p>Yes, absolutely.</p>
-<p>There are several key reasons.</p>
-<ol>
-<li>Simply teaching an agent to use tools is already difficult.</li>
-<li>Beyond tool usage, teaching an agent to analyze strategies is even more challenging.</li>
-<li>It also requires informing the agent of a reasonable stopping condition.</li>
-</ol>
-<p>From the above description, we can see that an agent is tasked with too many responsibilities, leaving it unable to ensure report quality. After all, the quality of a report depends on numerous factors, not merely reviewing the codebase once, but also systematically gathering and organizing the necessary information related to user queries.</p>
-<p>Simply put, understanding user intent itself requires a dedicated professional to handle.</p>
-<h3 id="Step-3-Establish-a-gatekeeper"><a href="#Step-3-Establish-a-gatekeeper" class="headerlink" title="Step 3: Establish a gatekeeper"></a>Step 3: Establish a gatekeeper</h3><p>Therefore, we need an external authority to oversee the quality of the entire output.</p>
-<p>This authority doesn’t need to use tools or even look at the code. Their role is simply to act as a demanding and nitpicky senior engineer aka a specialist. They possess the expertise of a professional engineer, so they know what’s essential and what’s meaningless.</p>
-<p>Through this specialist, we can validate the analyzer’s output, and the specialist will also guide the analyzer on how to proceed more effectively. In other words, the specialist must understand user intent and enrich user queries.</p>
-<p>This dual-agent design offers significant scalability because both agents have a single, focused responsibility, resulting in a single, unified interface.</p>
-<ul>
-<li>Analyzer’s interface involves receiving a query and attempting to locate corresponding information across the entire codebase to fulfill that query.</li>
-<li>Specialist’s interface involves receiving a query and a report, then defining the report’s value.</li>
-</ul>
-<p>Now, by simply combining these two agents, we can accomplish the challenging task of understanding the codebase.</p>
-<h3 id="Project-Architecture"><a href="#Project-Architecture" class="headerlink" title="Project Architecture"></a>Project Architecture</h3><p>The entire project architecture consists of only three core components.</p>
-<ul>
-<li>Code Analyzer: This is the primary agent responsible for executing analysis tasks. It adeptly invokes various shell commands to accomplish its duties. Most importantly, it possesses the ability to continuously explore. It begins by establishing broad strategies and gradually drills down to the core of the problem, relying on its own iterative process.</li>
-<li>Task Specialist: Where there’s somebody working, there must be somebody verifying. Specialist is responsible for validating the analyzer’s results. If the analysis quality is insufficient, it will be rejected and sent back for rework.</li>
-<li>Agent Manager: This role coordinates the entire analyzer and specialist system. It guides the analyzer through its tasks and passes results to the specialist. However, it also enforces termination conditions to prevent the specialist from operating indefinitely.</li>
-</ul>
-<p>The entire architecture’s workflow is illustrated in the following flowchart.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*gAKNso0945dR-paF14D-3w.png"></p>
-<p>From this diagram, we can observe two distinct cycles.</p>
-<p>The first is the analyzer’s self-iteration process. It initiates multiple rounds of conversations, with each subsequent round building upon the previous one to explore unknown areas. This continues until the analyzer’s self-checking mechanism determines the results meet the criteria. Since these criteria are not overly stringent, the analyzer operates autonomously.</p>
-<p>The second review, however, is significantly more rigorous, as a specialist engineer examines the report’s quality in detail. If the report is poor, it gets sent back for rewriting, but the specialist will specify what additional content is needed.</p>
-<p>This process ensures the final report is perfect. Right?</p>
-<h3 id="Prompt-Engineering"><a href="#Prompt-Engineering" class="headerlink" title="Prompt Engineering"></a>Prompt Engineering</h3><p>All the concepts above are correct, and the workflow is fine. But even for such a single-purpose agent, I spent a lot of time tweaking their prompts to make them look like ordinary people.</p>
-<p>Yes, ordinary people — far from professionals.</p>
-<p>Let me break down the system prompts for this project to understand their respective requirements.</p>
-<h3 id="Code-Analyzer-Prompts"><a href="#Code-Analyzer-Prompts" class="headerlink" title="Code Analyzer Prompts"></a>Code Analyzer Prompts</h3><p>The Analyzer prompt has several key points.</p>
-<ol>
-<li>Key findings: This is the core mechanism for multi-round self-iteration. Each round collaboratively maintains this knowledge base, ensuring the process stays on track throughout iteration.</li>
-<li>Teach the analyzer the multi-round iteration process and how to pass information between rounds.</li>
-<li>The iteration strategy should start with broad classification of project type and language, then identify corresponding classes, methods, and imports for each language.</li>
-<li>Tool usage requires clear guidance: specify what tools are available, what tools are unavailable, and how to use them.</li>
-<li>One crucial point I observed over time: explicitly instruct it on handling varying file sizes. For large files, implement chunk-based reading.</li>
-<li>Finally, clearly define the expected output format and the desired results.</li>
-</ol>
-<p>Points 3 and 5 above are, in my opinion, the most easily overlooked details.</p>
-<p>The third point involves enhancing the analyzer’s generic capabilities. It needs to be able to adapt while handling various languages, so we can only achieve this by providing fundamental principles as guidance. Here, we deliberately used more general terms instead of Python’s <code>def</code> or Node.js’s <code>function</code>.</p>
-<p>The fifth point emerged during its iterative development, where I observed it frequently treating only the first few lines of a file as fully read. This is due to the LLM’s self-imposed limitations. Constrained by window size, the LLM subconsciously takes shortcuts.</p>
-<p>When using Kiro, you might have noticed that even with <code>design.md</code>, it still occasionally makes mistakes. That’s because it doesn’t read the entire file. Other tools like Cursor or Copilot exhibit the same behavior.</p>
-<p>Therefore, when prompting these vibe coding tools, I deliberately emphasize that they must read the entire file and summarize its key points afterward. This is the most effective way to prevent them from cutting corners.</p>
-<h3 id="Task-Specialist-Prompts"><a href="#Task-Specialist-Prompts" class="headerlink" title="Task Specialist Prompts"></a>Task Specialist Prompts</h3><p>Compared to the analyzer, the specialist’s system prompt is much simpler, requiring only telling it the key points to review.</p>
-<ol>
-<li>Establish a strict persona for them, focused on details and resistant to persuasion.</li>
-<li>At the same time, inform them of the content required in the report, including various details.</li>
-<li>Provide examples to guide their judgment.</li>
-</ol>
-<p>Although the core concept is simple, teaching an LLM to refuse requests is truly challenging.</p>
-<p>You may have noticed that most models tend to agree rather than disagree due to their training processes. Consequently, every LLM try to be agreeable, leading to many obviously poor-quality reports being allowed to pass.</p>
-<p>Even though it only needs to focus on refusal, refusal is exactly the psychological barrier that is the hardest to overcome.</p>
-<h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>The operational flow of this project has been thoroughly explained above. Through analyzing the entire architecture, I believe everyone can gain a deeper understanding of the underlying principles behind vibe coding. I believe most tools incorporate such a deep iterative process, though each offers distinct customizable prompts and tool sets.</p>
-<p>After implementing this project, I finally understood why even a spec-driven development framework like Kiro still fails to solve the problem of agents ignoring designs. The underlying truth is surprisingly simple, and it boils down to the files not being read in their entirety.</p>
-<p>I’ll include a sequence diagram for this project at the end of the article, offering another perspective on how agents comprehend the codebase.</p>
-<p>Through this hands-on process, I refined a set of prompts capable of transforming any vibe coding tool into a spec-driven development like Kiro. Today’s story ran a bit long, so let’s continue next time with the series of prompts I distilled. I’ll show you how to enable Copilot to define requirements, design architectures, establish plans, and execute them step by step.</p>
-<p>Let’s call it a day.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*CGlS70UQ1Aep9tmUOcAVIA.png"></p>
-<h3 id="A-message-from-our-Founder"><a href="#A-message-from-our-Founder" class="headerlink" title="A message from our Founder"></a>A message from our Founder</h3><p><strong>Hey,</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>Sunil</strong></a> <strong>here.</strong> I wanted to take a moment to thank you for reading until the end and for being a part of this community.</p>
-<p>Did you know that our team run these publications as a volunteer effort to over 3.5m monthly readers? <strong>We don’t receive any funding, we do this to support the community. ❤️</strong></p>
-<p>If you want to show some love, please take a moment to <strong>follow me on</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>LinkedIn</strong></a><strong>,</strong> <a target="_blank" rel="noopener" href="https://tiktok.com/@messyfounder"><strong>TikTok</strong></a>, <a target="_blank" rel="noopener" href="https://instagram.com/sunilsandhu"><strong>Instagram</strong></a>. You can also subscribe to our <a target="_blank" rel="noopener" href="https://newsletter.plainenglish.io/"><strong>weekly newsletter</strong></a>.</p>
-<p>And before you go, don’t forget to <strong>clap</strong> and <strong>follow</strong> the writer️!</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/ai-agents-for-complex-codebase-analysis-eef748fe6dfd">Medium</a></p>
-</blockquote>
-
+          <p>Vibe coding has become a major trend lately, with many KOLs claiming they can create and monetize products despite lacking programming skills. Well, I…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/AI-Agents-for-Complex-Codebase-Analysis/20250831/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -890,54 +614,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Discover-the-fatal-flaws-that-make-Copilot’s-agent-mode-unusable-for-serious-tasks"><a href="#Discover-the-fatal-flaws-that-make-Copilot’s-agent-mode-unusable-for-serious-tasks" class="headerlink" title="Discover the fatal flaws that make Copilot’s agent mode unusable for serious tasks"></a>Discover the fatal flaws that make Copilot’s agent mode unusable for serious tasks</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*e0TtMtk7C7Ymn7a7cdNq0A.png"></p>
-<p>GitHub Copilot was one of the earliest providers when the concept of vibe coding emerged. However, this glory was short-lived, as commercial software like Cursor and open-source software like Cline quickly overshadowed GitHub Copilot.</p>
-<p>The fundamental reason is that Copilot’s AI functionality remained at the most basic level, namely auto-completion. However, Cursor and Cline had already entered the realm of Agentic AI, demonstrating how effortless it could be to delegate tasks to an agent for execution.</p>
-<p>GitHub Copilot thus nearly disappeared from the battlefield. Until the latter half of 2025, Copilot finally introduced Agent mode, but by then it was already too late.</p>
-<p>However, keeping the spirit of trying everything, I recently spent some time testing it out. After a week of use, my impression is that it’s really not good.</p>
-<h3 id="Major-Problems"><a href="#Major-Problems" class="headerlink" title="Major Problems"></a>Major Problems</h3><p>I will list two serious issues that I believe are most critical.</p>
-<p>As for whether the effect is good or bad, or whether AI is intelligent, I believe that is no longer the point.</p>
-<h3 id="The-worst-issue-in-my-opinion-is-that-Copilot-Agent-is-“almost”-unable-to-obtain-the-results-of-executed-commands"><a href="#The-worst-issue-in-my-opinion-is-that-Copilot-Agent-is-“almost”-unable-to-obtain-the-results-of-executed-commands" class="headerlink" title="The worst issue, in my opinion, is that Copilot Agent is “almost” unable to obtain the results of executed commands."></a>The worst issue, in my opinion, is that Copilot Agent is “almost” unable to obtain the results of executed commands.</h3><p>I say “almost” rather than “completely” because for commands with extremely fast response times, such as <code>ls</code>, it works. However, for commands that take longer to execute, it is completely impossible to obtain the results, as it simply won’t wait for them.</p>
-<p>In fact, this is not an isolated case; people are discussing this serious flaw in Copilot on various forums.</p>
-<ul>
-<li><a target="_blank" rel="noopener" href="https://github.com/orgs/community/discussions/161238">https://github.com/orgs/community/discussions/161238</a></li>
-<li><a target="_blank" rel="noopener" href="https://stackoverflow.com/questions/79652261/how-can-i-allow-for-copilot-agent-to-read-the-output-of-vs-code-tasks">https://stackoverflow.com/questions/79652261/how-can-i-allow-for-copilot-agent-to-read-the-output-of-vs-code-tasks</a></li>
-</ul>
-<p>Just to list a few, but there are actually many more.</p>
-<p>This means that you cannot rely on Copilot to perform many important tasks. These include, but are not limited to, the following common examples.</p>
-<ol>
-<li>Installing dependencies, such as <code>pip install</code> or <code>npm install</code>. These installations can take a significant amount of time, and sometimes we ask the Agent to analyze the output to help resolve dependency conflicts.</li>
-<li>Unit testing. This should also be easy to understand. Unit testing takes time unless you run them one by one. If Copilot can’t help us run unit tests, how can it help us fix bugs?</li>
-<li>Remote operations. This is a bit abstract but also common, such as asking the Agent to connect to a remote machine via SSH or to a container via Docker to execute commands and troubleshoot issues based on the results.</li>
-</ol>
-<p>There are many other scenarios where the Agent’s inability to wait imposes limitations.</p>
-<p>This is a fatal flaw.</p>
-<p>We expect the Agent to be capable of anything, so we guide it through tools like MCP and other methods. But if Copilot can’t even handle the basic task of waiting for results, that’s truly tragic.</p>
-<h3 id="Task-functionality-missing"><a href="#Task-functionality-missing" class="headerlink" title="Task functionality missing"></a>Task functionality missing</h3><p>A task refers to breaking down a complex instruction into smaller, executable tasks and executing them in sequence like a to-do list, then summarizing the results.</p>
-<p>Whether this functionality is explicit or not, it should be an essential feature. As I mentioned earlier, numerous papers have demonstrated that when LLMs are presented with overly large tasks, they can collapse, and even with countless tokens, progress cannot be advanced.</p>
-<p>Therefore, whether it’s Cursor, Claude Code, or the open-source Cline, they have all incorporated this functionality, though the names may vary, the capabilities are similar.</p>
-<p>Copilot, however, is still struggling to catch up as it slowly enters the world of agentic AI.</p>
-<p>This directly results in Copilot performing poorly when faced with complex tasks, necessitating the use of various prompt engineering techniques to adjust the workflow. This undoubtedly increases the learning curve for users.</p>
-<h3 id="Some-Mitigations"><a href="#Some-Mitigations" class="headerlink" title="Some Mitigations"></a>Some Mitigations</h3><p>Is there a way to resolve Copilot’s mentioned challenges?</p>
-<p>Yes, but the effectiveness is limited.</p>
-<p>I made an attempt by using the <a target="_blank" rel="noopener" href="https://docs.litellm.ai/docs/providers/github_copilot">LiteLLM Gateway</a> to treat Copilot as a model provider and allow open-source frameworks like Cline or Kilo Code to directly leverage it.</p>
-<p>Is it better? It is indeed more helpful.</p>
-<p>These open-source frameworks can solve the two biggest problems mentioned above, but the downside is that they are prone to crashing. When dealing with specific tasks, they often fail to perform smoothly, especially when calling tools or using MCP.</p>
-<p>After all, Copilot was not originally designed to be a model provider, and this means that even if the API format can be converted to OpenAI Compatible Format, its behavior still struggles in various scenarios.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>I have conducted in-depth research on various products, as I am an architect focused on AI implementation in enterprises. Therefore, I will conduct in-depth testing using the daily tasks of software engineers, and the insights gained should be quite accurate.</p>
-<p>I spent a significant amount of time testing Copilot, and I can only say that Copilot is usable but not outstanding.</p>
-<p>If your company provides Copilot as a resource, you can consider it a powerful programmer. When it comes to auto-completion, Copilot does have some capabilities. It can also provide real-time suggestions, and in small-scale scenarios, Copilot’s capabilities are definitely reliable.</p>
-<p>However, if you want to fully integrate Copilot into the AI development workflow, Copilot is far from capable of handling that.</p>
-<p>I will also provide my personal ranking. The following is based solely on commercial products; open-source software is not included due to different evaluation criteria. The ranking is based on my actual testing experience and is for reference only.</p>
-<blockquote>
-<p><em>Kiro &gt; Claude Code &gt; Cursor &#x3D; Rovo Dev &gt;&gt;&gt; Codex &gt;&gt;&gt; Gemini Cli &gt; Github Copilot</em></p>
-</blockquote>
-<p>From this ranking, it is clear that the top-ranked ones are all Claude’s models. As for the ones behind them, the results are really disappointing, especially the ones at the bottom, which are in a completely different league from the ones at the top.</p>
-<p>Gemini CLI does not have the two serious flaws of Copilot, but Gemini CLI also has its own issues, which we may discuss another time.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/github-copilot-agent-a-disappointing-review-c88eaaf9b453">Medium</a></p>
-</blockquote>
-
+          <p>GitHub Copilot was one of the earliest providers when the concept of vibe coding emerged. However, this glory was short-lived, as commercial software like…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/GitHub-Copilot-Agent-A-Disappointing-Review/20250824/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1014,56 +699,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="A-powerful-new-AI-agent-for-spec-driven-development-all-within-your-terminal"><a href="#A-powerful-new-AI-agent-for-spec-driven-development-all-within-your-terminal" class="headerlink" title="A powerful new AI agent for spec-driven development, all within your terminal"></a>A powerful new AI agent for spec-driven development, all within your terminal</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*9fnlYBvcwBwUtHJZDUraOA.png"></p>
-<p>Recently, there have been several popular programming agents, namely <a target="_blank" rel="noopener" href="https://kiro.dev/">Kiro</a>, Claude Code, and <a target="_blank" rel="noopener" href="https://github.com/SWE-agent/mini-swe-agent">mini SWE Agent</a>.</p>
-<p>Each of these agents has its own unique features and areas of expertise. I will briefly introduce these projects and then explain the <a target="_blank" rel="noopener" href="https://github.com/wirelessr/SpecForge-Agent">side project</a> I am currently working on.</p>
-<p>However, to summarize, the side project I am currently working on was inspired by these three agents and developed further, combining the unique features of each agent while also possessing strong project development capabilities.</p>
-<h3 id="Kiro"><a href="#Kiro" class="headerlink" title="Kiro"></a>Kiro</h3><p>Kiro is currently undergoing public review, and I had the opportunity to participate in this test. I have to say, the quality of the code written by Kiro far exceeded my expectations. This is a product that truly gives me confidence in using vibe coding in a production environment.</p>
-<p>Kiro’s greatest advantage lies in its spec-driven development. It is the first product to divide the development process into four stages. When a request is broken down into requirements, design, planning, and implementation, we can collaborate with the agent to define the optimal “shape” for each detail.</p>
-<p>As we engage in in-depth discussions with the agent at each stage, our role shifts from developer to project owner, resembling that of an architect. Review becomes a significant component of the development process, far more important than coding itself.</p>
-<p>This design pattern fully aligns with the concept of context engineering. Each phase of the agent’s tasks is grounded in sufficient context, which on one hand limits the agent’s freedom to improvise, and on the other hand makes it easier for reviewers to understand the agent’s approach.</p>
-<p>Just as in code reviews, we must first understand the coder’s design intent to conduct a review. Through the specification, we can precisely grasp the agent’s intent.</p>
-<h3 id="Claude-Code"><a href="#Claude-Code" class="headerlink" title="Claude Code"></a>Claude Code</h3><p>The standout feature of Claude Code is its complete reliance on CLI-based interaction, eliminating the need for human-agent collaboration to be integrated through a bulky IDE.</p>
-<p>Additionally, Claude Code utilizes models based on Claude 4 or higher, allowing us to have greater confidence in the quality of the output. It is precisely because the model’s capabilities are sufficiently robust that we can confidently collaborate with the agent on development even in a CLI-only environment.</p>
-<p>Of course, Claude Code is evolving rapidly, and its ecosystem is growing increasingly expansive. As a result, an ever-growing array of new features continues to develop and expand around this CLI-centric concept.</p>
-<h3 id="Mini-SWE-Agent"><a href="#Mini-SWE-Agent" class="headerlink" title="Mini SWE Agent"></a>Mini SWE Agent</h3><p>This project is less well-known, as it is not a commercial product and does not have any superpowers. However, it has a really special feature, as stated in its GitHub title.</p>
-<blockquote>
-<p><em>The 100-line AI agent that solves GitHub issues and more</em></p>
-</blockquote>
-<p>It can accomplish many complex tasks with minimal code, and its core functionality is based on <code>SHELL</code>. Essentially, shell is capable of handling any task, which is why the mini SWE agent relies solely on shell to perform its functions.</p>
-<p>This design allows the mini SWE Agent’s core code to remain extremely concise yet highly effective.</p>
-<h3 id="SpecForge-Agent"><a href="#SpecForge-Agent" class="headerlink" title="SpecForge Agent"></a>SpecForge Agent</h3><p><a target="_blank" rel="noopener" href="https://github.com/wirelessr/SpecForge-Agent">https://github.com/wirelessr/SpecForge-Agent</a></p>
-<p>This is my recent side project, called SpecForge Agent.</p>
-<p>This project combines the features of the three agents mentioned above to create an execution and thinking framework for open source solutions.</p>
-<ul>
-<li>Spec-driven development: This project strictly follows the four-phase development process of requirements, design, planning, and implementation, which is the process learned from Kiro. During the requirements phase, the EARS standard is strictly applied, while the design phase clearly outlines the architecture and data flow.</li>
-<li>CLI only: Like Claude Code, this project relies solely on CLI operations for the development process, eliminating all UI interactions. It truly achieves a CLI-only design, advancing all development processes through the CLI.</li>
-<li>SHELL only: Since there is nothing a shell cannot do, in this project, I also tried to make the core guiding principle of the agent “shell-first.” If there is a need to use MCP, I did it this way: I turned the MCP client into a command-line tool so that the project knows how to execute it.</li>
-</ul>
-<p>Through these three principles, the capabilities of the SpecForge Agent are far more powerful than I had imagined.</p>
-<p>In addition, this project has the following features.</p>
-<ul>
-<li>SpecForge Agent actively remembers what it thinks it needs to learn, and humans can also establish guidelines for it, as in the MCP example above. If we write the usage of the MCP command line into its memory, it will correctly call the corresponding tool.</li>
-<li>Since spec-driven development uses a large number of tokens, it is easy for context overload to occur after multiple rounds of work. This phenomenon is also observed in Kiro, but manually compressing the context in Kiro is very cumbersome, so this project adopts automatic compression. When the context exceeds the threshold, SpecForge Agent will automatically initiate the compression process.</li>
-<li>Most importantly, this project uses an OpenAI-compatible model, so it is compatible with OpenRouter or other free solutions.</li>
-</ul>
-<p>During Kiro’s public review period, I will continue to optimize this project. While its current architecture is modular, there are still many redundant segments in between.</p>
-<p>Furthermore, there is room for improvement in terms of functionality. I have implemented a quality testing framework to measure the quality of each output. After several rounds of optimization, we can see a significant improvement in performance.</p>
-<p>However, there is still room for improvement, so I will continue to optimize the implementation phase.</p>
-<p>If you have any ideas, please feel free to raise them in an issue. Of course, contributions are also welcome.</p>
-<p>In the project documentation, I have clearly documented the entire project architecture and testing methods. I hope the quality of this project can reach a level where it can optimize itself.</p>
-<p>Reference documents.</p>
-<ul>
-<li>Project architecture and usage instructions</li>
-</ul>
-<h3 id="A-message-from-our-Founder"><a href="#A-message-from-our-Founder" class="headerlink" title="A message from our Founder"></a>A message from our Founder</h3><p><strong>Hey,</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>Sunil</strong></a> <strong>here.</strong> I wanted to take a moment to thank you for reading until the end and for being a part of this community.</p>
-<p>Did you know that our team run these publications as a volunteer effort to over 3.5m monthly readers? <strong>We don’t receive any funding, we do this to support the community. ❤️</strong></p>
-<p>If you want to show some love, please take a moment to <strong>follow me on</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>LinkedIn</strong></a><strong>,</strong> <a target="_blank" rel="noopener" href="https://tiktok.com/@messyfounder"><strong>TikTok</strong></a>, <a target="_blank" rel="noopener" href="https://instagram.com/sunilsandhu"><strong>Instagram</strong></a>. You can also subscribe to our <a target="_blank" rel="noopener" href="https://newsletter.plainenglish.io/"><strong>weekly newsletter</strong></a>.</p>
-<p>And before you go, don’t forget to <strong>clap</strong> and <strong>follow</strong> the writer️!</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/specforge-the-cli-shell-spec-driven-agent-7276b1f8a784">Medium</a></p>
-</blockquote>
-
+          <p>Recently, there have been several popular programming agents, namely Kiro, Claude Code, and mini SWE Agent.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/SpecForge-The-CLI-Shell-Spec-Driven-Agent/20250810/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1140,61 +784,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Discover-why-n8n’s-visual-workflow-design-beats-Ansible-for-personal-automation"><a href="#Discover-why-n8n’s-visual-workflow-design-beats-Ansible-for-personal-automation" class="headerlink" title="Discover why n8n’s visual workflow design beats Ansible for personal automation"></a>Discover why n8n’s visual workflow design beats Ansible for personal automation</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*MHDiaSrnbJRA_ulNufXKEw.png"></p>
-<p>Recently, n8n has been highly popular on the web, one of the reasons is riding on the AI trend, and the other is because n8n has an excellent GUI.</p>
-<p>I used to use Ansible as my main workflow management tool, but I took the opportunity to try n8n for a couple of recent requirements, and I decided to give up ansible on the spot and use n8n only for personal use in the future. Why? Let’s check it out.</p>
-<p>Before we get into the main topic, let’s talk about why we need a workflow management tool such as ansible or n8n.</p>
-<p>When we have a task that we do over and over and over again, we can use a workflow management tool to automate this repeated operation.</p>
-<p>There are many possible scenarios for duplication. For example, when we are doing an approval, and we receive a request for an approval, we will look up the data somewhere and then verify the eligibility of a certain place and then approve or disapprove it.</p>
-<p>On the other hand, when we are managing many homogeneous systems, such as multiple k8s clusters, what we may do is to switch the kube context and then connect to it to find out the specific pod and then play the command to see the result. If there are 10 clusters, then do it 10 times.</p>
-<p>Either way, it’s a duplication that can be automated with a workflow management tool.</p>
-<h3 id="What’s-good-about-n8n"><a href="#What’s-good-about-n8n" class="headerlink" title="What’s good about n8n?"></a>What’s good about n8n?</h3><p>Let’s use the above example to do a demo.</p>
-<p>I need to upload a script to all k8s clusters that collects the state of a pod in each cluster. The collected state is stored in a csv file on the pod, so I have to download the results back. Each cluster has to do this cycle once, so here is my workflow.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*T1-Imt8DpLO-l1vi.png"></p>
-<p>For those who are familiar with n8n, you can see that I don’t use any special node at all, it’s almost all <code>Execute Command</code> and <code>Code</code> nodes, and then interspersed with some control nodes, such as <code>Loop</code> and <code>If</code>.</p>
-<p>This way the whole thing can be automated, I just need to use a n8n built-in form, yes, even the form can be automatically generated by n8n to input parameters and drive the whole process.</p>
-<p>The parameters are just the label of the pod, and some file parameters, such as where to upload the script, where to upload the script to, where to download the file, and where to download the file to. If we feel the built-in form is not pretty, we can write our own webpage to do some file dialog, so we don’t need to write the path by hand.</p>
-<p>You might say that ansible can do it, and that skilled people write ansible very quickly. In fact, I did start out using ansible. Don’t look at this workflow as simple, but ansible is a playbook of almost a thousand lines, mainly for the following reasons.</p>
-<p>Whether you are uploading or downloading, remote or local, you need to determine if the file exists. Determining the existence of a file is not difficult, but passing the status in ansible is quite cumbersome. The state is passed through <code>register</code>, and we have to be careful to avoid repeating keywords, which can lead to hidden problems.</p>
-<p>In addition to state passing, another big problem in ansible is the handling of loops. How to make a task fail with a retry, but continue to run after the retry fails, only to record the state so that it can generate a report on the execution. This is also a headache. It can be done, but it’s a bit of a pain in the ass.</p>
-<p>Let’s take a look at the two scenarios mentioned above and see what they look like in n8n.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*Sb5m7Jh4UppFSNll.png"></p>
-<p>The last two nodes are <code>Execute Command</code> nodes, which are BASH nodes. What they’re trying to do is something like this.</p>
-<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">kubectl <span class="built_in">exec</span>   </span><br><span class="line">--kubeconfig &#123;&#123; $(<span class="string">&#x27;Pick one&#x27;</span>).item.json.kubeconf &#125;&#125;  </span><br><span class="line">&#123;&#123; $(<span class="string">&#x27;Pick one&#x27;</span>).item.json.name &#125;&#125;   </span><br><span class="line">-n &#123;&#123; $(<span class="string">&#x27;Pick one&#x27;</span>).item.json.namespace &#125;&#125;   </span><br><span class="line">-c &#123;&#123; $(<span class="string">&#x27;Pick one&#x27;</span>).item.json.container &#125;&#125;   </span><br><span class="line">-- &#123;&#123; $(<span class="string">&#x27;Keep loop items&#x27;</span>).item.json.command &#125;&#125;</span><br></pre></td></tr></table></figure>
-
-<p>These variables framed in curly brackets are actually the outputs of the previous nodes, and I can specify which node I want to fetch which output from, or even just drag and drop it on the UI.</p>
-<p>Another case is loop processing.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*pZVR044r827yPa_d.png"></p>
-<p>After the previous node generates the list of kube context, simply call a <code>Loop</code> node and iterate. Although n8n has its pitfalls in loop handling, for example, you need to have a node to enrich the loop items, otherwise the node after the <code>Loop</code> will not see the fixed constants.</p>
-<p>But this is much easier to deal with than ansible.</p>
-<h3 id="Why-did-I-abandon-ansible"><a href="#Why-did-I-abandon-ansible" class="headerlink" title="Why did I abandon ansible?"></a>Why did I abandon ansible?</h3><p>Troubleshooting was the final straw for me.</p>
-<p>When I write a huge ansible playbook and run it with high expectations, it fails. The reason for the failure is when the pod I’ve locked with a label in the previous step just dies, then all the subsequent steps will fail. It doesn’t matter, just let it pick the next pod and start again.</p>
-<p>In fact, that’s what I was thinking. But I suddenly realized that I couldn’t change ansible much, because it’s too big and it was written without design, so it’s badly modularized. I didn’t know where to start with a round robin requirement. At that moment, I decided to switch to n8n.</p>
-<p>I’m actually a newbie to n8n, I’ve never used it before, so I followed the instructions on the official website and installed it and started writing.</p>
-<p>First, I reproduced the full playbook, which took me less than half a day to complete by dragging and dropping it through the UI. Then we came to implement the annoying round robin mechanism. That’s the fallback line you see in the workflow.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*-CdVQSejn_p-DDcV.png"></p>
-<p>I simply used redis to make a counter to keep adding up, but during the <code>Pick one</code> phase I would mod the number of running pods, which simply created a round robin mechanism. It really only took me a few minutes to add this mechanism, which I believe is the biggest advantage of n8n.</p>
-<p>How to test such a fast modification can really work, after all, there are not always pods going down, right? In n8n, there is a mechanism called mock output, which requires only one UI click to open and conduct localized tests on the workflow.</p>
-<p>Indeed, there is a similar mechanism in ansible, but the workflow has to be well modularized, otherwise it’s hard to do something similar.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>Ansible is a great workflow tool, and I’ve always thought so.</p>
-<p>But the premise is that each workflow must know the whole picture, and be well designed and modularized in order to respond to the subsequent needs.</p>
-<p>In n8n, we don’t need that kind of design. A fancy UI solves a lot of problems. Take the partial test as an example, n8n is so easy to do partial test, each node can be executed individually, and even the output can be simulated directly.</p>
-<p>If the workflow implementation process found that some processes are not taken into account, it is also an easy way to process change in the whole overview.</p>
-<p>It can be said, a well-designed UI solves a lot of difficulties and complexity in ansible development, which is also the reason I abandoned ansible. Sometimes we have a quick idea that needs to be validated, and it’s extremely easy to implement a POC and iterate on the requirements on n8n.</p>
-<p>However, on ansible, just the preliminary design phase alone will take a lot of time and effort.</p>
-<p>Therefore, in the future, I can say as long as it’s a personal requirement, I will always prioritize n8n over ansible, which is what I’ve been using most often in the past.</p>
-<h3 id="Thank-you-for-being-a-part-of-the-community"><a href="#Thank-you-for-being-a-part-of-the-community" class="headerlink" title="Thank you for being a part of the community"></a>Thank you for being a part of the community</h3><p><em>Before you go:</em></p>
-<ul>
-<li>Be sure to <strong>clap</strong> and <strong>follow</strong> the writer ️👏️<strong>️</strong></li>
-<li>Follow us: <a target="_blank" rel="noopener" href="https://x.com/inPlainEngHQ"><strong>X</strong></a> | <a target="_blank" rel="noopener" href="https://www.linkedin.com/company/inplainenglish/"><strong>LinkedIn</strong></a> | <a target="_blank" rel="noopener" href="https://www.youtube.com/@InPlainEnglish"><strong>YouTube</strong></a> | <a target="_blank" rel="noopener" href="https://newsletter.plainenglish.io/"><strong>Newsletter</strong></a> | <a target="_blank" rel="noopener" href="https://open.spotify.com/show/7qxylRWKhvZwMz2WuEoua0"><strong>Podcast</strong></a> | <a target="_blank" rel="noopener" href="https://twitch.tv/inplainenglish"><strong>Twitch</strong></a></li>
-<li><a target="_blank" rel="noopener" href="https://differ.blog/"><strong>Start your own free AI-powered blog on Differ</strong></a> 🚀</li>
-<li><a target="_blank" rel="noopener" href="https://discord.gg/in-plain-english-709094664682340443"><strong>Join our content creators community on Discord</strong></a> 🧑🏻‍💻</li>
-<li>For more content, visit <a target="_blank" rel="noopener" href="https://plainenglish.io/"><strong>plainenglish.io</strong></a> + <a target="_blank" rel="noopener" href="https://stackademic.com/"><strong>stackademic.com</strong></a></li>
-</ul>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/n8n-vs-ansible-the-automation-choice-8888c7fd6020">Medium</a></p>
-</blockquote>
-
+          <p>Recently, n8n has been highly popular on the web, one of the reasons is riding on the AI trend, and the other is because n8n has an excellent GUI.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/n8n-vs-Ansible-The-Automation-Choice/20250727/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1271,49 +869,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="From-a-better-terminal-to-AI-scripting-here-are-my-top-3-onboarding-finds"><a href="#From-a-better-terminal-to-AI-scripting-here-are-my-top-3-onboarding-finds" class="headerlink" title="From a better terminal to AI scripting, here are my top 3 onboarding finds."></a>From a better terminal to AI scripting, here are my top 3 onboarding finds.</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*SBrAzkaBgJuvwaXz6WzG5w.png"></p>
-<p>It’s been a month since I changed my job, and I’ve started to try out some new ways of working in this new journey, and I’ve also found some new joys in the process of exploring.</p>
-<p>I’d like to take this second review to record the three tools that have helped me the most in this onboarding process. All of them are related to AI but not entirely because of AI.</p>
-<p>The following order is in accordance with my personal level of amazement.</p>
-<h3 id="Warp"><a href="#Warp" class="headerlink" title="Warp"></a><a target="_blank" rel="noopener" href="https://www.warp.dev/">Warp</a></h3><p>I’ve been a user of iTerm2 for a long time, but in fact I don’t use iTerm2 for anything special, just routine tasks like issuing commands and reading the results. A friend recommended Warp to me, so I thought I’d install it when I got a new laptop for my new job.</p>
-<p>As a result, Warp really amazed me, the user experience of Warp is really great, the experience here is not even referring to Warp AI, but just a terminal. I’ll list a few features that I feel are excellent.</p>
-<h3 id="Column-Selection-Mode"><a href="#Column-Selection-Mode" class="headerlink" title="Column Selection Mode"></a>Column Selection Mode</h3><p>The command <code>ctrl+v</code> should be familiar to <code>vim</code> users, and <code>Toggle Column Selection Mode</code> (<code>shift+opt+left mouse click</code>) is also available in VS Code. Warp also has this feature, which can be used either as <code>ctrl+v</code> or <code>shift+opt+left mouse click</code>, both of which are supported.</p>
-<p>This is useful when copying and pasting a list of commands and modifying specific places.</p>
-<h3 id="Warp-Drive"><a href="#Warp-Drive" class="headerlink" title="Warp Drive"></a>Warp Drive</h3><p>When it comes to copy and paste, we have to talk about the Warp Drive, which is a storage space integrated into the Warp interface that allows you to define a lot of frequently used commands.</p>
-<p>I’m not sure what you’ve done in the past with terminal, but I’ve written down frequently used commands in a notepad and then copied and pasted them when I needed to use.</p>
-<p>In Warp, it has this built in, so we don’t need to copy it elsewhere, and we don’t even need to paste the workflow (frequently used commands) written in the Warp Drive. We can define alias for each command, so we can call it directly by alias.</p>
-<p>You may ask, isn’t it possible to write this in <code>~/.bashrc</code>? The problem is that the terminal connects to all kinds of environments: docker, kubernetes, ssh, etc. This definition of alias on Warp works in all environments. There is no need to define the same <code>~/.bashrc</code> everywhere.</p>
-<p>Even if more than one computer is involved, the Warp Drive is shared and synchronized across all computers.</p>
-<h3 id="Warpify"><a href="#Warpify" class="headerlink" title="Warpify"></a>Warpify</h3><p>I just mentioned that Warp Workflow can apply the same alias to each connection, how can it do that?</p>
-<p>This is called <a target="_blank" rel="noopener" href="https://docs.warp.dev/terminal/warpify">Warpify</a>, which is a kind of sub shell designed by Warp, that is to say, it holds a connected shell under the original shell, so it can share alias.</p>
-<h3 id="Copy-Output"><a href="#Copy-Output" class="headerlink" title="Copy Output"></a>Copy Output</h3><p>The last one is actually the function I use most often, copying commands and results.</p>
-<p>This seems to be a very common thing, but it is not common at all. If the output of a command is very large, let’s say a thousand lines, how would you copy the result?</p>
-<p>On iterm2 I do this by emptying the buffer, then re-running the command and selecting it in full (ctrl+a). That way I can copy all the results with the commands.</p>
-<p>But in Warp, each line of instruction and output is in a separate cell, so with a single mouse click, we can copy the instruction and output this time, which is truly convenient.</p>
-<p>In fact, there are a lot of interesting things about Warp, but the four mentioned above are the ones I use every day and feel the most deeply, maybe I’m already used to the other optimizations. None of these optimizations involve AI, in other words, they are free features. Anyway, welcome to try them out.</p>
-<h3 id="Docker-MCP-Toolkit"><a href="#Docker-MCP-Toolkit" class="headerlink" title="Docker MCP Toolkit"></a>Docker MCP Toolkit</h3><p>In the era of AI, a complete set of MCP tools should be indispensable for AI to have a strong impact.</p>
-<p>However, setting up a bunch of MCP tools is really tiring. It’s not enough to just have an MCP server, but there are also a variety of MCP clients.</p>
-<p>I’ve been using Cursor, Roo Code, Google Gemini Cli, and more recently Rovo Cli and Kiro, and I’ve found that each client needs to write its own json file, and some of them even have subtle differences, which is a real pain in the ass.</p>
-<p>Recently, I found that Docker Desktop has released an MCP Toolkit after version 4.42, which includes all the commonly used MCPs, and just by clicking on the UI, we can finish installing all the common MCPs. The client side is even easier to configure, just one line, <code>docker mcp gateway run</code>.</p>
-<p>All the settings are integrated together, which makes installing MCP no longer a nightmare.</p>
-<h3 id="Vibe-Scripting"><a href="#Vibe-Scripting" class="headerlink" title="Vibe Scripting"></a>Vibe Scripting</h3><p>Personally, I don’t really trust Vibe Coding, after all, in a large project, the context window of AI is limited, and it’s extremely difficult to make accurate changes.</p>
-<p>However, Vibe Scripting is definitely my favorite. Because it doesn’t need much context, the AI needs to fulfill a very simple requirement, we just need to tell it properly.</p>
-<p>And the finished product that the AI creates is much better than we can imagine, and even faster than going online to find the solution. Even if we do find the solution on the Internet, how to use it and what are the limitations, it may not satisfy our needs. But what AI makes according to our scene and needs will be an out-of-the-box tool with no learning curve at all.</p>
-<p>Take my recent work as an example, I need to copy several folders from a k8s specific pod and put them into my local container.</p>
-<p>This script has a couple of special features.</p>
-<ol>
-<li>namespace and pod can be fuzzy searched.</li>
-<li>the script will always report progress.</li>
-<li>even if the source directory keeps changing, it can still be done. This is the hardest thing to overcome. Normally, when the source directory file is changed, we will find out that <code>tar</code> sends out a termination signal, and then <code>kubectl</code> will be interrupted. But Gemini and I came up with an approach that allows it to generate a snapshot first, and then do a copy of the snapshot, and then we’re good to go.</li>
-</ol>
-<p>I used to search for tools on the Internet for a long time, but now I prefer to do whatever I need by myself (by AI), which is much more efficient.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>With a new computer and a new environment, there are some new things to try.</p>
-<p>Every time I find something new, I feel so surprised, and I believe that’s the interesting thing about this era, it’s changing fast enough. Especially with the wave of AI, the tools are changing day by day, so there will be a lot of treasures buried in them.</p>
-<p>The most useful discovery for me this time is Warp, maybe there will be some new tools coming out in a while. Let’s keep in touch.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/3-dev-tools-that-transformed-my-onboarding-f149c0267e76">Medium</a></p>
-</blockquote>
-
+          <p>It’s been a month since I changed my job, and I’ve started to try out some new ways of working in this new journey, and I’ve also found some new joys in…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/3-Dev-Tools-That-Transformed-My-Onboarding/20250720/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1390,45 +954,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Context-Engineering-The-Next-Software-Paradigm-Shift"><a href="#Context-Engineering-The-Next-Software-Paradigm-Shift" class="headerlink" title="Context Engineering: The Next Software Paradigm Shift"></a>Context Engineering: The Next Software Paradigm Shift</h3><h4 id="Stop-chasing-AI-tools-Master-context-engineering-to-boost-your-multitasking-and-productivity"><a href="#Stop-chasing-AI-tools-Master-context-engineering-to-boost-your-multitasking-and-productivity" class="headerlink" title="Stop chasing AI tools. Master context engineering to boost your multitasking and productivity"></a>Stop chasing AI tools. Master context engineering to boost your multitasking and productivity</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*oTarmhI0uIF6xySOoK41Ow.png"></p>
-<p>Recently, the agent ecosystem has seen a huge explosion, with various Agentic AIs springing up. Products led by tech giants such as Claude Code were released, followed not long after by Google’s Gemini Cli and Atlassian’s Rovo Dev Agent. In addition, new Agentic AIs have been created, such as <a target="_blank" rel="noopener" href="https://marketplace.visualstudio.com/items?itemName=augment.vscode-augment">Augment</a>.</p>
-<p>These tools are constantly evolving, and for many engineers it should be hard to learn and know which one is the best. Actually, present time is the process of software engineering paradigm gradually switching from prompt engineering to context engineering. Therefore, it is reasonable that there are a lot of tools to implement this new paradigm, and this has led to the birth of many new tools.</p>
-<p>In fact, I was looking for the best one, but after reading a lot of papers and disassembling the underlying logic of these tools, I realized that there was no need to keep chasing the green bird. For engineers, what we need to do is simple: instead of chasing tools, we need to understand the concepts of this new paradigm. Then no matter how the tools evolve, we can have a universal methodology.</p>
-<h3 id="A-Whole-New-World"><a href="#A-Whole-New-World" class="headerlink" title="A Whole New World"></a>A Whole New World</h3><p>Learning with these Agentic AI’s has helped me to overcome some of my past weaknesses, such as my difficulty in doing a lot of context switches.</p>
-<p>My limit is to work on two things at the same time, for example, working on project A while doing troubleshooting on project B. When someone interrupts me, for example, to discuss with me the design of project C, it is out of my contextual window. At the end of the discussion I have a period of stagnation where I don’t know what to do now, and I need to re-focus on getting back to the context of what I just worked on, which usually takes a lot of time.</p>
-<p>Recently, however, I’ve begun to use the concept of context engineering to keep track of my work, and I’ve suddenly realized that I can multitask, and it’s no exaggeration to say that I can now work on three or four things at the same time without too much of a problem.</p>
-<p>Let’s have a quick review of context engineering, and then I’ll explain how I use it.</p>
-<h3 id="Context-Engineering"><a href="#Context-Engineering" class="headerlink" title="Context Engineering"></a>Context Engineering</h3><p>In the past, prompt engineering was static, we took an instruction and asked the agent to complete it. We would design very strict conditions for this instruction, be it designing roles, structured output, thinking process (CoT) or even providing some examples (few-shot prompting), and these strict constraints were meant to make the agent’s unpredictable behavior controllable.</p>
-<p>However, this approach has its limitations, for example, the agent can only accomplish certain tasks and is restricted to certain conditions. When the task goal changes, or even the conditions change, will lead to the task result is not as expected.</p>
-<p>Therefore, context engineering emerges, which can be regarded as a kind of dynamic guidance to the agent, we tell the agent what contexts, tools and resources are available, so that the agent can complete the task by itself through the tools.</p>
-<p>MCP is released to accelerate the process of iterating the capabilities of the agent. Under context engineering, the agent usually has the following two capabilities, memory function and task orchestration.</p>
-<p>The memory function is used to manage context iterations, where the agent needs to memorize various states to keep the results consistent as the task progresses. This is especially important in tasks with multiple conversations.</p>
-<p>As for task orchestration, it is a necessary tool because no matter how powerful the agent is, when the task complexity is too high, the agent’s behavior will collapse, which has been proved in many papers. Task orchestration is also closely related to memory, because agents usually save tasks in the form of to do lists, which requires memory annotations.</p>
-<p>Through the quick explanation, we should have a basic understanding of context engineering, and the key points are as follows.</p>
-<ol>
-<li>dynamic context</li>
-<li>memory</li>
-<li>task orchestration</li>
-</ol>
-<h3 id="How-do-I-use-this-concept"><a href="#How-do-I-use-this-concept" class="headerlink" title="How do I use this concept?"></a>How do I use this concept?</h3><p>When we do multitasking, we’re actually doing something similar to agent, where we need to have an overview of all the tasks we’re going to perform on the one hand, and on the other hand we need to be able to remember the status of each task.</p>
-<p>So now I’m going to build my memory bank. Here’s the format of my memory bank.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br></pre></td><td class="code"><pre><span class="line"># &#123;title&#125;  </span><br><span class="line">  </span><br><span class="line">Concurrent projects A, B &amp; C  </span><br><span class="line">  </span><br><span class="line">&gt; mindmap  </span><br><span class="line">  </span><br><span class="line">## Status  </span><br><span class="line">  </span><br><span class="line">- [ ] task 1  </span><br><span class="line">    - brief description  </span><br><span class="line">- [x] task 2  </span><br><span class="line">- [ ] task 3  </span><br><span class="line">    - brief description  </span><br><span class="line">- [ ] task 4  </span><br><span class="line">  </span><br><span class="line">## Weekly Archived  </span><br><span class="line">  </span><br><span class="line">### W1 (XX/XX - XX/XX)  </span><br><span class="line">  </span><br><span class="line">&gt; some descriptions about finished tasks  </span><br><span class="line">  </span><br><span class="line">### W2 (XX/XX - XX/XX)  </span><br><span class="line">  </span><br><span class="line">&gt; another descriptions  </span><br><span class="line">  </span><br><span class="line">## Detailed References  </span><br><span class="line">- [design doc A](https://xxx)  </span><br><span class="line">- [implementation doc B](https://xxx)  </span><br><span class="line">  </span><br><span class="line">## Project A  </span><br><span class="line">  </span><br><span class="line">lots of details  </span><br><span class="line">  </span><br><span class="line">## Project B  </span><br><span class="line">  </span><br><span class="line">lots of details</span><br></pre></td></tr></table></figure>
-
-<p>First, I will use a mindmap to list a few of my current medium and long-term goals. In the next section, I’ll record which step I’ve reached, and I’ll back-mark it on the mind map.</p>
-<p>Since I have a habit of making a weekly report, every Friday I will write a description of the tasks that have been checked off in <code>Status</code> in the corresponding weekly record. After writing the weekly report, I delete the tasks that have been checked in <code>Status</code>. This behavior is a reference to many Agentic AI practices, such as Claude Code’s ability to compress the context via <code>/compact</code>.</p>
-<p>The following section shows all the records and results for each medium and long-term goal.</p>
-<p>What does the mindmap look like? Let’s see it with a ready-made example.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*E3jMlxjyBWaxBWBC5Wd8JA.png"></p>
-<p>This is a diagram of the on boarding program I’ve been running at my recent job change, I’ve replaced all the keywords so it’s just a schematic.</p>
-<p>From the mindmap, you can see that I’m working on many tasks at the same time, and with a clear context, a regularly updated state and some key details, I can switch between tasks as seamlessly as possible.</p>
-<p>And that’s what Agentic AI is doing right now.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>From the behavioral patterns of AI, human beings can also benefit in unexpected ways.</p>
-<p>So instead of comparing tools and trying to find the best one, I’m trying to understand the behavioral patterns of each tool and trying to learn to emulate them. It’s interesting that whereas we used to let AI mimic human thinking, now we’re trying to mimic AI.</p>
-<p>But I believe that this is the best practice to get out of the tool selection vortex.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/context-engineering-the-next-software-paradigm-shift-5cb82dd31a14">Medium</a></p>
-</blockquote>
-
+          <p>Recently, the agent ecosystem has seen a huge explosion, with various Agentic AIs springing up. Products led by tech giants such as Claude Code were…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/Context-Engineering-The-Next-Software-Paradigm-Shift/20250706/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1505,64 +1039,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="This-is-the-career-talk-I-often-give-to-teammates-—-how-we-grow-prepare-and-level-up-like-in-an-MMORPG"><a href="#This-is-the-career-talk-I-often-give-to-teammates-—-how-we-grow-prepare-and-level-up-like-in-an-MMORPG" class="headerlink" title="This is the career talk I often give to teammates — how we grow, prepare, and level up like in an MMORPG."></a>This is the career talk I often give to teammates — how we grow, prepare, and level up like in an MMORPG.</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*j_74Wl27QMb5Se-L_MGKLA.png"></p>
-<p>In my previous article, <a target="_blank" rel="noopener" href="https://lazypro.medium.com/why-so-few-qualified-architects-19ccd4730b45">Why So Few Qualified Architects</a>, I talked about how success often hinges more on luck than on hard work. But I also argued that effort still matters — because when luck does arrive, we need to be ready to catch it.</p>
-<p>This new post is something I often share with my team at the end of a project cycle. It’s about how we, as software engineers, can grow and prepare ourselves for those rare moments — those windows when the opportunity to get promoted actually opens.</p>
-<p>I recently created a slide deck around this topic, which is available here:</p>
-<p><a target="_blank" rel="noopener" href="https://copy-of--2jve9zh.gamma.site/software-engineer-career">Software Engineer Career Presentation</a></p>
-<p>Now let’s talk through it with a bit more fun — imagine your career as a classic MMORPG.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*hB08fuSXhIqH_Wgc.png"></p>
-<h3 id="Novice"><a href="#Novice" class="headerlink" title="Novice"></a>Novice</h3><p>When we first enter the industry — fresh from school, or after a career change — we become junior engineers. In RPG terms, we’re just starting out as adventurers in the beginner village. There’s not a lot we can do at this point, but everything we do brings back noticeable experience. It’s the fastest growth phase in our career.</p>
-<p>Our daily routine? Fighting slimes, collecting herbs, and doing quests. In real life, this might mean writing basic features, fixing bugs, or learning how version control works.</p>
-<p>Some engineers choose to stay at this stage — and that’s totally valid. The tasks are familiar, the pay is decent, and the return on investment is high. Once we reach a certain level, slaying slimes doesn’t take much mental energy at all.</p>
-<p>But if we want to go beyond this comfort zone and reach the next stage, we’ll need to think about class-changing.</p>
-<p>Just like in a proper RPG, we don’t get to become a Mage by slaying slimes forever. At some point, we have to:</p>
-<ol>
-<li>Equip better gear — like a Mithril Staff</li>
-<li>Learn real spells — maybe Fireball or Chain Lightning</li>
-<li>Improve our playstyle — hit, run, combine abilities</li>
-</ol>
-<p>And in engineering, we do something similar.</p>
-<p>We begin to explore new domains, learn new paradigms, and get comfortable with complexity. We realize that doing what we’re already good at — over and over — won’t carry us further. That’s when we make the decision to grow.</p>
-<p>That’s when we start preparing to class-change into a Mage.</p>
-<h3 id="Mage"><a href="#Mage" class="headerlink" title="Mage"></a>Mage</h3><p>At this stage, we start making deliberate investments into our toolkit and thinking. We might buy books (gear), attend workshops, or practice our skills after hours. It’s where we shift from being reactive to becoming intentional learners.</p>
-<p>We study software engineering fundamentals, database design (SQL&#x2F;NoSQL), refactoring, design patterns, and other best practices. In reality, a lot of this stuff doesn’t show up in our backlog. Especially not in smaller teams, where we’re always shipping and rarely have the luxury to explore architecture or scalability problems.</p>
-<p>So we end up doing the real leveling after hours — reading random tech blogs we bookmarked months ago, joining meetups even when we’re exhausted, poking around open-source codebases just to see how others think.</p>
-<p>Once in a while, something we saw out there clicks. We bring it back to work, try it in our codebase, maybe even propose a small shift in how our team does things. If we saw an interesting caching pattern in a talk, we experiment with it in our own stack. These small experiments help us build impact and credibility.</p>
-<p>When those moments accumulate, the chance for a promotion often appears. That’s when we “class-change” into a Mage — an engineer who not only builds but also drives improvements.</p>
-<p>At the same time, many people pause here too — and that’s okay. Often this is the stage when life outside work demands more attention: marriage, kids, health, responsibility. If we’re no longer able to keep investing in growth at the same pace, that’s simply a trade-off.</p>
-<p>But if we decide to push forward, we’ll need to aim at the two endgame classes: Archmage or Grand Sage.</p>
-<h3 id="Grand-Sage-Archmage"><a href="#Grand-Sage-Archmage" class="headerlink" title="Grand Sage &#x2F; Archmage"></a>Grand Sage &#x2F; Archmage</h3><p>Mages can handle mid-bosses solo — giant spiders, cave trolls, chaotic outages. We learn to kite, stun, AOE, and recover on the fly. With the right spells and tools, we hold our ground.</p>
-<p>But eventually, we set our eyes on a world boss. An Ancient Dragon.</p>
-<p>These aren’t fights we solo. Now we’re in raid mode.</p>
-<p>We start thinking like a strategist:</p>
-<ul>
-<li>Who’s tanking the critical path?</li>
-<li>Who’s buffing the deployment pipeline?</li>
-<li>Who has aggro on leadership expectations?</li>
-</ul>
-<p>We prepare mana potions (resources), stack buffs (team rituals), and fine-tune our battle plan (roadmaps, RFCs, OKRs). We aren’t just casting spells — we’re orchestrating the whole raid party.</p>
-<p>This is the shift into senior IC roles:</p>
-<ul>
-<li>Staff Engineer</li>
-<li>Principal Engineer</li>
-<li>System Architect</li>
-</ul>
-<p>Our job isn’t just to solve problems. It’s to see problems before they exist, to align teams, and to guide the group through the dungeon, even if we’re not the party leader.</p>
-<p>But just like endgame raids, this tier is hard.<br> Progress is slow.<br> Feedback is vague.<br> And the gear we need often doesn’t drop on the first clear.</p>
-<p>So we keep reading papers. We explore other guilds. We grow our technical judgment. And when the next window for promotion appears — we’re already buffed, geared, and ready to go.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>This is what I often remind myself — and my team:</p>
-<blockquote>
-<p><em>Just shipping features has no value.<br> No value means no XP.<br> No XP means no level-ups, no class changes, and no promotions.</em></p>
-</blockquote>
-<p>It’s just like in an RPG:<br> We don’t beat an ancient dragon by slaying slimes for a decade.</p>
-<p>That’s how we grow. Not by repeating the same dungeon, but by stepping into areas we don’t fully understand. Sometimes that means fighting monsters we’ve never seen — and yes, sometimes we wipe. But we respawn smarter. Sometimes it means leading the raid.</p>
-<p>But most of all, it means preparing for that one window — when luck shows up.</p>
-<p>And when it does, we better be ready to roll.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/the-software-engineers-epic-career-adventure-5bfdb81d92f3">Medium</a></p>
-</blockquote>
-
+          <p>In my previous article, Why So Few Qualified Architects, I talked about how success often hinges more on luck than on hard work. But I also argued that…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Career/The-Software-Engineers-Epic-Career-Adventure/20250622/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 

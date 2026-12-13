@@ -20,12 +20,12 @@
 
 <script class="next-config" data-name="main" type="application/json">{"hostname":"wirelessr.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":false,"version":"8.15.1","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12},"copycode":{"enable":false,"style":null},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.json","localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":true}}</script><script src="/js/config.js"></script>
 
-    <meta name="description" content="Leetcode concurrency #1117 Building H2O (in golang) 今天的題目掙扎了一下，主要是對golang沒這麼熟，花了點時間試誤，最後還是選擇土法煉鋼的解。前幾天，我們試過同步處理中的Event和Lock，今天依然是解同步處理的問題，這次嘗試用號誌來解決。 題目解析：給一串字串僅包含H和O兩種字母，而且H的數量一定要是O的兩倍。接著起一堆thread，每個">
+    <meta name="description" content="今天的題目掙扎了一下，主要是對golang沒這麼熟，花了點時間試誤，最後還是選擇土法煉鋼的解。前幾天，我們試過同步處理中的Event和Lock，今天依然是解同步處理的問題，這次嘗試用號誌來解決。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Leetcode concurrency #1117 Building H2O (in golang)">
 <meta property="og:url" content="https://wirelessr.github.io/Golang/Leetcode-concurrency-1117-Building-H2O-in-golang/20210329/">
 <meta property="og:site_name" content="CT Wu">
-<meta property="og:description" content="Leetcode concurrency #1117 Building H2O (in golang) 今天的題目掙扎了一下，主要是對golang沒這麼熟，花了點時間試誤，最後還是選擇土法煉鋼的解。前幾天，我們試過同步處理中的Event和Lock，今天依然是解同步處理的問題，這次嘗試用號誌來解決。 題目解析：給一串字串僅包含H和O兩種字母，而且H的數量一定要是O的兩倍。接著起一堆thread，每個">
+<meta property="og:description" content="今天的題目掙扎了一下，主要是對golang沒這麼熟，花了點時間試誤，最後還是選擇土法煉鋼的解。前幾天，我們試過同步處理中的Event和Lock，今天依然是解同步處理的問題，這次嘗試用號誌來解決。">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://cdn-images-1.medium.com/max/800/0*XZrhehc1KuPcVrJz.jpg">
 <meta property="article:published_time" content="2021-03-29T01:29:47.000Z">
@@ -38,7 +38,7 @@
 <meta name="twitter:image" content="https://cdn-images-1.medium.com/max/800/0*XZrhehc1KuPcVrJz.jpg">
 
 
-<link rel="canonical" href="https://wirelessr.github.io/Golang/Leetcode-concurrency-1117-Building-H2O-in-golang/20210329/">
+<link rel="canonical" href="https://medium.com/@lazypro/leetcode-concurrency-1117-building-h2o-in-golang-29034abd2894">
 
 
 
@@ -63,12 +63,13 @@
 
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9820460770755862"
      crossorigin="anonymous"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Leetcode concurrency #1117 Building H2O (in golang)","datePublished":"2021-03-29T01:29:47+00:00","dateModified":"2021-03-29T01:29:47+00:00","author":{"@type":"Person","name":"CT Wu","url":"https://wirelessr.github.io"},"publisher":{"@type":"Person","name":"CT Wu","url":"https://wirelessr.github.io"},"url":"https://wirelessr.github.io/Golang/Leetcode-concurrency-1117-Building-H2O-in-golang/20210329/","mainEntityOfPage":{"@type":"WebPage","@id":"https://wirelessr.github.io/Golang/Leetcode-concurrency-1117-Building-H2O-in-golang/20210329/"}}</script>
+
 
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
 <link rel="alternate" href="/atom.xml" title="CT Wu" type="application/atom+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Leetcode concurrency #1117 Building H2O (in golang)","author":{"@type":"Person","name":"CT Wu","url":"https://lazypro.medium.com"},"publisher":{"@type":"Person","name":"CT Wu","url":"https://lazypro.medium.com"},"datePublished":"2021-03-29T01:29:47.000Z","dateModified":"2021-03-29T01:29:47.000Z","inLanguage":"en","mainEntityOfPage":{"@type":"WebPage","@id":"https://medium.com/@lazypro/leetcode-concurrency-1117-building-h2o-in-golang-29034abd2894"},"url":"https://medium.com/@lazypro/leetcode-concurrency-1117-building-h2o-in-golang-29034abd2894","description":"今天的題目掙扎了一下，主要是對golang沒這麼熟，花了點時間試誤，最後還是選擇土法煉鋼的解。前幾天，我們試過同步處理中的Event和Lock，今天依然是解同步處理的問題，這次嘗試用號誌來解決。","image":"https://cdn-images-1.medium.com/max/800/0*XZrhehc1KuPcVrJz.jpg","isBasedOn":"https://medium.com/@lazypro/leetcode-concurrency-1117-building-h2o-in-golang-29034abd2894","sameAs":["https://medium.com/@lazypro/leetcode-concurrency-1117-building-h2o-in-golang-29034abd2894","https://wirelessr.github.io/Golang/Leetcode-concurrency-1117-Building-H2O-in-golang/20210329/"]}</script>
 </head>
 
 <body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
@@ -246,7 +247,7 @@
 
     <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
       <meta itemprop="name" content="Leetcode concurrency #1117 Building H2O (in golang) | CT Wu">
-      <meta itemprop="description" content="">
+      <meta itemprop="description" content="今天的題目掙扎了一下，主要是對golang沒這麼熟，花了點時間試誤，最後還是選擇土法煉鋼的解。前幾天，我們試過同步處理中的Event和Lock，今天依然是解同步處理的問題，這次嘗試用號誌來解決。">
     </span>
       <header class="post-header">
         <h1 class="post-title" itemprop="name headline">
@@ -283,6 +284,7 @@
     </span>
 </div>
 
+            <div class="post-description">今天的題目掙扎了一下，主要是對golang沒這麼熟，花了點時間試誤，最後還是選擇土法煉鋼的解。前幾天，我們試過同步處理中的Event和Lock，今天依然是解同步處理的問題，這次嘗試用號誌來解決。</div>
         </div>
       </header>
 
@@ -290,7 +292,10 @@
     
     
     <div class="post-body" itemprop="articleBody">
-        <h3 id="Leetcode-concurrency-1117-Building-H2O-in-golang"><a href="#Leetcode-concurrency-1117-Building-H2O-in-golang" class="headerlink" title="Leetcode concurrency #1117 Building H2O (in golang)"></a>Leetcode concurrency #1117 Building H2O (in golang)</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*XZrhehc1KuPcVrJz.jpg"></p>
+        <blockquote>
+<p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/leetcode-concurrency-1117-building-h2o-in-golang-29034abd2894">Medium</a>. Read it there to support the author.</p>
+</blockquote>
+<h3 id="Leetcode-concurrency-1117-Building-H2O-in-golang"><a href="#Leetcode-concurrency-1117-Building-H2O-in-golang" class="headerlink" title="Leetcode concurrency #1117 Building H2O (in golang)"></a>Leetcode concurrency #1117 Building H2O (in golang)</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*XZrhehc1KuPcVrJz.jpg"></p>
 <p>今天的題目掙扎了一下，主要是對golang沒這麼熟，花了點時間試誤，最後還是選擇土法煉鋼的解。前幾天，我們試過同步處理中的Event和Lock，今天依然是解同步處理的問題，這次嘗試用號誌來解決。</p>
 <p>題目解析：給一串字串僅包含H和O兩種字母，而且H的數量一定要是O的兩倍。接著起一堆thread，每個thread只可能會有印出H或印出O這兩個功能，目的是要將輸入的字串整理成HHOHHOHHO…的序列。</p>
 <p>這題的難處在於一狗票的thread同時跑起來，要能夠快速知道甚麼時候開始印H又哪時候要印O。看到題目的第一直覺就是semaphore，只要起兩個semaphore，一個設2來決定H、另一個也設2來決定O就可以了。但是，碰到幾個問題：首當其衝的是，golang的sync裡沒有semaphore的實作，必須使用golang.org&#x2F;x&#x2F;sync&#x2F;semaphore下的Weighted；另一個問題是，在這個package底下實作的Release不會空等，在沒有Acquire足夠數量的前題下，直接使用Release就panic。</p>

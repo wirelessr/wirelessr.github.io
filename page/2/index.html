@@ -274,31 +274,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Build-Free-Web-Scrapers-with-GitHub-Actions"><a href="#Build-Free-Web-Scrapers-with-GitHub-Actions" class="headerlink" title="Build Free Web Scrapers with GitHub Actions"></a>Build Free Web Scrapers with GitHub Actions</h3><h4 id="Master-cost-free-web-scraping-and-automated-dashboards-using-GitHub-Actions"><a href="#Master-cost-free-web-scraping-and-automated-dashboards-using-GitHub-Actions" class="headerlink" title="Master cost-free web scraping and automated dashboards using GitHub Actions"></a>Master cost-free web scraping and automated dashboards using GitHub Actions</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*07dxzy0xvnlDmCbUbFesVA.png"></p>
-<p>In our daily lives, we often encounter scenarios that require cron jobs and lightweight web scrapers. For example, I might need to periodically scrape data from a rental property website. Or I might want to extract statistical data from certain sites to create a report. These are actually simple daily tasks. However, they need a stable and reliable execution environment.</p>
-<p>This sounds like a simple need. But it is actually quite hard to achieve without a cloud server or if we want to keep costs at zero. After all, we do not want to leave our own computers running 24&#x2F;7 just to process extra tasks in the background. Not only does this consume a lot of electricity, but we also have to maintain a constant internet connection. On top of that, we need to store a massive amount of raw data.</p>
-<p>So, is there a simple way for us to get a stable and reliable environment to run scripts periodically without spending extra money?</p>
-<p>The answer is yes. In fact, I have been doing this a lot lately. The solution is to use GitHub Actions.</p>
-<p>The great thing about GitHub Actions is that it provides a reliable runtime environment out of the box. It can continuously use cron jobs to run scripts on a schedule. At the same time, GitHub offers a massive amount of storage space. Most importantly, we do not have to pay anything at all when we use a public repository.</p>
-<p>Here is an example. I regularly monitor our team members’ development progress to ensure the entire workflow runs smoothly without any bottlenecks.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*8IzM3sfYialBhxSK.png"></p>
-<p>For this specific example, I need a script to continuously scrape GitHub data. I also need to store that raw data. Furthermore, I need a dashboard to display this data and show how the team is operating. We typically use an AWS EC2 instance or a similar cloud server for this kind of requirement. However, I actually accomplished all of this by simply using a single GitHub repository.</p>
-<p>The overall architecture looks like the following.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*uUWFSzF3TEYwq9YLKlUdtQ.png"></p>
-<p>Let us break down the core components first.</p>
-<ul>
-<li>GitHub Actions is the key to everything. It sets the cron rules to trigger the process periodically. Every time it triggers, it first runs the Scrawler to collect the targeted data. In my case, it fetches metrics from another set of GitHub repositories. Then, it saves the data into CSV files. Each CSV file uses the timestamp as its filename. We can also organize them into directories by year if necessary.</li>
-<li>The Scrawler and Processor are relatively straightforward. The Scrawler simply fetches and stores the data. The Processor then converts this raw data into visual charts. I personally prefer using Python’s Matplotlib for this task. It generates various line charts as PNG files and saves them right back into the repository.</li>
-<li>GitHub Actions will automatically commit and push these generated files at the end of its run. This creates a complete and self-sustaining loop.</li>
-<li>How do we present the dashboard? We can prepare a Markdown template in advance to render and display the PNG charts. We just need the Processor to overwrite the exact same set of image files every single time. This makes the dashboard look like it is constantly updating.</li>
-</ul>
-<p>We have now built a highly cost-effective scraper. Both the computing resources and the storage are completely free.</p>
-<p>GitHub Actions also comes with an added bonus. We can easily rerun the workflow when we encounter an error. This makes debugging very fast. It offers a massive maintainability advantage over a traditional cloud server.</p>
-<p>In fact, I have already used this approach to build many scrapers for various purposes. Some examples include internal team dashboards and stock trading trackers. It becomes incredibly easy to mass-produce scrapers for different use cases once we have a solid template. I consider this a nice little bonus from my recent AI side projects.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/build-free-web-scrapers-with-github-actions-d5e70b9c1102">Medium</a></p>
-</blockquote>
-
+          <p>In our daily lives, we often encounter scenarios that require cron jobs and lightweight web scrapers. For example, I might need to periodically scrape…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/Build-Free-Web-Scrapers-with-GitHub-Actions/20260510/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -375,64 +359,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Master-senior-engineering-hires-with-this-high-concurrency-RDBMS-challenge"><a href="#Master-senior-engineering-hires-with-this-high-concurrency-RDBMS-challenge" class="headerlink" title="Master senior engineering hires with this high-concurrency RDBMS challenge"></a>Master senior engineering hires with this high-concurrency RDBMS challenge</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*CPBRK9b9BCHsqWbTdAQKyw.png"></p>
-<p>I recently designed an interview question for our team’s hiring process. I put a lot of thought into it and hid some clever details inside. Without further ado, let’s take a look at the prompt.</p>
-<blockquote>
-<p>[Interview Prompt: Large-Scale Security Agent Status &amp; Event Tracking System]<br>We have an enterprise-grade security monitoring product. The system must ingest telemetry from 100,000 endpoint Security Agents deployed globally. The reported data includes “Endpoint Connection Status” (e.g., Online&#x2F;Offline) and “Security Events &#x2F; Alerts”.<br>Due to the massive fleet size and high-frequency reporting, the system experiences a write throughput of 100,000 RPS.<br>To evaluate your understanding of core database mechanics, you are strictly constrained to use a traditional RDBMS (PostgreSQL or MySQL) as the primary storage layer. You may not rely on NoSQL solutions (such as Redis or Elasticsearch) to bypass this constraint.<br>Please provide the following:  </p>
-<ol>
-<li>DB Schema Design: Detail your table structures, column data types, and Primary Keys.  </li>
-<li>Index Design: Specify which indexes you would create and explain the reasoning behind your choices.  </li>
-<li>SQL Queries: Write the exact SQL statements responsible for “Agents reporting data” (writes) and “Querying an Agent’s current status and events” (reads).</li>
-</ol>
-</blockquote>
-<p>The beauty of this question lies in its hidden details. For example:</p>
-<ol>
-<li>It closely mirrors our actual product scenarios. This allows me to introduce our daily work and job requirements during the interview.</li>
-<li>Depending on my guidance or the candidate’s approach, we can turn this into a system design question for senior roles. Alternatively, we can scale it down to a basic CRUD problem for mid-level positions.</li>
-<li>It looks simple but contains many traps. It is very easy to make mistakes.</li>
-</ol>
-<p>Let’s walk through the details one by one. I will explain this from the perspective of interviewing a senior candidate.</p>
-<h3 id="Level-1-CQRS"><a href="#Level-1-CQRS" class="headerlink" title="Level 1: CQRS"></a>Level 1: CQRS</h3><p>First, I expect the candidate to ask the most critical question. With such high RPS, what is the read-to-write ratio? I can tell them it is 1:100 or even higher. This is heavily write-bound.</p>
-<p>When designing the database schema, we must optimize for writes. This means we need to design a separate data model specifically for reads.</p>
-<p>How we design the read model leads to the second key question. What do the reports look like? After all, we need to customize the read model to handle this massive volume of data.</p>
-<p>If we are building time-based aggregated reports, we might need to consider a sliding window design. If we are tracking recent events for individual agents, we could use a simple, lean table and implement data rotation to balance costs.</p>
-<p>This is the first level. If the candidate fails this, I mentally lower the bar and switch to mid-level mode. Naturally, they will not secure a senior offer from me at that point.</p>
-<h3 id="Level-2-Insert-or-Update"><a href="#Level-2-Insert-or-Update" class="headerlink" title="Level 2: Insert or Update"></a>Level 2: Insert or Update</h3><p>Usually, a candidate’s first reaction is to design an agent table. Each agent gets a row with a status field indicating online or offline.</p>
-<p>This design is fine for small datasets. However, it carries severe risks at scale, such as lock contention. When a company has a massive fleet of agents and the network is unstable, online and offline events trigger constantly. If we update a single column, countless services might end up waiting for the same row lock at the same time. This creates massive backpressure and can crash the service.</p>
-<p>Therefore, we should prioritize an append-only design pattern for the status table.</p>
-<p>But this introduces another problem. How do we handle agent retries? For instance, an agent sends a request but does not receive a response due to network issues. The standard behavior is to retry. How do we guarantee idempotency? A common approach is for the agent to generate a GUID (like UUIDv4) for each request. The service then writes this field to the database to deduplicate entries.</p>
-<h3 id="Level-3-Pagination"><a href="#Level-3-Pagination" class="headerlink" title="Level 3: Pagination"></a>Level 3: Pagination</h3><p>Whether we use CQRS or a single table for reads and writes, querying massive fact tables always requires pagination. We obviously cannot load all the data at once. So, how do we paginate?</p>
-<p>I am sure many people immediately think of offset and limit. This is known as offset-based pagination. When the offset gets huge, the pressure on the database becomes immense. If a candidate can suggest keyset-based pagination here, they definitely earn bonus points.</p>
-<p>What we need to do is design an auto-incrementing ID in the fact table. Every batch remembers the maximum ID of the current fetch. We then use that value as the starting point for the next batch. This method drastically reduces database pagination overhead.</p>
-<p>If the candidate notices that this incrementing ID should be the primary key, that earns extra points too.</p>
-<p>I have written an article about pagination before. Feel free to check it out if you are interested. I used several real-world examples to explain why we need to abandon offset. <a target="_blank" rel="noopener" href="https://medium.com/starbugs/explaining-pagination-in-elasticsearch-3ac59656fdd2">Explaining Pagination in Elasticsearch</a></p>
-<p>This also brings up another issue. Keyset-based pagination makes it impossible to jump to a specific page or get the total record count. What if the product requires those features? This is not a technical test question, but I want to leave it here for everyone to ponder.</p>
-<h3 id="Level-4-Auto-increment"><a href="#Level-4-Auto-increment" class="headerlink" title="Level 4: Auto-increment"></a>Level 4: Auto-increment</h3><p>The previous level mentioned using an auto-incrementing ID as the primary key. The problem is that such massive tables will easily overflow a standard auto-increment integer. We have two options here.</p>
-<p>The first option is to use a relatively large number space as the primary key. Timestamps are a good example. It is even better if the candidate knows about Snowflake IDs.</p>
-<p>Timestamps solve most problems, but we do need to watch out for clock skew. However, clock skew does not cause major issues on this type of fact table.</p>
-<p>The second option is to consider data partitioning or sharding. This leads us directly to the next level.</p>
-<h3 id="Level-5-Shard-Key"><a href="#Level-5-Shard-Key" class="headerlink" title="Level 5: Shard Key"></a>Level 5: Shard Key</h3><p>Given our current setup with both a fact table and a dedicated read model, how would we shard the data?</p>
-<p>There are two common approaches. One is to shard by tenant or even by agent. This is simple, intuitive, and effective. However, it creates hotspots. Shards belonging to large or highly active customers might not hold up for long.</p>
-<p>I previously shared a classic formula for choosing a shard key. If you have not seen it, you can review it here. <a target="_blank" rel="noopener" href="https://interviewnoodle.com/how-to-choose-a-mongodb-shard-key-e4063b636c26">How to Choose a MongoDB Shard Key</a></p>
-<p>The other approach is to shard by time. This adds extra complexity to our queries. This is standard practice in data engineering, but backend engineers are usually not accustomed to it.</p>
-<h3 id="Level-6-Index"><a href="#Level-6-Index" class="headerlink" title="Level 6: Index"></a>Level 6: Index</h3><p>How should we build indexes on the read table? The answer is simple. It completely depends on the specific product requirements. But what about the fact table?</p>
-<p>The answer might be surprising. Do not use indexes. More accurately, do not build any extra indexes other than the primary key.</p>
-<p>I actually already mentioned the reason. We are using keyset-based pagination. We only need the primary key as our query condition. We will not use any other queries.</p>
-<p>Every added index on a fact table is an extra burden. This includes hardware costs and write performance penalties. The hardware burden happens because fact tables are massive, meaning the index will also consume a huge amount of disk space. On the other hand, writing data also involves updating the index B-tree, which slows down performance.</p>
-<h3 id="Level-7-Hot-and-Cold-Data-Separation"><a href="#Level-7-Hot-and-Cold-Data-Separation" class="headerlink" title="Level 7: Hot and Cold Data Separation"></a>Level 7: Hot and Cold Data Separation</h3><p>No matter how we shard, infinitely growing data will eventually hit physical limits or budget constraints.</p>
-<p>How do we implement hot and cold data separation? This steps a bit outside the realm of pure SQL. However, a candidate who can consider this level of architecture is definitely expert-tier.</p>
-<p>Why do we need to think about this from the start? If we do not establish this premise early on, adding it later as a new requirement becomes exceptionally troublesome.</p>
-<p>I wrote an article detailing my practical experience with hot and cold data separation. It took months to finally push it to production. I linked the article right here, and it is absolutely a great read. <a target="_blank" rel="noopener" href="https://blog.stackademic.com/how-shopline-saves-40-space-in-main-database-9504a1eb2472">How SHOPLINE Saves 40% Space in Main Database</a></p>
-<p>Therefore, it is best to factor this into the design right from the beginning.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>The clever part of this problem is its flexibility. We can adjust the scenario at any time based on the candidate’s answers. This allows us to evaluate every candidate as fairly as possible.</p>
-<p>The biggest problem with system design interviews is the lack of objective standards. Carefully crafted questions like this let us clearly grade a candidate’s actual skills.</p>
-<p>Practical validation has shown that this approach brings solid guidelines to otherwise chaotic system design interviews.</p>
-<p>Besides that, we can always scale this question down into a coding interview. For instance, we can ask the candidate to design a pagination algorithm or a sliding window algorithm. We can set goals based on the desired difficulty while avoiding the trap of AI-generated answers. I find this type of question very interesting.</p>
-<p>I will continue to try expanding my own question bank. I want to design even more useful and practical interview questions in the future.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/100k-rps-system-design-the-ultimate-interview-guide-613ab1d9eb8e">Medium</a></p>
-</blockquote>
-
+          <p>I recently designed an interview question for our team’s hiring process. I put a lot of thought into it and hid some clever details inside. Without…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Architecture/100k-RPS-System-Design-The-Ultimate-Interview-Guide/20260315/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -509,66 +444,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Hexagonal-Architecture-The-Best-AI-Vibe-Coding-Guide"><a href="#Hexagonal-Architecture-The-Best-AI-Vibe-Coding-Guide" class="headerlink" title="Hexagonal Architecture: The Best AI Vibe Coding Guide"></a>Hexagonal Architecture: The Best AI Vibe Coding Guide</h3><h4 id="Boost-review-efficiency-and-code-accuracy-using-layered-architecture-with-AI"><a href="#Boost-review-efficiency-and-code-accuracy-using-layered-architecture-with-AI" class="headerlink" title="Boost review efficiency and code accuracy using layered architecture with AI"></a>Boost review efficiency and code accuracy using layered architecture with AI</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*7FKBYW4FcC-JTVxwOimVeg.png"></p>
-<p>I finally found a development workflow that suits me best. It is highly efficient and ensures extremely high accuracy at the same time.</p>
-<p>I think we can all agree on delegating the tedious task of coding to AI as much as possible. We humans just need to define what to do and verify the results. But I am not sure if we have noticed a problem. Humans eventually become the blocker in the whole process. AI writes code incredibly fast. We simply cannot do a complete code review. This usually results in an “always approve” situation.</p>
-<p>This “always approve” habit is the exact reason why various bugs keep popping up. AI is great at writing code. However, it definitely does not guarantee zero mistakes.</p>
-<p>So how can our review process keep up with the speed of AI? This is a question I have been thinking about lately.</p>
-<p>Actually, the answer is already there. Long before AI came into the world, we already had a methodology to improve software maintainability. That methodology is layering.</p>
-<p>Yes, layered architecture is nothing new. I have also written many articles about how to implement layered architecture and Domain-Driven Design (DDD). The most classic one is this article.</p>
-<p>But in fact, I only favored basic layering in the past. I did not favor extreme layering strategies like hexagonal architecture. However, it is exactly the hexagonal architecture that can completely solve the current problem of inefficient reviews and excessive errors. Let us see why.</p>
-<h3 id="Hexagonal-Architecture"><a href="#Hexagonal-Architecture" class="headerlink" title="Hexagonal Architecture"></a>Hexagonal Architecture</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*pl4UBM-IJLe-X9iE.png"></p>
-<p>This is a classic hexagonal architecture diagram. It has a few key points.</p>
-<ol>
-<li>Clear external dependencies. This includes the inbound interfaces (ports) flowing into the service and the outbound dependencies. All external dependencies have clear and well-defined interfaces to set the boundaries.</li>
-<li>Every external dependency has a corresponding adapter for implementation. For instance, a Postgres has a database adapter. External API calls have REST adapters.</li>
-<li>Inside the service, aside from boundary definitions, the rest is purely domain-specific business logic.</li>
-</ol>
-<p>I believe even those unfamiliar with clean architecture or DDD can easily see the strengths of hexagonal boundaries from this diagram.</p>
-<p>But the main reason I did not promote hexagonal architecture in the past is the manual labor involved. All these layers, adapters, and boundaries require manual coding one by one. This involves a massive amount of coding effort just to describe specifications instead of actually solving problems.</p>
-<p>Therefore, at that time, hexagonal architecture would ironically become another blocker. It was not a review blocker but a coding blocker.</p>
-<p>Let me give a classic example from my own experience. I can build three APIs in Golang with about 600 to 1000 lines of code, excluding tests. But if I use hexagonal architecture, it takes about 3000 to 4000 lines of code. This means 4–5x more effort, or even more, just for coding.</p>
-<h3 id="Vibe-Coding-Era"><a href="#Vibe-Coding-Era" class="headerlink" title="Vibe Coding Era"></a>Vibe Coding Era</h3><p>But times have changed now. Writing code is no longer the bottleneck. As long as we have clear and specific specifications, AI can easily generate thousands of lines of code.</p>
-<p>That is right. Clear and specific specifications are exactly the strengths of hexagonal architecture. And the shortcomings of hexagonal architecture are perfectly covered by AI. They are a perfect match.</p>
-<p>So what are the benefits of hexagonal architecture for us today? Let me explain using a concrete development workflow.</p>
-<p>When we need to develop a complex microservice API, it will have many external dependencies. These include RPC between services, its own data storage, and even complex business logic.</p>
-<p>We can manage all of these using the following development workflow. This is a specific example from a project I am currently working on. I strictly followed everything defined by hexagonal architecture.</p>
-<p><strong>Phase 1: Domain and Ports</strong></p>
-<ul>
-<li>Details: Struct fields and interface method signatures.</li>
-<li>Human Focus: Check if the design is correct and if anything is missing.</li>
-</ul>
-<p><strong>Phase 2: Repository</strong></p>
-<ul>
-<li>Details: SQL, SQLC, and mapping.</li>
-<li>Human Focus: A quick glance is enough. Tests will catch errors.</li>
-</ul>
-<p><strong>Phase 3: Infrastructure</strong></p>
-<ul>
-<li>Details: HTTP adapter, middleware, and Wire.</li>
-<li>Human Focus: A quick glance is enough. If it compiles, it is mostly fine.</li>
-</ul>
-<p><strong>Phase 4: Service Layer</strong></p>
-<ul>
-<li>Details: State machine, validation, and notification.</li>
-<li>Human Focus: Read line by line to ensure business rules are correct.</li>
-</ul>
-<p><strong>Phase 5: Integration Test</strong></p>
-<ul>
-<li>Details: 16 DB tests.</li>
-<li>Human Focus: Ensure important scenarios are covered.</li>
-</ul>
-<p>We can almost completely let AI write code for all phases. Each phase will correspond to a complete PR. This naturally includes a complete CI&#x2F;CD process.</p>
-<p>We can see that the scope requiring my careful review is clearly defined. It only includes phase 1 and phase 4.</p>
-<p>Once I deeply verify in phase 1 that the interfaces of every external dependency are defined correctly, the behavior of the entire microservice is basically solid. Then, I just need to verify the internal core business logic is correct. This keeps the quality of the entire microservice at a high level.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>Through the strict layering of hexagonal architecture, we can easily achieve separation of concerns. We only need to focus on where we must focus. For the rest, we can trust the power of AI.</p>
-<p>This is the core reason why I am embracing hexagonal architecture again in this era.</p>
-<p>When we have the correct interfaces, even if errors occur, they will not be disastrous. Moreover, reviewing interfaces is relatively easy for humans.</p>
-<p>I have been running this workflow for a while now. Facts prove that it is highly effective. It can significantly boost overall productivity. After all, we always say humans are the bottleneck of AI. I am working hard to eliminate this blocker.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/hexagonal-architecture-the-best-ai-vibe-coding-guide-3ca8acad77d7">Medium</a></p>
-</blockquote>
-
+          <p>I finally found a development workflow that suits me best. It is highly efficient and ensures extremely high accuracy at the same time.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/Hexagonal-Architecture-The-Best-AI-Vibe-Coding-Guide/20260301/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -645,34 +529,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Claude-Code-vs-Copilot-My-2026-AI-Workflow"><a href="#Claude-Code-vs-Copilot-My-2026-AI-Workflow" class="headerlink" title="Claude Code vs Copilot: My 2026 AI Workflow"></a>Claude Code vs Copilot: My 2026 AI Workflow</h3><h4 id="How-to-adapt-to-the-unstoppable-AI-wave-and-new-agent-driven-workflows"><a href="#How-to-adapt-to-the-unstoppable-AI-wave-and-new-agent-driven-workflows" class="headerlink" title="How to adapt to the unstoppable AI wave and new agent-driven workflows"></a>How to adapt to the unstoppable AI wave and new agent-driven workflows</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*WLRGkNiTsIDjidADS-AEqg.png"></p>
-<p>My last article wrapped up at the end of 2025. This means I haven’t put out anything new for a few months.</p>
-<p>I have a few direct and indirect reasons for this.</p>
-<p><strong>Direct Reasons:</strong></p>
-<ol>
-<li>Winter is when I take long vacations for skiing and outdoor activities. The snow conditions are perfect in January and February.</li>
-<li>I need to stay extra focused on work to make those long breaks happen.</li>
-<li>I used to spend a lot of energy on Copilot. Now I am moving to Claude Code. It takes a lot of time to fine-tune the new workflow.</li>
-</ol>
-<p><strong>Indirect Reasons:</strong></p>
-<ol>
-<li>I noticed that fewer people read traditional or digital media in the AI era. This includes platforms like Medium.</li>
-<li>Most new learning principles and methods are actually the same as before. Only the tools changed.</li>
-<li>I can already delegate most tasks to agents. There isn’t much left to share.</li>
-</ol>
-<p>One major point to watch is media influence.</p>
-<p>I used to work in e-commerce. I know how traditional operations work. This includes things like SEO, ads, and CRM. But AI is taking over the entry points for media. In the future, people might not even browse stores. AI will just place the orders directly. Traditional methods will not be very effective then.</p>
-<p>This is happening on platforms like Medium too. To be honest, my month-over-month views on Medium are dropping fast. My revenue reflects this as well. This is a huge turning point for content creators. We must adapt to this new digital transformation. If we don’t, we will get left behind.</p>
-<p>Another key point is tool integration. Every coding tool uses the same models now. The winner will be whoever can build a better workflow.</p>
-<p>Let’s look at <strong>Skills</strong> as an example. Claude Code launched Skills to fix a major pain point with MCP. Usually, listing an agent’s abilities eats up a lot of context. Skills provides an index instead. The agent only reads the details when it actually needs a specific ability.</p>
-<p>This concept is simple. I was already using Copilot this way before Skills even existed. I wrote my own Markdown files for common commands like <code>gh.md</code>, <code>jira.md</code>, and <code>confluence.md</code>. I told the agent about these files in the system prompt and to check those files when it needed details.</p>
-<p>This gave the agent clear instructions for platforms like GitHub or Jira. This is exactly what Skills does. Claude Code just made it a built-in feature. Copilot recently added a similar Skills concept too. These are not groundbreaking features. They are just workflow integrations. But these tiny tweaks are what created the massive agent ecosystem we see today.</p>
-<p>I didn’t feel a massive jump in quality when I moved from Copilot to Claude Code. Instead, the whole process just felt smoother. Take <strong>Hooks</strong> for example. I used to spend a lot of time tuning Copilot to get them right. Claude Code has them built-in. This makes everything much easier.</p>
-<p>These are my takeaways from working and learning in 2026. I can’t put together a fully structured report yet. But I can say one thing for sure. This AI wave is unstoppable.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/claude-code-vs-copilot-my-2026-ai-workflow-718abf3e3e19">Medium</a></p>
-</blockquote>
-
+          <p>My last article wrapped up at the end of 2025. This means I haven’t put out anything new for a few months.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/Claude-Code-vs-Copilot-My-2026-AI-Workflow/20260215/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -749,54 +614,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Solving-Gevent-Pool-Issues-in-Flask-Apps"><a href="#Solving-Gevent-Pool-Issues-in-Flask-Apps" class="headerlink" title="Solving Gevent Pool Issues in Flask Apps"></a>Solving Gevent Pool Issues in Flask Apps</h3><h4 id="Learn-how-Keep-Alive-connections-can-drain-your-Gevent-pool-and-crash-pods"><a href="#Learn-how-Keep-Alive-connections-can-drain-your-Gevent-pool-and-crash-pods" class="headerlink" title="Learn how Keep-Alive connections can drain your Gevent pool and crash pods"></a>Learn how Keep-Alive connections can drain your Gevent pool and crash pods</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*evEKFdcBcNrvRmhSkuOGAQ.png"></p>
-<p>Recently, we have been troubleshooting a stubborn issue. Pods kept restarting for no apparent reason. The cause was liveness and readiness probe failures.</p>
-<p>This sounds common, right? But here is the catch. We had already tuned our liveness and readiness probes to be as simple as possible. Like this:</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@app.route(<span class="params"><span class="string">&#x27;/health/check&#x27;</span></span>)  </span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">check</span>():  </span><br><span class="line">    <span class="keyword">return</span> <span class="string">&#x27;Hello, World!&#x27;</span></span><br></pre></td></tr></table></figure>
-
-<p>It always returns HTTP 200 OK. Yes, always.</p>
-<p>Even with this setup, we still saw liveness and readiness failures.</p>
-<p>Before we dig into the problem, let’s look at the microservice’s infrastructure. First, it is a Flask application. However, we aren’t using Gunicorn for concurrency. We are using Gevent.</p>
-<p>This means each pod is effectively a single-process Flask app. It uses coroutines, or “greenlets,” to handle each request. Now that we understand the setup, let’s analyze the root cause layer by layer.</p>
-<h3 id="Question-1-Why-does-such-a-simple-health-check-fail"><a href="#Question-1-Why-does-such-a-simple-health-check-fail" class="headerlink" title="Question 1: Why does such a simple health check fail?"></a>Question 1: Why does such a simple health check fail?</h3><p>Logically, a “Hello World” response shouldn’t trigger errors or timeouts. So why did the health check fail?</p>
-<p>We have to look at the design. To prevent resource exhaustion, we configured a Gevent pool. Whenever a request comes in, we grab a greenlet from the pool to handle it. If the pool is empty, we can’t handle any requests. Not even the simple ones.</p>
-<p>Take a look at the graph below.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*Yfj9PgwCnYaRuP7r.png"></p>
-<p>The red line shows the number of pod restarts. The other lines show the remaining capacity of the Gevent pool, which keeps dropping. When the pool hits zero, the app can’t respond to health checks. This triggers a pod restart.</p>
-<p>After the restart, the Gevent pool in the new pod becomes available again, and it can resume service.</p>
-<h3 id="Question-2-Why-does-the-Gevent-pool-run-out"><a href="#Question-2-Why-does-the-Gevent-pool-run-out" class="headerlink" title="Question 2: Why does the Gevent pool run out?"></a>Question 2: Why does the Gevent pool run out?</h3><p>We know the immediate cause. Now we need to find out what is consuming the Gevent pool. We need to understand why we ran out of greenlets.</p>
-<p>At first, we suspected high CPU usage. If the CPU spikes, every request takes longer to respond. This would mean each greenlet is occupied for more time.</p>
-<p>Eventually, this creates a slow leak.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*QrNrr79Mo2vR0ig0.png"></p>
-<p>The overlay of the Gevent pool and CPU usage seemed to support this theory.</p>
-<p>However, further analysis proved us wrong. Even when the CPU spiked, the peak usage never hit the full CPU request limit for the pod. We also didn’t see any signs of CPU throttling. So, this hypothesis didn’t hold up.</p>
-<h3 id="Question-3-Is-it-a-Gevent-leak"><a href="#Question-3-Is-it-a-Gevent-leak" class="headerlink" title="Question 3: Is it a Gevent leak?"></a>Question 3: Is it a Gevent leak?</h3><p>To figure out what is holding onto the greenlets, we need to dump the current greenlet stack. Fortunately, Gevent provides a tool for this: <code>gevent.utils.print_run_info</code>.</p>
-<p>We used this to analyze the dump and see what each greenlet was doing. We found a huge number of greenlets waiting on <code>read_requestline</code>.</p>
-<p>Below is a breakdown of the code flow.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*5iwuMoMU6B5S8GM1H9d1VA.png"></p>
-<p>This is typical HTTP Keep-Alive behavior. If a client keeps the connection open but doesn’t send a request, the greenlet waits indefinitely.</p>
-<p>Now we have our answer. The greenlets were being forced to stay alive because of the Keep-Alive setting. This eventually drained the Gevent pool.</p>
-<h3 id="Question-4-Who-is-hogging-the-connections"><a href="#Question-4-Who-is-hogging-the-connections" class="headerlink" title="Question 4: Who is hogging the connections?"></a>Question 4: Who is hogging the connections?</h3><p>We have another way to prove that Keep-Alive is the culprit. We can use <code>netstat</code> to check the status of the TCP connections.</p>
-<p>First, let’s verify if there really are persistent TCP connections.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">$ netstat -tn | grep &#x27;:8080&#x27; | awk &#x27;&#123;print $6&#125;&#x27; | sort | uniq -c  </span><br><span class="line">    234 ESTABLISHED</span><br></pre></td></tr></table></figure>
-
-<p>The results show 234 established connections.</p>
-<p>But who established them? We can use <code>netstat</code> again to find out.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">$ netstat -tn | grep ESTABLISHED | awk &#x27;&#123;print $5&#125;&#x27; | cut -d: -f1 | sort -u  </span><br><span class="line">172.24.1.100  </span><br><span class="line">172.24.1.101  </span><br><span class="line">...</span><br></pre></td></tr></table></figure>
-
-<p>Now we know the source IPs. We can analyze who these sources are and figure out how to handle them.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>In fact, there are more questions to answer:</p>
-<ul>
-<li>Question 5: Who exactly is the source?</li>
-<li>Question 6: Why do they open connections but not close them?</li>
-</ul>
-<p>However, these answers depend on the specific infrastructure environment. I won’t go deeper into those details in this article.</p>
-<p>Still, this Root Cause Analysis process should apply to almost any web service. It is especially useful for Python services. By following the flow in this article, we don’t have to blindly suspect CPU or memory issues every time something goes wrong. We have the tools and methods to track down deeper problems.</p>
-<p>Let’s call it a day.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/solving-gevent-pool-issues-in-flask-apps-290a46a488f2">Medium</a></p>
-</blockquote>
-
+          <p>Recently, we have been troubleshooting a stubborn issue. Pods kept restarting for no apparent reason. The cause was liveness and readiness probe failures.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/Solving-Gevent-Pool-Issues-in-Flask-Apps/20251228/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -873,51 +699,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Abandoning-SDD-My-New-AI-Coding-Workflow"><a href="#Abandoning-SDD-My-New-AI-Coding-Workflow" class="headerlink" title="Abandoning SDD: My New AI Coding Workflow"></a>Abandoning SDD: My New AI Coding Workflow</h3><h4 id="Discover-why-I-ditched-SDD-for-an-efficient-Vibe-Coding-workflow"><a href="#Discover-why-I-ditched-SDD-for-an-efficient-Vibe-Coding-workflow" class="headerlink" title="Discover why I ditched SDD for an efficient Vibe Coding workflow"></a>Discover why I ditched SDD for an efficient Vibe Coding workflow</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*Ho7g9b29SwGNlOOp12xuKQ.png"></p>
-<p>I recently made some major optimizations to the workflow I use for running development tasks with AI agents. I’ve completely abandoned SDD (Spec-driven Development) and shifted to pure vibe coding.</p>
-<p>Even though I used to be a big believer in SDD, I’ve realized its limitations and the new problems it creates over the last few months. I’ll summarize the reasons for the switch and what we’ve found.</p>
-<p>There is actually an article on Martin Fowler’s blog that analyzes SDD tools and processes in depth. I happened to switch my process before seeing that article. It turns out the content mirrored my feelings perfectly, so I highly recommend reading it.</p>
-<p>Back to the main topic. Why give up SDD completely? Let me summarize it in one sentence.</p>
-<blockquote>
-<p>Using SDD for small changes is overkill. Big changes can’t be explained clearly. Even if the documentation is written perfectly, the Agent can’t fully absorb it. Eventually, the documentation and the code drift further apart.</p>
-</blockquote>
-<p>Let’s discuss each of these points in detail.</p>
-<h3 id="Small-changes-are-unnecessary"><a href="#Small-changes-are-unnecessary" class="headerlink" title="Small changes are unnecessary"></a>Small changes are unnecessary</h3><p>The small changes we refer to here are usually things like receiving a bug report or a feature enhancement. This could be tweaking parameters or adjusting part of a flow.</p>
-<p>When we need to execute this kind of small task, let’s take Kiro as an example. Would we use vibe mode or spec mode?</p>
-<p>When I was a devout SDD believer, I always used spec mode. And what did that get us?</p>
-<p>Three lines of code changed. Over three hundred lines of documents generated.</p>
-<p>I don’t know if you’ve had experience using SDD tools, but even for these tiny tasks, their requirement documents still cover backward and forward compatibility, security assessments, performance reviews, and rollout plans.</p>
-<p>Are you kidding? The time it takes to read the generated requirement document far exceeds the time it takes to just jump in and write the code myself.</p>
-<h3 id="Big-changes-aren’t-explained-clearly"><a href="#Big-changes-aren’t-explained-clearly" class="headerlink" title="Big changes aren’t explained clearly"></a>Big changes aren’t explained clearly</h3><p>Big changes are the flip side of small changes.</p>
-<p>When we need to make a change involving thousands of lines (allow me to use numbers for clarity), this scenario is usually where SDD is supposed to shine, right?</p>
-<p>The reality is different. When we give a PRD directly to a spec mode agent, it can’t produce a complete, well-broken-down task list. It easily misses things. And when a massive list actually gets to the agent for implementation, it turns out to be something entirely different.</p>
-<p>If we have to teach the agent to build a complete list through interaction and conversation, why not just grab the list and do it ourselves?</p>
-<p>More importantly, the agent’s context window is limited. When action items aren’t small or precise enough, it will still implement things according to its own ideas, even with a complete design doc.</p>
-<p>This turns into a situation where the agent writes bad specs, and we need to assist it in writing them. Then, once the agent has the specs, it doesn’t follow them well, so we have to supervise it. We basically end up becoming the maintainers of the specs ourselves, which adds a lot of extra effort.</p>
-<h3 id="Agents-can’t-fully-absorb-even-clear-documentation"><a href="#Agents-can’t-fully-absorb-even-clear-documentation" class="headerlink" title="Agents can’t fully absorb even clear documentation"></a>Agents can’t fully absorb even clear documentation</h3><p>There are already many papers analyzing this. I’ve even done quite a few experiments and verifications myself.</p>
-<p>You can refer to my articles and open-source projects for details.</p>
-<p>Simply put, the agent won’t treat the design document as an absolute law. It only treats the design document as a guideline. Sometimes, it doesn’t even read the whole thing.</p>
-<p>The result is that we spend a lot of time discussing a perfect design with the agent. But in the end, we still need to watch over the agent constantly to make sure it doesn’t go off track.</p>
-<h3 id="Documentation-and-code-drift-apart"><a href="#Documentation-and-code-drift-apart" class="headerlink" title="Documentation and code drift apart"></a>Documentation and code drift apart</h3><p>This is the fate of software development. It applies to the past and the future.</p>
-<p>Because documentation only increases and the codebase only gets bigger. No one can remember all the content in the documentation. And no one can update the relevant documents with every single change.</p>
-<p>Whether it’s the Wiki and Confluence of the past or design docs written inside the codebase, they share the same fate. Eventually, they will no longer be consistent with the code.</p>
-<p>The problem lies exactly here. When Wiki or Confluence is inconsistent, we humans might notice it or we might just ignore those documents. But the stuff you write in <code>.kiro/steering</code> gets pulled out and referenced by the agent repeatedly. If the document content is outdated, sadly, the agent’s changes will be a disaster.</p>
-<h3 id="How-do-I-do-it-now"><a href="#How-do-I-do-it-now" class="headerlink" title="How do I do it now?"></a>How do I do it now?</h3><p>Having said so much about the downsides of SDD, how do we handle things now?</p>
-<p>I believe thinking before coding is essential, whether we are using AI coding or not. Therefore, I still keep my past habits. I analyze and design the modifications I’m about to make. The difference is that in the past, we needed to know every aspect of the codebase to make a complete analysis. But now, collaborating with an Agent allows us to analyze the chain of changes and the scope of impact more efficiently.</p>
-<p>Once I’ve run through the simulation in my head, I list all the items to be executed in my own notepad. Then, I tell the agent to execute them one by one using vibe mode.</p>
-<p>Where is the difference? It lies in the granularity. The items in my notepad are precise down to which file, which module, or even which function. And I tell the agent exactly where to make what kind of changes with that same precision.</p>
-<p>Why do we need to be so precise?</p>
-<p>Because I found that AI’s taste in code is still worse than mine. The code it writes looks incredibly ugly to me personally. It has no aesthetic sense at all. So I tell it exactly what to do and how to do it.</p>
-<p>We’ll find that vibe coding is really just a fancier auto-completion for me. But I think that’s enough. Facts have proven that this level of efficiency boost is sufficient.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>Why did I make this shift in workflow?</p>
-<p>Thinking back, the straw that broke the camel’s back was that Claude loves writing documents for absolutely everything, big or small. Every document is long and tedious. It got to the point where reading them was painful, but not reading them felt wrong too.</p>
-<p>Instead of torturing ourselves like this, let’s just ditch these intermediate documents. For me, they have no reference value.</p>
-<p>The motivation driving me to slowly transition to this new workflow is something I’ve mentioned before. It’s simply that the code written by AI looks too ugly. It’s full of bad smells.</p>
-<p>Rather than dealing with that, I’d really prefer to write it myself, or make the AI write it strictly according to what I say.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/abandoning-sdd-my-new-ai-coding-workflow-c3ac8627d8be">Medium</a></p>
-</blockquote>
-
+          <p>I recently made some major optimizations to the workflow I use for running development tasks with AI agents. I’ve completely abandoned SDD (Spec-driven…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/Abandoning-SDD-My-New-AI-Coding-Workflow/20251214/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -994,28 +784,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Traditional-silos-limit-the-productivity-gains-unlocked-by-AI-workflows"><a href="#Traditional-silos-limit-the-productivity-gains-unlocked-by-AI-workflows" class="headerlink" title="Traditional silos limit the productivity gains unlocked by AI workflows"></a>Traditional silos limit the productivity gains unlocked by AI workflows</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*7qG9zKNBEDHoIZzefziDrQ.png"></p>
-<p>As I mentioned in my previous article, I recently made a career shift. I moved from being a pure software architect to a hands-on staff role. This means I am now deeply involved in implementation.</p>
-<p>I made this adjustment because there were things I wanted to verify. For instance, I wanted to see how much productivity an AI-powered workflow could unlock. The results proved that the efficiency gains are significant.</p>
-<p>This led me to think about another question.</p>
-<blockquote>
-<p>Can traditional organizational structures still serve their purpose?</p>
-</blockquote>
-<p>The “traditional” structures I am referring to fall into two categories:</p>
-<ol>
-<li>Organizations divided by function, such as PM, ENG, QA, etc.</li>
-<li>Organizations divided by Cross-functional teams. For example, a Scrum team has a PO, developers, and QA. This might seem new rather than traditional to some people. Nevertheless, I believe this is still a traditional setup from the era before AI entered our workflows.</li>
-</ol>
-<p>I raise this question because AI empowers us to increase productivity to a dramatic extent. However, the silos created by traditional organizational structures work against this boost.</p>
-<p>There are many reasons for these silos. We have functional silos between roles. We have cognitive silos between different feature modules. And we have responsibility silos between departments. These boundaries used to seem natural. Now, AI breaks them down easily.</p>
-<p>Let’s look at an example. We often used domain boundaries or microservice boundaries to split organizations. When Team A’s changes touched code owned by Team B, it required a lot of communication and coordination. Even development and deployment created dependencies.</p>
-<p>Waiting is inevitable in this process. This constitutes waste.</p>
-<p>But if this traditional organizational structure is broken, how should we define boundaries? Or simply put, how do we clarify responsibilities?</p>
-<p>I don’t have the answer yet. I am still looking into it.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/is-ai-killing-traditional-org-structures-9f77b5cd7604">Medium</a></p>
-</blockquote>
-
+          <p>As I mentioned in my previous article, I recently made a career shift. I moved from being a pure software architect to a hands-on staff role. This means I…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/Is-AI-Killing-Traditional-Org-Structures/20251130/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1092,57 +869,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h4 id="Why-I-switched-from-architect-to-developer-to-validate-Gen-AI-in-practice"><a href="#Why-I-switched-from-architect-to-developer-to-validate-Gen-AI-in-practice" class="headerlink" title="Why I switched from architect to developer to validate Gen AI in practice"></a>Why I switched from architect to developer to validate Gen AI in practice</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*WLD41KFh7OhNWKXs3lXZ3Q.png"></p>
-<p>In the software development track, you have a lot of options. The main choice is between heading down the architect path or focusing on the developer track.</p>
-<p>I chose the architect path for the last few years. My work focused on research, software architecture transformation, and pilot planning. But recently, I switched back to a developer role. I still wear the architect hat sometimes, but I spend most of my time on feature development and troubleshooting.</p>
-<p>A lot of people have asked me why I made this switch. I wanted to use this article to talk about the reasons behind it.</p>
-<p>If you’ve been following me, you might have noticed I started covering Gen AI topics late last year. That’s also when I began seriously studying how to use AI to boost productivity.</p>
-<p>However, in my previous role as a pure architect, I rarely worked on production code. This meant that even though I had all these theories, I could only test their real-world effectiveness on my side projects.</p>
-<p>This presents a problem: theory and practice start to drift apart. It’s a common dilemma for many researchers.</p>
-<p>Therefore, switching to a more hands-on role was a better choice. This way, I can actually validate whether my methodologies work in practice.</p>
-<p>Over the past few months of doing this, I’ve found that Gen AI really does significantly boost my productivity in many areas.</p>
-<p>I’ll list a few of the most obvious examples.</p>
-<h3 id="Quickly-Onboarding-to-Brownfield-Projects"><a href="#Quickly-Onboarding-to-Brownfield-Projects" class="headerlink" title="Quickly Onboarding to Brownfield Projects"></a>Quickly Onboarding to Brownfield Projects</h3><p>I’ve briefly explained how I do this in a previous article. It mainly involves two tools: a Coding Agent and RAG.</p>
-<p>I’m using very general terms here because everyone’s familiar tech stack is different. For my Coding Agent, I use Copilot. Of course, you can use Claude Code, Cursor, or any other tool.</p>
-<p>And for RAG, I use NotebookLM.</p>
-<p>My specific process is to create a Notebook for each feature. Inside each Notebook, I put the feature’s PRD, design document, technical support KBs, and code tracing.</p>
-<p>The technical documents are pretty straightforward. But what is code tracing?</p>
-<p>It’s a complete report I generate using my coding agent. It includes the full e2e flow for all of the feature’s entry points, the data flow, and all related data tables. Even the e2e flow is broken down in great detail, right down to the module, class, and function level.</p>
-<p>With this material, the Notebook RAG can quickly answer almost any basic question about the project. It can even pinpoint the code locations involved in specific problems.</p>
-<p>As a result, I didn’t need to spend much time getting up to speed on a large, unfamiliar project before I could start contributing.</p>
-<h3 id="Efficient-Feature-Iteration"><a href="#Efficient-Feature-Iteration" class="headerlink" title="Efficient Feature Iteration"></a>Efficient Feature Iteration</h3><p>One of the most common scenarios for a developer is feature iteration.</p>
-<p>If you think I’m going to say my coding agent lets me finish programming at lightning speed, you’re going to be disappointed.</p>
-<p>I use AI in two ways in this scenario. First, I’ll write a very rough, quick, handwritten design document. Then, I use Gemini’s OCR capability to convert it into a fully formatted document.</p>
-<p>Designing and developing a feature requires a lot of communication and discussion upfront. I use this method to quickly create discussion materials, meeting notes, and design docs. This really saves me a ton of time.</p>
-<p>I can use pen and paper, which I’m most comfortable with, to turn my ideas into digital documents. This is the first major improvement.</p>
-<p>Second, during the actual software development, I already have a complete design. This includes design patterns, API interfaces, and so on. The entire development process is broken down into small enough units. This makes it very easy for me to use AI for auto-complete.</p>
-<p>As for why I don’t let the AI develop everything and only use it for minimal assistance, I explained that in detail in a <a target="_blank" rel="noopener" href="https://medium.com/stackademic/vibe-coding-is-cooling-off-fast-bd1ea2aa4adb">previous article</a>. I won’t repeat it here.</p>
-<h3 id="Various-Daily-Routines"><a href="#Various-Daily-Routines" class="headerlink" title="Various Daily Routines"></a>Various Daily Routines</h3><p>As a software engineer, I think tedious tasks take up a big part of the day. I’ve automated a large portion of this grunt work.</p>
-<p>Let me give a few examples. I currently work across different time zones, so someone is basically working at all hours of the day.</p>
-<ol>
-<li>Waking up to hundreds of emails? My solution is not to read them. I have AI quickly categorize them. It leaves only the emails I truly need to know about and those that require action. It then provides a consolidated summary so I can see what I need to do at a glance.</li>
-<li>What about all the recorded meetings I missed? I speed-watch them. I use AI to generate and embed captions in the video. This allows me to watch them at 2x or even 4x speed.</li>
-<li>What about all the routine maintenance work? I use AI to generate small tools for me. I even build automated workflows to handle them. This prevents me from having to do so much manual work.</li>
-</ol>
-<p>I don’t use AI in a very generic way. It can’t do everything. But it’s more than enough to solve my specific pain points.</p>
-<h3 id="Troubleshooting"><a href="#Troubleshooting" class="headerlink" title="Troubleshooting"></a>Troubleshooting</h3><p>Debugging. I believe this is the one thing all developers hate the most.</p>
-<p>It’s the same for me. A big part of why it’s so annoying is that we have to guess based on various clues. After guessing, we still have to find evidence among those clues to prove it.</p>
-<p>It is absolutely tedious and mundane work.</p>
-<p>The worst part is digging for evidence in thousands, or even tens of thousands, of log lines. It’s never an easy job, especially when the logs are unstructured. Now, I’ve offloaded this painful task to AI. We used to need <code>grep</code>, <code>sed</code>, and <code>awk</code> to process logs just to find keywords and check a timeline.</p>
-<p>Now, I just need to tell the AI my intent, what I’m looking for. It can take over this dirty work for me.</p>
-<p>Once it finds the relevant logs based on my intent, the guessing starts. I figure it’s easier to have a group guess than to do it alone. So, I feed these logs to several agents and let them all guess. Then we compare their answers.</p>
-<p>By combining all their hypotheses, I can go back and ask the AI to find evidence in that vast sea of logs.</p>
-<p>All of this dirty work? I don’t have to do it myself anymore.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>What I’ve mentioned above should cover most of the different aspects a software engineer deals with.</p>
-<p>How do you use AI to boost productivity?</p>
-<p>I believe the answer is simple. Give it the annoying work you hate doing. Your productivity will naturally go up.</p>
-<p>But there’s one thing to keep in mind. I’ve stressed this point repeatedly in the past: AI isn’t brilliant. It’s just a tool. We must be able to master the tool to get the job done right.</p>
-<p>Especially, remember that AI makes mistakes in many situations. We have to review the critical parts repeatedly. For example, when I ask Gemini to turn my handwritten draft into a design document, I still need to manually fix many details. But this is still much faster than writing one from scratch.</p>
-<p>As for how much productivity has improved with AI, I don’t have exact numbers. Software engineer time estimates are rarely accurate anyway. But my gut feeling is at least a 2x boost. What does that mean? A huge modification that used to take two months now only takes one.</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-gen-ai-2x-my-developer-productivity-9738e22d3d68">Medium</a></p>
-</blockquote>
-
+          <p>In the software development track, you have a lot of options. The main choice is between heading down the architect path or focusing on the developer…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/How-Gen-AI-2x-My-Developer-Productivity/20251109/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1219,85 +954,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Vibe-Coding-is-Cooling-Off-Fast"><a href="#Vibe-Coding-is-Cooling-Off-Fast" class="headerlink" title="Vibe Coding is Cooling Off, Fast"></a>Vibe Coding is Cooling Off, Fast</h3><h4 id="AI-is-great-for-PoCs-but-fails-at-creating-maintainable-software"><a href="#AI-is-great-for-PoCs-but-fails-at-creating-maintainable-software" class="headerlink" title="AI is great for PoCs, but fails at creating maintainable software"></a>AI is great for PoCs, but fails at creating maintainable software</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*BnB0HCqXINZ2n3rSgiD0VQ.png"></p>
-<p>The title might sound a bit like clickbait, but even the guy who coined the term “vibe coding,” Andrej Karpathy, just pointed out that he hand-wrote his latest project. Whatever his reasons, the bottom line is: vibe coding just wasn’t good enough.</p>
-<ul>
-<li><strong>Feb 3, 2025:</strong> The term “<a target="_blank" rel="noopener" href="https://x.com/karpathy/status/1886192184808149383" title="null">Vibe coding</a>” is born.</li>
-<li><strong>Oct 13, 2025:</strong> Andrej Karpathy gives an <a target="_blank" rel="noopener" href="https://x.com/karpathy/status/1977758204139331904" title="null">update</a> on vibe coding.</li>
-</ul>
-<p>That’s barely half a year. What the hell happened?</p>
-<p>We were just celebrating how insanely capable Claude 4.5 and GPT-5 are, and suddenly the script flips?</p>
-<p>Honestly, I’ve also been hitting the hard limits of vibe coding myself lately.</p>
-<p>Let me provide a real-world example.</p>
-<p>Let’s say we have a huge project and we need to introduce a behavior change. Whether it’s for A&#x2F;B testing or feature toggling, we’re essentially just wrapping the old code in an <code>if-else</code> block to introduce the new behavior, right?</p>
-<p>That’s a bit abstract, so let’s look at some pseudo-code.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">if is_enabled(&quot;feature A&quot;):  </span><br><span class="line">    # new behavior / new feature  </span><br><span class="line">    something_new()  </span><br><span class="line">else:  </span><br><span class="line">    # original codeflow  </span><br><span class="line">    something_old()</span><br></pre></td></tr></table></figure>
-
-<p>Super easy to understand, right?</p>
-<p>Now, when this feature is big enough, these <code>if-else</code> blocks are going to be scattered all over the codebase. What do we think an AI Agent will do?</p>
-<p>Yes. Exactly. It’s going to slap an <code>if-else</code> on every single place that needs to change. So, what happens when the feature toggle rollout is complete and it’s time to clean up the codebase?</p>
-<p>Right again. The Agent will just go back and rip out all those <code>if-else</code> statements. What’s the problem with that? If that <code>if-else</code> is spread across 100 different files, this “housekeeping” task is now touching 100 files. Would we feel safe pushing that change to production?</p>
-<p>So, what’s the right way to do it?</p>
-<p>I mentioned this in a <a target="_blank" rel="noopener" href="https://medium.com/better-programming/feature-toggle-introduction-68d58f5c709" title="null">previous article on feature toggling</a>: the correct practice is to introduce the <strong>Factory Pattern</strong>.</p>
-<p>The beauty of this is that after the code is refactored, the actual feature flag check is hidden inside the factory. When it’s time for cleanup, we only have to modify the factory. We don’t have to touch all the integration points.</p>
-<p>Let’s look at a concrete example.</p>
-<h3 id="The-Factory-Pattern-in-Practice"><a href="#The-Factory-Pattern-in-Practice" class="headerlink" title="The Factory Pattern in Practice"></a>The Factory Pattern in Practice</h3><p>Let’s say we have some business logic for getting user data. The old implementation queries the database directly. The new implementation uses a dedicated microservice. We need to migrate all the database queries to the new REST API.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">get_user_profile</span>(<span class="params">customer_id: <span class="built_in">str</span>, email: <span class="built_in">str</span></span>):      </span><br><span class="line">    <span class="keyword">if</span> feature_flags.is_enabled(customer_id, <span class="string">&#x27;USE_NEW_USER_SERVICE_FF&#x27;</span>):  </span><br><span class="line">        <span class="comment"># If the flag is on, call the new API service  </span></span><br><span class="line">        user_data = call_new_api_service(email)  </span><br><span class="line">    <span class="keyword">else</span>:  </span><br><span class="line">        <span class="comment"># Otherwise, query the old database  </span></span><br><span class="line">        user_data = query_legacy_database(email)  </span><br><span class="line">          </span><br><span class="line">    <span class="keyword">return</span> user_data</span><br></pre></td></tr></table></figure>
-
-<p>If we also have functions to get group info by <code>user_id</code> or other queries, we can imagine this <code>if-else</code> getting scattered everywhere.</p>
-<p>This is where we bring in the Factory Pattern. It has three core components: an Interface, Concrete Implementations, and a Factory.</p>
-<p>First, we define an abstract <code>UserProvider</code> interface. It defines the methods that all “user data providers” must have. This way, the calling code doesn’t need to care if the data is coming from a database or an API.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> abc <span class="keyword">import</span> ABC, abstractmethod  </span><br><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> <span class="type">Optional</span>, <span class="type">Dict</span>, <span class="type">List</span>, <span class="type">Tuple</span>  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">UserProvider</span>(<span class="title class_ inherited__">ABC</span>):  </span><br><span class="line">    <span class="string">&quot;&quot;&quot;  </span></span><br><span class="line"><span class="string">    Abstract interface for a user data provider.  </span></span><br><span class="line"><span class="string">    Defines methods all concrete providers must implement.  </span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span>  </span><br><span class="line"><span class="meta">    @abstractmethod  </span></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get_user_by_email</span>(<span class="params">self, customer_id: <span class="built_in">str</span>, email: <span class="built_in">str</span></span>) -&gt; <span class="type">Optional</span>[<span class="type">Dict</span>]:  </span><br><span class="line">        <span class="string">&quot;&quot;&quot;Gets user data by Email&quot;&quot;&quot;</span>  </span><br><span class="line">        <span class="keyword">pass</span>  </span><br><span class="line">  </span><br><span class="line"><span class="meta">    @abstractmethod  </span></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get_user_groups</span>(<span class="params">self, customer_id: <span class="built_in">str</span>, user_id: <span class="built_in">str</span></span>) -&gt; <span class="type">List</span>[<span class="built_in">str</span>]:  </span><br><span class="line">        <span class="string">&quot;&quot;&quot;Gets a list of groups for a user ID&quot;&quot;&quot;</span>  </span><br><span class="line">        <span class="keyword">pass</span></span><br></pre></td></tr></table></figure>
-
-<p>Next, we create concrete classes for the old and new services, both of which implement the <code>UserProvider</code> interface.</p>
-<p>The old database service:</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">OldDatabaseUserProvider</span>(<span class="title class_ inherited__">UserProvider</span>):  </span><br><span class="line">    <span class="string">&quot;&quot;&quot;  </span></span><br><span class="line"><span class="string">    Implementation for fetching user data from the legacy database.  </span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span>  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get_user_by_email</span>(<span class="params">self, customer_id: <span class="built_in">str</span>, email: <span class="built_in">str</span></span>) -&gt; <span class="type">Optional</span>[<span class="type">Dict</span>]:  </span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;--- (Legacy System) Querying DB for Email: <span class="subst">&#123;email&#125;</span> ---&quot;</span>)  </span><br><span class="line">        <span class="comment"># Simulate DB query...  </span></span><br><span class="line">        <span class="keyword">if</span> email == <span class="string">&quot;test@example.com&quot;</span>:  </span><br><span class="line">            <span class="keyword">return</span> &#123;<span class="string">&#x27;user_id&#x27;</span>: <span class="string">&#x27;db_123&#x27;</span>, <span class="string">&#x27;email&#x27;</span>: email, <span class="string">&#x27;name&#x27;</span>: <span class="string">&#x27;DB User&#x27;</span>&#125;  </span><br><span class="line">        <span class="keyword">return</span> <span class="literal">None</span>  </span><br><span class="line">  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get_user_groups</span>(<span class="params">self, customer_id: <span class="built_in">str</span>, user_id: <span class="built_in">str</span></span>) -&gt; <span class="type">List</span>[<span class="built_in">str</span>]:  </span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;--- (Legacy System) Querying DB for User ID: <span class="subst">&#123;user_id&#125;</span>&#x27;s groups ---&quot;</span>)  </span><br><span class="line">        <span class="comment"># Simulate query...  </span></span><br><span class="line">        <span class="keyword">return</span> [<span class="string">&#x27;group_a_db&#x27;</span>, <span class="string">&#x27;group_b_db&#x27;</span>]</span><br></pre></td></tr></table></figure>
-
-<p>The new API service:</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">NewAPIUserProvider</span>(<span class="title class_ inherited__">UserProvider</span>):  </span><br><span class="line">    <span class="string">&quot;&quot;&quot;  </span></span><br><span class="line"><span class="string">    Implementation for fetching user data from the new microservice API.  </span></span><br><span class="line"><span class="string">    &quot;&quot;&quot;</span>  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get_user_by_email</span>(<span class="params">self, customer_id: <span class="built_in">str</span>, email: <span class="built_in">str</span></span>) -&gt; <span class="type">Optional</span>[<span class="type">Dict</span>]:  </span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;--- (New System) Calling API for Email: <span class="subst">&#123;email&#125;</span> ---&quot;</span>)  </span><br><span class="line">        <span class="comment"># Simulate API call...  </span></span><br><span class="line">        <span class="keyword">if</span> email == <span class="string">&quot;test@example.com&quot;</span>:  </span><br><span class="line">            <span class="keyword">return</span> &#123;<span class="string">&#x27;user_id&#x27;</span>: <span class="string">&#x27;api_xyz&#x27;</span>, <span class="string">&#x27;email&#x27;</span>: email, <span class="string">&#x27;name&#x27;</span>: <span class="string">&#x27;API User&#x27;</span>&#125;  </span><br><span class="line">        <span class="keyword">return</span> <span class="literal">None</span>  </span><br><span class="line">  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get_user_groups</span>(<span class="params">self, customer_id: <span class="built_in">str</span>, user_id: <span class="built_in">str</span></span>) -&gt; <span class="type">List</span>[<span class="built_in">str</span>]:  </span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;--- (New System) Calling API for User ID: <span class="subst">&#123;user_id&#125;</span>&#x27;s groups ---&quot;</span>)  </span><br><span class="line">        <span class="comment"># Simulate API call...  </span></span><br><span class="line">        <span class="keyword">return</span> [<span class="string">&#x27;group_x_api&#x27;</span>, <span class="string">&#x27;group_y_api&#x27;</span>]</span><br></pre></td></tr></table></figure>
-
-<p>Finally, we create a <code>UserProviderFactory</code>. Its only job is to decide which concrete <code>UserProvider</code> instance to return based on the given conditions (here, the <code>customer_id</code> and his feature flag).</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">UserProviderFactory</span>:  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self</span>):  </span><br><span class="line">        <span class="comment"># Pre-build and cache the instances to avoid re-creation  </span></span><br><span class="line">        self._providers = &#123;  </span><br><span class="line">            <span class="string">&#x27;database&#x27;</span>: OldDatabaseUserProvider(),  </span><br><span class="line">            <span class="string">&#x27;api&#x27;</span>: NewAPIUserProvider()  </span><br><span class="line">        &#125;  </span><br><span class="line">      </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">get_provider</span>(<span class="params">self, customer_id: <span class="built_in">str</span></span>) -&gt; UserProvider:  </span><br><span class="line">        <span class="string">&quot;&quot;&quot;  </span></span><br><span class="line"><span class="string">        Decides which provider to return based on the feature flag.  </span></span><br><span class="line"><span class="string">        This is the core of the pattern, centralizing the &quot;decision logic&quot;.  </span></span><br><span class="line"><span class="string">        &quot;&quot;&quot;</span>  </span><br><span class="line">        <span class="keyword">if</span> feature_flags.is_enabled(customer_id, <span class="string">&#x27;USE_NEW_USER_SERVICE_FF&#x27;</span>):  </span><br><span class="line">            <span class="built_in">print</span>(<span class="string">&quot;Factory Decision: Using NewAPIUserProvider&quot;</span>)  </span><br><span class="line">            <span class="keyword">return</span> self._providers[<span class="string">&#x27;api&#x27;</span>]  </span><br><span class="line">        <span class="keyword">else</span>:  </span><br><span class="line">            <span class="built_in">print</span>(<span class="string">&quot;Factory Decision: Using OldDatabaseUserProvider&quot;</span>)  </span><br><span class="line">            <span class="keyword">return</span> self._providers[<span class="string">&#x27;database&#x27;</span>]</span><br></pre></td></tr></table></figure>
-
-<p>Now, we’ve completely encapsulated the object creation and selection logic within the factory.</p>
-<p>After implementing the factory, the business logic function that was full of <code>if-else</code> statements becomes way simpler.</p>
-<p>The client code no longer needs to care about “which service to use” or “how to build the service object.” It just asks the factory for a usable <code>UserProvider</code>.</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">user_provider_factory = UserProviderFactory()  </span><br><span class="line">provider = user_provider_factory.get_provider(customer_id)  </span><br><span class="line">      </span><br><span class="line">user_data = provider.get_user_by_email(customer_id, email)</span><br></pre></td></tr></table></figure>
-
-<p>In the future, when it’s time to clean up, we only need to touch the <code>feature_flags.is_enabled</code> line in the factory and delete the legacy <code>OldDatabaseUserProvider</code>. This ensures all client code is unaffected and dramatically shrinks the cleanup’s blast radius.</p>
-<h3 id="Here’s-Another-Thing-the-Agent-Won’t-Tell-Us"><a href="#Here’s-Another-Thing-the-Agent-Won’t-Tell-Us" class="headerlink" title="Here’s Another Thing the Agent Won’t Tell Us"></a>Here’s Another Thing the Agent Won’t Tell Us</h3><p>Let’s do one more example.</p>
-<p>Today’s AI agents are smart. They even write tests for their code. But if we actually look at the tests they write, we’ll find they are full of duplicated code, especially when they’re trying to cover a bunch of corner cases.</p>
-<p>These kinds of unit tests are basically unmaintainable. A future logic change could instantly break a ton of test cases.</p>
-<p>What’s the right way to do it? As I’ve explained in a <a target="_blank" rel="noopener" href="https://www.google.com/search?q=https://medium.com/better-programming/how-to-make-example-based-testing-better-99dbfbbe5b8c" title="null">previous article</a>, we need to use <strong>table-driven testing</strong> to consolidate all the test cases.</p>
-<p>A unit test follows the Arrange-Act-Assert (AAA) pattern. For different test cases, the only parts that really change are ‘Arrange’ (the inputs) and ‘Assert’ (the expected outputs). So, we can just build a table (an array) of all the cases and run them all through a single loop.</p>
-<p>In fact, a lot of testing frameworks have-built in support for this. For example, <code>pytest</code> does this with <code>mark.parametrize</code>.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> pytest  </span><br><span class="line">  </span><br><span class="line"><span class="meta">@pytest.mark.parametrize(<span class="params"><span class="string">&quot;expression,expected&quot;</span>,  </span></span></span><br><span class="line"><span class="params"><span class="meta">    [  </span></span></span><br><span class="line"><span class="params"><span class="meta">        (<span class="params"><span class="string">&quot;2 + 3&quot;</span>, <span class="number">5</span></span>),  </span></span></span><br><span class="line"><span class="params"><span class="meta">        (<span class="params"><span class="string">&quot;2 + 3 * 4&quot;</span>, <span class="number">14</span></span>),  </span></span></span><br><span class="line"><span class="params"><span class="meta">        (<span class="params"><span class="string">&quot;(2 + 3) * 4&quot;</span>, <span class="number">20</span></span>),  </span></span></span><br><span class="line"><span class="params"><span class="meta">        <span class="comment"># and so on  </span></span></span></span><br><span class="line"><span class="params"><span class="meta">    ]  </span></span></span><br><span class="line"><span class="params"><span class="meta"></span>)  </span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">test_calculator</span>(<span class="params">expression, expected</span>):  </span><br><span class="line">    ret = calculator(expression)  </span><br><span class="line">    <span class="keyword">assert</span> ret == expected</span><br></pre></td></tr></table></figure>
-
-<p>The agent won’t tell us any of this.</p>
-<p>Not unless we explicitly tell it: “I want us to implement the Factory Pattern” or “I want us to use table-driven testing.”</p>
-<p>And this is the limit of vibe coding. I’ve spent a lot of time in the past discussing the practical details of vibe coding, and I was an early adopter of spec-driven development workflows.</p>
-<p>But when I seriously review the AI’s output, I find that even with something as powerful as Claude 4.5, the code it produces is still full of redundancy. This redundant code might be correct, and it might even work, but over time, it will become completely unmaintainable.</p>
-<p>Both humans and AI have a limited context window.</p>
-<blockquote>
-<p><em><strong>Ultimately, software development still comes back to good software engineering practices.</strong></em></p>
-</blockquote>
-<p>We need to discuss design patterns. We need to consider feature onboarding and all the other real-world architecture problems. Vibe coding is great for building a PoC (Proof of Concept) really fast. But a PoC is <strong>not</strong> an MVP. The moment we need to turn that PoC into a real product, we still have to rely on the experience and wisdom of a human software engineer to solve those real-world problems.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>We used two concrete examples to explain the limits of vibe coding: one with design patterns and one with table-driven testing.</p>
-<p>We might be thinking, “Well, can’t we just define all these rules in the system instructions?” That’s… yes and no.</p>
-<p>There are so many design patterns. If we don’t specify which one, can the AI really pick the right one? What we call “design patterns” are split into three major categories — Creational, Structural, and Behavioral — each with dozens of different patterns.</p>
-<p>Remember, the AI has a limited context. In a massive codebase, it needs to identify the problem, break it down, and propose the right solution. I don’t need to tell us how hard that is.</p>
-<p>And that’s just talking about the narrow definition of design patterns. That’s not even getting into Pattern-Oriented Software Architecture or all the higher-level architectural problems like microservices, event-driven architecture, etc.</p>
-<p>These are not problems an AI can solve just by glancing at a codebase or reading a detailed spec.</p>
-<p>Don’t get me wrong, I’m still going to use vibe coding. But for me, its value right now has been reduced to just a super-powered auto-complete.</p>
-<p>To put it bluntly, the auto-complete that AI gives me is just a lot more flexible than the old-school, rule-based completion. But at the end of the day, that’s all it is.</p>
-<h3 id="A-message-from-our-Founder"><a href="#A-message-from-our-Founder" class="headerlink" title="A message from our Founder"></a>A message from our Founder</h3><p><strong>Hey,</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>Sunil</strong></a> <strong>here.</strong> I wanted to take a moment to thank you for reading until the end and for being a part of this community.</p>
-<p>Did you know that our team run these publications as a volunteer effort to over 3.5m monthly readers? <strong>We don’t receive any funding, we do this to support the community. ❤️</strong></p>
-<p>If you want to show some love, please take a moment to <strong>follow me on</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>LinkedIn</strong></a><strong>,</strong> <a target="_blank" rel="noopener" href="https://tiktok.com/@messyfounder"><strong>TikTok</strong></a>, <a target="_blank" rel="noopener" href="https://instagram.com/sunilsandhu"><strong>Instagram</strong></a>. You can also subscribe to our <a target="_blank" rel="noopener" href="https://newsletter.plainenglish.io/"><strong>weekly newsletter</strong></a>.</p>
-<p>And before you go, don’t forget to <strong>clap</strong> and <strong>follow</strong> the writer️!</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/vibe-coding-is-cooling-off-fast-bd1ea2aa4adb">Medium</a></p>
-</blockquote>
-
+          <p>The title might sound a bit like clickbait, but even the guy who coined the term “vibe coding,” Andrej Karpathy, just pointed out that he hand-wrote his…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/AI/Vibe-Coding-is-Cooling-Off-Fast/20251026/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
@@ -1374,36 +1039,15 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h3 id="Python-DAG-Retries-Rollbacks-Parallel-Runs"><a href="#Python-DAG-Retries-Rollbacks-Parallel-Runs" class="headerlink" title="Python DAG: Retries, Rollbacks &amp; Parallel Runs"></a>Python DAG: Retries, Rollbacks &amp; Parallel Runs</h3><h4 id="Enhance-lightweight-DAG-with-robust-features-for-production-ready-workflows"><a href="#Enhance-lightweight-DAG-with-robust-features-for-production-ready-workflows" class="headerlink" title="Enhance lightweight DAG with robust features for production-ready workflows"></a>Enhance lightweight DAG with robust features for production-ready workflows</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*4kEIO3ATDrkfzHSwtKE5FA.png"></p>
-<p>The <a target="_blank" rel="noopener" href="https://medium.com/stackademic/refactor-long-method-with-a-lightweight-dag-d5fda0ae2f04">previous article</a> stopped at building a lightweight DAG with the Command pattern. That alone already made long functions more approachable and easier to test. Over the past week I kept iterating on the idea, because real systems rarely end with a single happy-path runner.</p>
-<p>Three concerns show up almost immediately in production code: transient failures, partial completion, and throughput. They translate nicely into three extensions on top of the original runner: <strong>retry</strong>, <strong>rollback</strong>, and <strong>parallel execution</strong>.</p>
-<p>Before diving into the new capabilities, here is the baseline runner from last week that simply walks the graph in topological order:</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> graphlib <span class="keyword">import</span> TopologicalSorter  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">DAGRunner</span>:  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, graph_definition: <span class="built_in">dict</span>, commands: <span class="built_in">dict</span></span>):  </span><br><span class="line">        self.ts = TopologicalSorter(graph_definition)  </span><br><span class="line">        self.commands = commands  </span><br><span class="line">  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">run</span>(<span class="params">self</span>):  </span><br><span class="line">        context = &#123;&#125;  </span><br><span class="line">        self.ts.prepare()  </span><br><span class="line">        <span class="keyword">for</span> task_name <span class="keyword">in</span> self.ts.static_order():  </span><br><span class="line">            self.commands[task_name].execute(context)  </span><br><span class="line">        <span class="keyword">return</span> context</span><br></pre></td></tr></table></figure>
-
-<p>This runner is the foundation for every extension in this article.</p>
-<p>What matters here is that all three enhancements live inside the runner. The commands stay thin, the workflow definition stays declarative, and the abstraction keeps paying off. Let’s walk through each scenario.</p>
-<h3 id="Handling-retries-without-polluting-business-logic"><a href="#Handling-retries-without-polluting-business-logic" class="headerlink" title="Handling retries without polluting business logic"></a>Handling retries without polluting business logic</h3><p>External integrations fail from time to time. The naive solution is to wrap every command in its own retry loop, but that instantly clutters the code we just spent effort to clean up. Moving retries into the runner keeps the commands focused while letting us tune policies centrally.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> time  </span><br><span class="line"><span class="keyword">from</span> graphlib <span class="keyword">import</span> TopologicalSorter  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">DAGRunnerWithRetry</span>:  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, graph_definition: <span class="built_in">dict</span>, commands: <span class="built_in">dict</span>, *, max_retries: <span class="built_in">int</span> = <span class="number">3</span>, retry_delay: <span class="built_in">float</span> = <span class="number">1.0</span></span>):  </span><br><span class="line">        self.ts = TopologicalSorter(graph_definition)  </span><br><span class="line">        self.commands = commands  </span><br><span class="line">        self.max_retries = max_retries  </span><br><span class="line">        self.retry_delay = retry_delay  </span><br><span class="line">  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">run</span>(<span class="params">self</span>):  </span><br><span class="line">        context = &#123;&#125;  </span><br><span class="line">        self.ts.prepare()  </span><br><span class="line">        <span class="keyword">for</span> task_name <span class="keyword">in</span> self.ts.static_order():  </span><br><span class="line">            command = self.commands[task_name]  </span><br><span class="line">            last_error = <span class="literal">None</span>  </span><br><span class="line">            <span class="keyword">for</span> attempt <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">1</span>, self.max_retries + <span class="number">1</span>):  </span><br><span class="line">                <span class="keyword">try</span>:  </span><br><span class="line">                    command.execute(context)  </span><br><span class="line">                    last_error = <span class="literal">None</span>  </span><br><span class="line">                    <span class="keyword">break</span>  </span><br><span class="line">                <span class="keyword">except</span> Exception <span class="keyword">as</span> exc:  </span><br><span class="line">                    last_error = exc  </span><br><span class="line">                    <span class="keyword">if</span> attempt &lt; self.max_retries:  </span><br><span class="line">                        time.sleep(self.retry_delay)  </span><br><span class="line">            <span class="keyword">if</span> last_error <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:  </span><br><span class="line">                <span class="keyword">raise</span> last_error  </span><br><span class="line">        <span class="keyword">return</span> context</span><br></pre></td></tr></table></figure>
-
-<p>The graph still decides the order, while the runner handles the repeated attempts. Any transient exception is retried in place; once the configured attempts are exhausted, the original error propagates.</p>
-<h3 id="Rolling-back-after-a-failed-step"><a href="#Rolling-back-after-a-failed-step" class="headerlink" title="Rolling back after a failed step"></a>Rolling back after a failed step</h3><p>The next requirement is undoing work if a later step fails. The Command pattern already hinted at this with its symmetric interface, so introducing <code>undo</code> is a natural extension. The runner simply needs to record the successful commands and process them in reverse when an error bubbles up.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> graphlib <span class="keyword">import</span> TopologicalSorter  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">DAGRunnerWithRollback</span>:  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, graph_definition: <span class="built_in">dict</span>, commands: <span class="built_in">dict</span></span>):  </span><br><span class="line">        self.ts = TopologicalSorter(graph_definition)  </span><br><span class="line">        self.commands = commands  </span><br><span class="line">  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">run</span>(<span class="params">self</span>):  </span><br><span class="line">        context = &#123;&#125;  </span><br><span class="line">        successful_commands = []  </span><br><span class="line">        <span class="keyword">try</span>:  </span><br><span class="line">            self.ts.prepare()  </span><br><span class="line">            <span class="keyword">for</span> task_name <span class="keyword">in</span> self.ts.static_order():  </span><br><span class="line">                command = self.commands[task_name]  </span><br><span class="line">                command.execute(context)  </span><br><span class="line">                successful_commands.append(command)  </span><br><span class="line">        <span class="keyword">except</span> Exception <span class="keyword">as</span> exc:  </span><br><span class="line">            <span class="keyword">for</span> command <span class="keyword">in</span> <span class="built_in">reversed</span>(successful_commands):  </span><br><span class="line">                command.undo(context)  </span><br><span class="line">            <span class="keyword">raise</span> exc  </span><br><span class="line">        <span class="keyword">return</span> context</span><br></pre></td></tr></table></figure>
-
-<p>Each command now implements both <code>execute</code> and <code>undo</code>. When a later task fails, the runner cleans up previously completed work in last-in-first-out order, mirroring the graph execution.</p>
-<h3 id="Unlocking-parallel-branches"><a href="#Unlocking-parallel-branches" class="headerlink" title="Unlocking parallel branches"></a>Unlocking parallel branches</h3><p>Many workflows contain independent branches that can safely run side by side once their prerequisites finish. The original runner executes nodes sequentially even when the graph exposes available concurrency. Switching to a thread pool allows the runner to schedule every ready node without rewriting the business logic.</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> concurrent.futures <span class="keyword">import</span> ThreadPoolExecutor, as_completed  </span><br><span class="line"><span class="keyword">from</span> graphlib <span class="keyword">import</span> TopologicalSorter  </span><br><span class="line">  </span><br><span class="line"><span class="keyword">class</span> <span class="title class_">DAGRunnerWithParallel</span>:  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, graph_definition: <span class="built_in">dict</span>, commands: <span class="built_in">dict</span></span>):  </span><br><span class="line">        self.ts = TopologicalSorter(graph_definition)  </span><br><span class="line">        self.commands = commands  </span><br><span class="line">  </span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">run</span>(<span class="params">self</span>):  </span><br><span class="line">        context = &#123;&#125;  </span><br><span class="line">        self.ts.prepare()  </span><br><span class="line">        <span class="keyword">with</span> ThreadPoolExecutor() <span class="keyword">as</span> executor:  </span><br><span class="line">            futures = &#123;&#125;  </span><br><span class="line">            <span class="keyword">while</span> self.ts.is_active():  </span><br><span class="line">                <span class="keyword">for</span> task_name <span class="keyword">in</span> self.ts.get_ready():  </span><br><span class="line">                    command = self.commands[task_name]  </span><br><span class="line">                    futures[executor.submit(command.execute, context)] = task_name  </span><br><span class="line">                <span class="keyword">for</span> future <span class="keyword">in</span> as_completed(<span class="built_in">list</span>(futures)):  </span><br><span class="line">                    task_name = futures.pop(future)  </span><br><span class="line">                    <span class="keyword">try</span>:  </span><br><span class="line">                        future.result()  </span><br><span class="line">                        self.ts.done(task_name)  </span><br><span class="line">                    <span class="keyword">except</span> Exception:  </span><br><span class="line">                        <span class="keyword">for</span> pending <span class="keyword">in</span> futures:  </span><br><span class="line">                            pending.cancel()  </span><br><span class="line">                        <span class="keyword">raise</span>  </span><br><span class="line">        <span class="keyword">return</span> context</span><br></pre></td></tr></table></figure>
-
-<p>The runner keeps asking the topological sorter for ready nodes, submits them to the executor, and marks each task as complete once the future finishes. If any parallel branch fails, the remaining futures are cancelled and the error is surfaced immediately.</p>
-<h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>All three extensions reuse the same two abstractions introduced earlier: the DAG encodes dependency, and Command encapsulates each operation behind a stable interface. Because the runner owns orchestration, we can iteratively add capabilities such as retry strategies, rollback semantics, and parallel scheduling without rewriting domain logic.</p>
-<p>That’s the real payoff of the abstraction. Once the seams are in place, new requirements stay localized, the codebase remains comprehensible, and future experiments can continue to build on the same foundation.</p>
-<h3 id="A-message-from-our-Founder"><a href="#A-message-from-our-Founder" class="headerlink" title="A message from our Founder"></a>A message from our Founder</h3><p><strong>Hey,</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>Sunil</strong></a> <strong>here.</strong> I wanted to take a moment to thank you for reading until the end and for being a part of this community.</p>
-<p>Did you know that our team run these publications as a volunteer effort to over 3.5m monthly readers? <strong>We don’t receive any funding, we do this to support the community. ❤️</strong></p>
-<p>If you want to show some love, please take a moment to <strong>follow me on</strong> <a target="_blank" rel="noopener" href="https://linkedin.com/in/sunilsandhu"><strong>LinkedIn</strong></a><strong>,</strong> <a target="_blank" rel="noopener" href="https://tiktok.com/@messyfounder"><strong>TikTok</strong></a>, <a target="_blank" rel="noopener" href="https://instagram.com/sunilsandhu"><strong>Instagram</strong></a>. You can also subscribe to our <a target="_blank" rel="noopener" href="https://newsletter.plainenglish.io/"><strong>weekly newsletter</strong></a>.</p>
-<p>And before you go, don’t forget to <strong>clap</strong> and <strong>follow</strong> the writer️!</p>
-<blockquote>
-<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/python-dag-retries-rollbacks-parallel-runs-5a5362353ea5">Medium</a></p>
-</blockquote>
-
+          <p>The previous article stopped at building a lightweight DAG with the Command pattern. That alone already made long functions more approachable and easier…</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/Backend/Python-DAG-Retries-Rollbacks-Parallel-Runs/20251005/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
       
     </div>
 
