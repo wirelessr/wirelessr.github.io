@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222"><meta name="generator" content="Hexo 6.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+  <meta name="google-site-verification" content="UwHbW2CTRb9hu_gAS_JoTXH5d5V7EK1LW8M3ReqlD9c">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha256-HtsXJanqjKTc8vVQjO4YMhiqFoXkfBsjBWcX91T1jr8=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"wirelessr.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":false,"version":"8.15.1","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12},"copycode":{"enable":false,"style":null},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.json","localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":true}}</script><script src="/js/config.js"></script>
+
+    <meta name="description" content="A recent paper dove deep into most of the coding agents on the market. One interesting insight was that most of them do not use open source frameworks like LangGraph or AutoGen. Instead, they build t">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to Build Custom AI Agent Workflows">
+<meta property="og:url" content="https://wirelessr.github.io/AI/How-to-Build-Custom-AI-Agent-Workflows/20261012/">
+<meta property="og:site_name" content="CT Wu">
+<meta property="og:description" content="A recent paper dove deep into most of the coding agents on the market. One interesting insight was that most of them do not use open source frameworks like LangGraph or AutoGen. Instead, they build t">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://cdn-images-1.medium.com/max/600/1*dT6VqwOMzPn8Tpg6arjbw.png">
+<meta property="og:image" content="https://cdn-images-1.medium.com/max/1568/1*jujh86WKZvDRsSNbAvQ_rw.png">
+<meta property="article:published_time" content="2026-10-12T01:16:01.000Z">
+<meta property="article:modified_time" content="2026-10-12T01:16:01.000Z">
+<meta property="article:author" content="CT Wu">
+<meta property="article:tag" content="AI">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://cdn-images-1.medium.com/max/600/1*dT6VqwOMzPn8Tpg6arjbw.png">
+
+
+<link rel="canonical" href="https://wirelessr.github.io/AI/How-to-Build-Custom-AI-Agent-Workflows/20261012/">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"en","comments":true,"permalink":"https://wirelessr.github.io/AI/How-to-Build-Custom-AI-Agent-Workflows/20261012/","path":"AI/How-to-Build-Custom-AI-Agent-Workflows/20261012/","title":"How to Build Custom AI Agent Workflows"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>How to Build Custom AI Agent Workflows | CT Wu</title>
+  
+
+
+
+
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "gqdi4dm6in");
+</script>
+
+
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9820460770755862"
+     crossorigin="anonymous"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"How to Build Custom AI Agent Workflows","datePublished":"2026-10-12T01:16:01+00:00","dateModified":"2026-10-12T01:16:01+00:00","author":{"@type":"Person","name":"CT Wu","url":"https://wirelessr.github.io"},"publisher":{"@type":"Person","name":"CT Wu","url":"https://wirelessr.github.io"},"url":"https://wirelessr.github.io/AI/How-to-Build-Custom-AI-Agent-Workflows/20261012/","mainEntityOfPage":{"@type":"WebPage","@id":"https://wirelessr.github.io/AI/How-to-Build-Custom-AI-Agent-Workflows/20261012/"}}</script>
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="CT Wu" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="Toggle navigation bar" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">CT Wu</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">Software Architect · Backend · Data Engineering</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="Search" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>About</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>Categories</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup"><div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off" maxlength="80"
+           placeholder="Searching..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close" role="button">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div class="search-result-container no-result">
+  <div class="search-result-icon">
+    <i class="fa fa-spinner fa-pulse fa-5x"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#My-Personal-Implementation"><span class="nav-number">1.</span> <span class="nav-text">My Personal Implementation</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#Wrap-Up"><span class="nav-number">2.</span> <span class="nav-text">Wrap Up</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="CT Wu"
+      src="/images/kulhr2h.png">
+  <p class="site-author-name" itemprop="name">CT Wu</p>
+  <div class="site-description" itemprop="description">Personal tech blog on software architecture, backend development, and data engineering</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">194</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">15</span>
+        <span class="site-state-item-name">categories</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">281</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/wirelessr" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;wirelessr" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://medium.com/@lazypro" title="Medium → https:&#x2F;&#x2F;medium.com&#x2F;@lazypro" rel="noopener me" target="_blank"><i class="fab fa-medium fa-fw"></i>Medium</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="sidebar-inner sidebar-blogroll">
+      <div class="links-of-blogroll animated">
+        <div class="links-of-blogroll-title"><i class="fa fa-globe fa-fw"></i>
+          Links
+        </div>
+        <ul class="links-of-blogroll-list">
+            <li class="links-of-blogroll-item">
+              <a href="https://medium.com/@lazypro" title="https:&#x2F;&#x2F;medium.com&#x2F;@lazypro" rel="noopener" target="_blank">Medium</a>
+            </li>
+            <li class="links-of-blogroll-item">
+              <a href="https://ithelp.ithome.com.tw/users/20146414/ironman" title="https:&#x2F;&#x2F;ithelp.ithome.com.tw&#x2F;users&#x2F;20146414&#x2F;ironman" rel="noopener" target="_blank">iThome</a>
+            </li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://wirelessr.github.io/AI/How-to-Build-Custom-AI-Agent-Workflows/20261012/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/kulhr2h.png">
+      <meta itemprop="name" content="CT Wu">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="CT Wu">
+      <meta itemprop="description" content="Personal tech blog on software architecture, backend development, and data engineering">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="How to Build Custom AI Agent Workflows | CT Wu">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          How to Build Custom AI Agent Workflows
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">Posted on</span>
+
+      <time title="Created: 2026-10-12 09:16:01" itemprop="dateCreated datePublished" datetime="2026-10-12T09:16:01+08:00">2026-10-12</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">In</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/AI/" itemprop="url" rel="index"><span itemprop="name">AI</span></a>
+        </span>
+    </span>
+
+  
+    <span class="post-meta-item" title="Views" id="busuanzi_container_page_pv">
+      <span class="post-meta-item-icon">
+        <i class="far fa-eye"></i>
+      </span>
+      <span class="post-meta-item-text">Views: </span>
+      <span id="busuanzi_value_page_pv"></span>
+    </span>
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+        <p><img src="https://cdn-images-1.medium.com/max/600/1*dT6VqwOMzPn8Tpg6arjbw.png"></p>
+<p>A recent paper dove deep into most of the coding agents on the market. One interesting insight was that most of them do not use open source frameworks like LangGraph or AutoGen. Instead, they build their own custom state machine engines.</p>
+<p>You can read the paper here: <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2609.00006">https://arxiv.org/abs/2609.00006</a></p>
+<p>This aligns closely with my recent experience. If you read my blog regularly, you know I have built a few agents over time. These include an agent for analyzing large codebases, an agent that runs SDD to write code, and my own AI digital twin.</p>
+<p>I built some of these for practical purposes, like my digital twin. I built others to master the workflows and methodologies of agent development. Over time, I gradually abandoned open source frameworks and switched to building my own agent core. The reason is the same as in traditional software development. Those frameworks are built for general purposes, but actual client requirements are rarely that general.</p>
+<p>Most agents exist for a single, focused purpose because every specific need requires a completely unique workflow…</p>
+<p>Customizing a framework for every subtle condition makes it overly specific anyway. At that point, building it from scratch makes more sense.</p>
+<p>When we look at agent app development, the methodology remains unchanged. Software engineering rarely invents entirely new concepts.</p>
+<ul>
+<li><p>Clarify the workflow</p>
+</li>
+<li><p>Break down nodes and edges, meaning the individual work units and their transition rules</p>
+</li>
+<li><p>Clarify responsibilities and boundaries for each node</p>
+</li>
+<li><p>Connect all the nodes together</p>
+</li>
+</ul>
+<p>This process does not mention agents or AI at all. It is virtually identical to how we have always defined workflows. We do the exact same thing whether we use Airflow DAGs, n8n, or SKILLs in the AI era.</p>
+<p>The primary difference between agent apps and traditional workflows lies in step three.</p>
+<p>Let’s dive deeper into step three. A node or work unit is an independent block with inputs, processing, and outputs. We must define what data to receive, what processing to perform, and what output to generate at this stage.</p>
+<p>In traditional workflows, we write out the processing step by step in code. We strictly define the shape of inputs and outputs, then implement the underlying business logic. In an agent app, an AI agent takes our prompt and carries out the requested behavior. That prompt still specifies the inputs, outputs, and processing steps. The only difference is that we previously used programming languages, whereas now we use natural language.</p>
+<p>Deciding which work belongs in code and which belongs to AI becomes critical.</p>
+<p>Here is my personal decision framework:</p>
+<ul>
+<li><p>Is the task simple? If it has clear conversion rules, like basic if-else logic or format transformations, I always write code.</p>
+</li>
+<li><p>Can the task afford to fail? AI makes mistakes because it is a probabilistic model. Can this specific node tolerate errors? If not, use code.</p>
+</li>
+<li><p>Does the task involve semantic judgment? Anyone who has written NLP code knows how tedious BoW, TF-IDF, or N-grams can be. In the era of Transformer models, a prompt easily solves these problems.</p>
+</li>
+<li><p>Does the task require open ended processing? This differs slightly from the first rule. Open ended processing means that even with fixed inputs, outputs can vary based on context or conditions. We can handle this in code, but it leads to messy proprietary rules that are a nightmare to maintain. Maintaining a prompt is much easier.</p>
+</li>
+<li><p>Does the task change frequently? If it follows a fixed, rigid rule, implement it in code even if it requires semantic judgment or open ended handling. Writing code is a one time effort, and calling AI models costs money.</p>
+</li>
+<li><p>Does performance matter? If performance is critical, using AI is usually a bad idea. However, exceptions exist. We can use cheaper models, which are typically faster. Performance involves speed, frequency, and cost efficiency, making this a composite metric.</p>
+</li>
+</ul>
+<p>These evaluation criteria reflect the fundamental traits of AI: it streams output token by token, hallucinates, and costs money.</p>
+<p>Every node in a workflow must go through this evaluation before we connect them according to our defined flow.</p>
+<h2 id="My-Personal-Implementation"><a href="#My-Personal-Implementation" class="headerlink" title="My Personal Implementation"></a>My Personal Implementation</h2><p>I recently worked on an exercise to reshape my triage workflow, as shown in the Mermaid diagram below. The codebase is huge, so I will skip linking it here.</p>
+<p>Following step one, I first clarified what my triage workflow actually does. I represented it using subgraphs to quickly capture the overall flow.</p>
+<p>In step two, we clarify every node under each subgraph. We need to detail every action, such as specific operations or decision points.</p>
+<p>Step three is the most critical step. We define whether each node uses traditional code or AI. I used three colors here: blue represents pure code, while orange and white represent agents.</p>
+<p>Orange and white agents serve different roles. Orange nodes act as producers. They take inputs, run complex processing, and generate complete outputs. Orange nodes typically handle open ended tasks where most of the business logic lives. White nodes act as consumers. They accept complex inputs and yield specific judgments, which usually fall under Classification, Logic, and Decision (CLD). Models like JEV or LAYA handle these quickly and effectively.</p>
+<p>Finally, connect all nodes and establish upstream and downstream relationships to complete the workflow.</p>
+<p><img src="https://cdn-images-1.medium.com/max/1568/1*jujh86WKZvDRsSNbAvQ_rw.png"></p>
+<p>This workflow serves a highly specific purpose: triaging production issues. Yet, the workflow itself is quite complex. Most challenges arise around data exchange between code and agents. Even complete frameworks like LangChain or AutoGen save very little effort here.</p>
+<p>I chose not to use those frameworks. Instead, I delegate individual agent tasks to harnesses like Pi or Claude Code. These harnesses already handle common agent issues, including retries, fault tolerance, SKILLs, and MCP definitions. This approach is much simpler than connecting everything manually using open source frameworks.</p>
+<p>I use code as glue to bind these agent harnesses together and dispatch them to handle their respective tasks. Upstream and downstream relationships are clearly defined in code. Code manages the overall orchestration while agents execute the business logic, allowing the entire framework to run smoothly.</p>
+<h2 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h2><p>Agent app development is an emerging topic, but few articles explain it clearly. I hope this framework simplifies the process for you. The example above provides a practical reference point.</p>
+<p>I wrote this article to summarize my recent learnings and brainstorm new technical interview questions. My current interview questions focus primarily on technical depth. However, I realize the next generation of engineers should master both technical fundamentals and agent orchestration. I am still balancing these aspects to find questions that effectively assess key skills within a limited timeframe.</p>
+<p>If you have interesting ideas on this, feel free to reach out. We have several holidays coming up in October, so my next article might be delayed. Stay tuned!</p>
+<blockquote>
+<p>Originally published on <a target="_blank" rel="noopener" href="https://lazypro.medium.com/how-to-build-custom-ai-agent-workflows-592603d2a147">Medium</a></p>
+</blockquote>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+    <!-- related posts -->
+        <h2>Related Posts</h2>
+        <ul class="popular-posts">
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/7-Questions-to-Measure-Team-AI-Adoption/20261130/" rel="bookmark">7 Questions to Measure Team AI Adoption</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/Building-an-AI-Digital-Twin-with-Claude-Code/20260811/" rel="bookmark">Building an AI Digital Twin with Claude Code</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/Cut-AI-Agent-Costs-Smart-Harness-Tricks/20260831/" rel="bookmark">Cut AI Agent Costs: Smart Harness Tricks</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/How-to-Build-True-Digital-Twins-with-AI-Agents/20260811/" rel="bookmark">How to Build True Digital Twins with AI Agents</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/How-to-Learn-AI-from-Scratch/20250615/" rel="bookmark">How to Learn AI from Scratch</a></div>
+            </li>
+        </ul>
+
+          <div class="post-tags">
+              <a href="/tags/AI/" rel="tag"># AI</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/AI/Stop-AI-Overthinking-Save-API-Token-Costs/20260914/" rel="prev" title="Stop AI Overthinking: Save API Token Costs">
+                  <i class="fa fa-chevron-left"></i> Stop AI Overthinking: Save API Token Costs
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/AI/7-Questions-to-Measure-Team-AI-Adoption/20261130/" rel="next" title="7 Questions to Measure Team AI Adoption">
+                  7 Questions to Measure Team AI Adoption <i class="fa fa-chevron-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments utterances-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+
+<div class="copyright">
+  &copy; 2018 – 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-rocket"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">CT Wu</span>
+</div>
+<div class="busuanzi-count">
+    <span class="post-meta-item" id="busuanzi_container_site_uv">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="Total Visitors">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="Total Views">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+    </div>
+  </footer>
+
+  
+  <div class="back-to-top" role="button" aria-label="Back to top">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pangu/4.0.7/pangu.min.js" integrity="sha256-j+yj56cdEY2CwkVtGyz18fNybFGpMGJ8JxG3GSyO2+I=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/next-boot.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.4.1/search.js" integrity="sha256-1kfA5uHPf65M5cphT2dvymhkuyHPQp5A53EGZOnOLmc=" crossorigin="anonymous"></script>
+<script src="/js/third-party/search/local-search.js"></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/9.4.3/mermaid.min.js","integrity":"sha256-e0o3JYsdjqKajf9eOe22FhioYSz9WofRY4dLKo3F6do="}}</script>
+  <script src="/js/third-party/tags/mermaid.js"></script>
+
+
+
+  
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+
+
+
+<script class="next-config" data-name="utterances" type="application/json">{"enable":true,"repo":"wirelessr/wirelessr.github.io","issue_term":"title","theme":"github-light"}</script>
+<script src="/js/third-party/comments/utterances.js"></script>
+
+</body>
+</html>
