@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222"><meta name="generator" content="Hexo 6.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+  <meta name="google-site-verification" content="UwHbW2CTRb9hu_gAS_JoTXH5d5V7EK1LW8M3ReqlD9c">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha256-HtsXJanqjKTc8vVQjO4YMhiqFoXkfBsjBWcX91T1jr8=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"wirelessr.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":false,"version":"8.15.1","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12},"copycode":{"enable":false,"style":null},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.json","localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":true}}</script><script src="/js/config.js"></script>
+
+    <meta name="description" content="Vendor benchmarks don&#39;t reflect real AI agent workflows. I built a blind A&#x2F;B testing framework and compared three models node by node on cost and quality.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Model A&#x2F;B Testing in Real AI Agent Workflows">
+<meta property="og:url" content="https://wirelessr.github.io/AI/Model-AB-Testing-in-Real-AI-Agent-Workflows/20261228/">
+<meta property="og:site_name" content="CT Wu">
+<meta property="og:description" content="Vendor benchmarks don&#39;t reflect real AI agent workflows. I built a blind A&#x2F;B testing framework and compared three models node by node on cost and quality.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://miro.medium.com/v2/resize:fit:700/1*y3v41RhleHzBZTC0HHStRQ.png">
+<meta property="og:image" content="https://miro.medium.com/v2/resize:fit:700/1*nSyWP_rml3Amff6d3_xT2g.png">
+<meta property="og:image" content="https://miro.medium.com/v2/resize:fit:700/1*dKg50_2Z_N3MialtSdoZUg.png">
+<meta property="og:image" content="https://miro.medium.com/v2/resize:fit:700/1*9h9Kj6D12iyYHMOAJ6IQJg.png">
+<meta property="og:image" content="https://miro.medium.com/v2/resize:fit:700/1*sUDLeM2prV9PZek7VDeKKg.png">
+<meta property="og:image" content="https://miro.medium.com/v2/resize:fit:700/1*hCCcfWXSpaNlUfDtnjxGtA.png">
+<meta property="og:image" content="https://miro.medium.com/v2/resize:fit:700/1*zVfgTQxzhPRMG9viGskYJA.png">
+<meta property="article:published_time" content="2026-12-28T01:21:01.000Z">
+<meta property="article:modified_time" content="2026-12-28T01:21:01.000Z">
+<meta property="article:author" content="CT Wu">
+<meta property="article:tag" content="AI">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://miro.medium.com/v2/resize:fit:700/1*y3v41RhleHzBZTC0HHStRQ.png">
+
+
+<link rel="canonical" href="https://medium.com/@lazypro/model-a-b-testing-in-real-ai-agent-workflows-2e8a76a580eb">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"en","comments":true,"permalink":"https://wirelessr.github.io/AI/Model-AB-Testing-in-Real-AI-Agent-Workflows/20261228/","path":"AI/Model-AB-Testing-in-Real-AI-Agent-Workflows/20261228/","title":"Model A/B Testing in Real AI Agent Workflows"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Model A/B Testing in Real AI Agent Workflows | CT Wu</title>
+  
+
+
+
+
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "gqdi4dm6in");
+</script>
+
+
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9820460770755862"
+     crossorigin="anonymous"></script>
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="CT Wu" type="application/atom+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Model A/B Testing in Real AI Agent Workflows","author":{"@type":"Person","name":"CT Wu","url":"https://lazypro.medium.com"},"publisher":{"@type":"Person","name":"CT Wu","url":"https://lazypro.medium.com"},"datePublished":"2026-12-28T01:21:01.000Z","dateModified":"2026-12-28T01:21:01.000Z","inLanguage":"en","mainEntityOfPage":{"@type":"WebPage","@id":"https://medium.com/@lazypro/model-a-b-testing-in-real-ai-agent-workflows-2e8a76a580eb"},"url":"https://medium.com/@lazypro/model-a-b-testing-in-real-ai-agent-workflows-2e8a76a580eb","description":"Vendor benchmarks don't reflect real AI agent workflows. I built a blind A/B testing framework and compared three models node by node on cost and quality.","image":"https://miro.medium.com/v2/resize:fit:700/1*y3v41RhleHzBZTC0HHStRQ.png","isBasedOn":"https://medium.com/@lazypro/model-a-b-testing-in-real-ai-agent-workflows-2e8a76a580eb","sameAs":["https://medium.com/@lazypro/model-a-b-testing-in-real-ai-agent-workflows-2e8a76a580eb","https://wirelessr.github.io/AI/Model-AB-Testing-in-Real-AI-Agent-Workflows/20261228/"]}</script>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="Toggle navigation bar" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">CT Wu</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">Software Architect · Backend · Data Engineering</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="Search" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>About</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>Tags</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>Categories</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup"><div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocapitalize="off" maxlength="80"
+           placeholder="Searching..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close" role="button">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div class="search-result-container no-result">
+  <div class="search-result-icon">
+    <i class="fa fa-spinner fa-pulse fa-5x"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#The-A-B-Testing-Framework"><span class="nav-number">1.</span> <span class="nav-text">The A&#x2F;B Testing Framework</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#The-Results"><span class="nav-number">2.</span> <span class="nav-text">The Results</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#Wrap-Up"><span class="nav-number">3.</span> <span class="nav-text">Wrap Up</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="CT Wu"
+      src="/images/kulhr2h.png">
+  <p class="site-author-name" itemprop="name">CT Wu</p>
+  <div class="site-description" itemprop="description">Personal tech blog on software architecture, backend development, and data engineering</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">196</span>
+          <span class="site-state-item-name">posts</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">15</span>
+        <span class="site-state-item-name">categories</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">281</span>
+        <span class="site-state-item-name">tags</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/wirelessr" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;wirelessr" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://medium.com/@lazypro" title="Medium → https:&#x2F;&#x2F;medium.com&#x2F;@lazypro" rel="noopener me" target="_blank"><i class="fab fa-medium fa-fw"></i>Medium</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="sidebar-inner sidebar-blogroll">
+      <div class="links-of-blogroll animated">
+        <div class="links-of-blogroll-title"><i class="fa fa-globe fa-fw"></i>
+          Links
+        </div>
+        <ul class="links-of-blogroll-list">
+            <li class="links-of-blogroll-item">
+              <a href="https://medium.com/@lazypro" title="https:&#x2F;&#x2F;medium.com&#x2F;@lazypro" rel="noopener" target="_blank">Medium</a>
+            </li>
+            <li class="links-of-blogroll-item">
+              <a href="https://ithelp.ithome.com.tw/users/20146414/ironman" title="https:&#x2F;&#x2F;ithelp.ithome.com.tw&#x2F;users&#x2F;20146414&#x2F;ironman" rel="noopener" target="_blank">iThome</a>
+            </li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://wirelessr.github.io/AI/Model-AB-Testing-in-Real-AI-Agent-Workflows/20261228/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/kulhr2h.png">
+      <meta itemprop="name" content="CT Wu">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="CT Wu">
+      <meta itemprop="description" content="Personal tech blog on software architecture, backend development, and data engineering">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Model A/B Testing in Real AI Agent Workflows | CT Wu">
+      <meta itemprop="description" content="Vendor benchmarks don't reflect real AI agent workflows. I built a blind A/B testing framework and compared three models node by node on cost and quality.">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Model A/B Testing in Real AI Agent Workflows
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">Posted on</span>
+
+      <time title="Created: 2026-12-28 09:21:01" itemprop="dateCreated datePublished" datetime="2026-12-28T09:21:01+08:00">2026-12-28</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">In</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/AI/" itemprop="url" rel="index"><span itemprop="name">AI</span></a>
+        </span>
+    </span>
+
+  
+    <span class="post-meta-item" title="Views" id="busuanzi_container_page_pv">
+      <span class="post-meta-item-icon">
+        <i class="far fa-eye"></i>
+      </span>
+      <span class="post-meta-item-text">Views: </span>
+      <span id="busuanzi_value_page_pv"></span>
+    </span>
+</div>
+
+            <div class="post-description">Vendor benchmarks don't reflect real AI agent workflows. I built a blind A/B testing framework and compared three models node by node on cost and quality.</div>
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+        <blockquote>
+<p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/model-a-b-testing-in-real-ai-agent-workflows-2e8a76a580eb">Medium</a>. Read it there to support the author.</p>
+</blockquote>
+<p><img src="https://miro.medium.com/v2/resize:fit:700/1*y3v41RhleHzBZTC0HHStRQ.png"></p>
+<p>Originally written in Chinese by the author; translated into English with AI assistance and edited by the author.</p>
+<p>In <a target="_blank" rel="noopener" href="https://lazypro.medium.com/why-code-controlled-ai-workflows-beat-skills-6eb08072d432">my last post</a>, I talked about one benefit of building a custom workflow pipeline instead of relying on one giant skill: we can A&#x2F;B test models.</p>
+<p>I don’t really trust the benchmark scores model providers publish. They are exams the vendors wrote themselves, run in scenarios they picked. At best they are a rough reference. The scores don’t reflect what happens in a real workflow. If we want to know whether switching models makes things faster, better, or cheaper, we have to test it in our own workflow, under real conditions.</p>
+<p>Take Amazon’s Ergo-1.0. It usually gets compared against Kimi K3.1 Pro, and most of the published numbers show Ergo much faster and much cheaper than Kimi. That does not match what I see day to day. So I ran an A&#x2F;B test on my real workflow to verify.</p>
+<h2 id="The-A-B-Testing-Framework"><a href="#The-A-B-Testing-Framework" class="headerlink" title="The A&#x2F;B Testing Framework"></a>The A&#x2F;B Testing Framework</h2><p><a target="_blank" rel="noopener" href="https://lazypro.medium.com/how-to-build-custom-ai-agent-workflows-592603d2a147">Earlier</a> we broke down how a workflow is really just a combination of countless nodes and edges. A node takes an input, does something with it, and returns an output.</p>
+<p><img src="https://miro.medium.com/v2/resize:fit:700/1*nSyWP_rml3Amff6d3_xT2g.png"></p>
+<p>In other words, a node is an action, a piece of logic, a role that actually does the work. And the node is exactly what we want to evaluate: does swapping the model make it better?</p>
+<p>Because a node is naturally a black box, input in and output out, we can wrap a framework around it. The framework checks whether the same input produces different outputs, and how efficiently the node runs.</p>
+<p><img src="https://miro.medium.com/v2/resize:fit:700/1*dKg50_2Z_N3MialtSdoZUg.png"></p>
+<p>To keep daily work untouched, we can borrow LaunchDarkly’s approach and run the model comparison behind the scenes. Model 1, our original choice, still produces the real result, and the workflow runs exactly as before.</p>
+<p>Internally, though, we also produce Model 2’s output. Now we have both sides to compare: one result from the existing model, one from the new model. We can also record how many tokens each used and how long each took.</p>
+<p>Time and tokens are cut and dried. They are just numbers. Quality is the hard part. Doing that by hand is a huge amount of work. Traditional supervised learning needed a crowd of people labeling good and bad.</p>
+<p>These days, we can hand that job to a model. So my evaluation framework is itself a custom workflow.</p>
+<p><img src="https://miro.medium.com/v2/resize:fit:700/1*9h9Kj6D12iyYHMOAJ6IQJg.png"></p>
+<p>I turn each input and output into a pair and send them to GPT and Claude for scoring. I never tell them which models they are judging. Every result is shuffled for blind review, and only at the end do I link the scores back to the models. That keeps it fair. All they see are input-output combinations, and they decide which one did better.</p>
+<h2 id="The-Results"><a href="#The-Results" class="headerlink" title="The Results"></a>The Results</h2><p>I evaluated the three open-source models I use most: Ergo-1.0, Kimi K3.1 Pro, and DeepSeek 4.1 Flash.</p>
+<p>Here are the results.</p>
+<p><img src="https://miro.medium.com/v2/resize:fit:700/1*sUDLeM2prV9PZek7VDeKKg.png"></p>
+<p>I’m not going to get into pricing here. Everyone gets different pricing, and since these are open-source models, some people run them locally anyway.</p>
+<p>The numbers above show what each model actually did on exactly the same amount of work. This is objective performance, not subjective scoring.</p>
+<p>Ergo needed the most turns to finish the same work, and it produced and consumed the most tokens. Kimi performed best.</p>
+<p>The subjective scores are below, but let me explain how to read them first. The workflow I used for this A&#x2F;B test is the distillation workflow I run regularly. My distillation is basically an ETL. It extracts valuable content from all my sessions, processes it, and outputs the result to either a skill or a knowledge base.</p>
+<p>The numbers and percentages show recall: given the same input, how much did the model judge worth extracting? We know higher recall usually means lower precision, so treat these scores as a subjective reference only.</p>
+<p><img src="https://miro.medium.com/v2/resize:fit:700/1*hCCcfWXSpaNlUfDtnjxGtA.png"></p>
+<p>Kimi is a strict model. It sets a harsh bar for what counts as valuable, so its recall is lower than the other two.</p>
+<p>A similar pattern showed up in another workflow of mine.</p>
+<p>That workflow often runs an adversarial debate. One node proposes, another node objects, and a third node arbitrates. The arbiter node originally ran GLM-5.3. After A&#x2F;B testing Kimi K3.1 Pro in that seat, Kimi was clearly better, and stricter too.</p>
+<p><img src="https://miro.medium.com/v2/resize:fit:700/1*zVfgTQxzhPRMG9viGskYJA.png"></p>
+<h2 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h2><p>This post is not about praising Kimi or bashing the others. It is about showing what it looks like when every behavior in a workflow can be compared and scored.</p>
+<p>Plenty of my nodes now run Kimi K3.1 Pro, because it beat the others in my own tests.</p>
+<p>But notice that I swap models node by node, not workflow by workflow. Swap the model for a whole workflow and you can’t tell what got better and what got worse. There are too many moving parts in between. Even if model B beats model A in the final result, how do we know which step won? Maybe model B lost 10 points in one place and won back 12 somewhere else. Could we swap just that middle piece?</p>
+<p>That is the advantage of a custom workflow. Every action can be measured, and every action can be replaced.</p>
+<p>This post is part of my FAQ series on building AI agents that survive production. Follow me or subscribe by email to get the next one.</p>
+<blockquote>
+<p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/model-a-b-testing-in-real-ai-agent-workflows-2e8a76a580eb">Medium</a></p>
+</blockquote>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+    <!-- related posts -->
+        <h2>Related Posts</h2>
+        <ul class="popular-posts">
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/7-Questions-to-Measure-Team-AI-Adoption/20261130/" rel="bookmark">7 Questions to Measure Team AI Adoption</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/Building-an-AI-Digital-Twin-with-Claude-Code/20260811/" rel="bookmark">Building an AI Digital Twin with Claude Code</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/Cut-AI-Agent-Costs-Smart-Harness-Tricks/20260831/" rel="bookmark">Cut AI Agent Costs: Smart Harness Tricks</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/How-to-Build-Custom-AI-Agent-Workflows/20261012/" rel="bookmark">How to Build Custom AI Agent Workflows</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/How-to-Build-True-Digital-Twins-with-AI-Agents/20260811/" rel="bookmark">How to Build True Digital Twins with AI Agents</a></div>
+            </li>
+        </ul>
+
+          <div class="post-tags">
+              <a href="/tags/AI/" rel="tag"># AI</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/AI/Why-Code-Controlled-AI-Workflows-Beat-Skills/20261214/" rel="prev" title="Why Code-Controlled AI Workflows Beat Skills">
+                  <i class="fa fa-chevron-left"></i> Why Code-Controlled AI Workflows Beat Skills
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments utterances-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+
+<div class="copyright">
+  &copy; 2018 – 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-rocket"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">CT Wu</span>
+</div>
+<div class="busuanzi-count">
+    <span class="post-meta-item" id="busuanzi_container_site_uv">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="Total Visitors">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="Total Views">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+    </div>
+  </footer>
+
+  
+  <div class="back-to-top" role="button" aria-label="Back to top">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pangu/4.0.7/pangu.min.js" integrity="sha256-j+yj56cdEY2CwkVtGyz18fNybFGpMGJ8JxG3GSyO2+I=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/next-boot.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.4.1/search.js" integrity="sha256-1kfA5uHPf65M5cphT2dvymhkuyHPQp5A53EGZOnOLmc=" crossorigin="anonymous"></script>
+<script src="/js/third-party/search/local-search.js"></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/9.4.3/mermaid.min.js","integrity":"sha256-e0o3JYsdjqKajf9eOe22FhioYSz9WofRY4dLKo3F6do="}}</script>
+  <script src="/js/third-party/tags/mermaid.js"></script>
+
+
+
+  
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+
+
+
+<script class="next-config" data-name="utterances" type="application/json">{"enable":true,"repo":"wirelessr/wirelessr.github.io","issue_term":"title","theme":"github-light"}</script>
+<script src="/js/third-party/comments/utterances.js"></script>
+
+</body>
+</html>
