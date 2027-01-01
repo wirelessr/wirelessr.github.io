@@ -323,12 +323,12 @@
 <h1 id="Shopify-Shard-Balancing"><a href="#Shopify-Shard-Balancing" class="headerlink" title="Shopify Shard Balancing"></a>Shopify Shard Balancing</h1><p>Shopify是一個提供網店服務的SaaS公司，商家可以在Shopify輕易的建立一個屬於自己的網店。而Shopify為了應對來自各個商家的流量，因此將商家分群並為各群建立一個獨立的環境，稱為Pod(與K8s的Pod不同)。</p>
 <p>在理解Shopify的分片平衡前，首先要先知道Shopify的分片組成。</p>
 <p>根據Shopify在2018釋出來的<a target="_blank" rel="noopener" href="https://shopify.engineering/a-pods-architecture-to-allow-shopify-to-scale">技術文件</a>，我們可以知道他們將網店所需要用到的基礎架構都放進一個Pod裡，包含Cron、Redis、Memcache和MySQL。</p>
-<p><img alt="Shopify如何處理大促？" src="https://cdn.shopify.com/s/files/1/0779/4361/articles/Screen_Shot_2018-03-02_at_2.29.48_PM.png?format=webp&v=1520019046&width=1024"></p>
+<p><img alt="Shopify Shard Balancing" src="https://cdn.shopify.com/s/files/1/0779/4361/articles/Screen_Shot_2018-03-02_at_2.29.48_PM.png?format=webp&v=1520019046&width=1024"></p>
 <p>當店家存取自己的網店時，透過NGINX將流量轉移至正確的Pod。</p>
-<p><img alt="Shopify如何處理大促？" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image2.png?format=webp&v=1632504930"></p>
+<p><img alt="Shopify Shard Balancing" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image2.png?format=webp&v=1632504930"></p>
 <p>當所有店家流量都差不多時，這樣的策略可以有效的攤提全站流量，並為每個店家提供差不多的使用體驗，但若是同一個Pod內的某間店擁有超高流量，那就會產生<a href="ttps://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor">Noisy Neighbor</a>。</p>
 <p>因此Shopify會監控每個Pod的用量，並且根據分片策略進行再平衡(Rebalancing)。</p>
-<p><img alt="Shopify如何處理大促？" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image7.png?format=webp&v=1632504930"></p>
+<p><img alt="Shopify Shard Balancing" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image7.png?format=webp&v=1632504930"></p>
 <p>但這有兩個問題要解決：</p>
 <ol>
 <li>哪間店應該被放到哪個Pod？</li>
@@ -351,7 +351,7 @@
 <li>吞吐量：即便是搬遷過程依然要保持合理的效能，也不能對底層造成不必要的壓力。</li>
 </ul>
 <p>為了更好解釋搬遷過程，用一個實際例子比較容易理解。</p>
-<p><img alt="Shopify如何處理大促？" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image4.png?format=webp&v=1632504930"></p>
+<p><img alt="如何在盡可能沒有downtime的情況下搬遷？" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image4.png?format=webp&v=1632504930"></p>
 <p>我們希望把<em>XIAOLI’s XYLOPHONES</em>從Pod 1遷移至Pod 2。</p>
 <p>整個搬遷過程會經過三個步驟。</p>
 <ol>
