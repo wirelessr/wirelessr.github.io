@@ -297,7 +297,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/handling-stale-sets-and-thundering-herds-of-cache-28d52780fbca">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Handling-Stale-Sets-and-Thundering-Herds-of-Cache"><a href="#Handling-Stale-Sets-and-Thundering-Herds-of-Cache" class="headerlink" title="Handling Stale Sets and Thundering Herds of Cache"></a>Handling Stale Sets and Thundering Herds of Cache</h3><h4 id="Simplified-Approach-Inspired-by-Facebook’s-Innovative-Solution"><a href="#Simplified-Approach-Inspired-by-Facebook’s-Innovative-Solution" class="headerlink" title="Simplified Approach Inspired by Facebook’s Innovative Solution"></a>Simplified Approach Inspired by Facebook’s Innovative Solution</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*sGFeNnBV2GtxJrGO"></p>
+<h3 id="Handling-Stale-Sets-and-Thundering-Herds-of-Cache"><a href="#Handling-Stale-Sets-and-Thundering-Herds-of-Cache" class="headerlink" title="Handling Stale Sets and Thundering Herds of Cache"></a>Handling Stale Sets and Thundering Herds of Cache</h3><h4 id="Simplified-Approach-Inspired-by-Facebook’s-Innovative-Solution"><a href="#Simplified-Approach-Inspired-by-Facebook’s-Innovative-Solution" class="headerlink" title="Simplified Approach Inspired by Facebook’s Innovative Solution"></a>Simplified Approach Inspired by Facebook’s Innovative Solution</h4><p><img alt="Handling Stale Sets and Thundering Herds of Cache" src="https://cdn-images-1.medium.com/max/800/0*sGFeNnBV2GtxJrGO"></p>
 <p>Recently, I’ve been studying how Facebook handles <a target="_blank" rel="noopener" href="https://research.facebook.com/publications/scaling-memcache-at-facebook/">caching at scale</a>, and one of the subsections describes how they handle stale sets and thundering herds. They use a lease mechanism to face these two problems at once, which is very interesting.</p>
 <p>What are stale sets and thundering herds? Let me explain each in one simple sentence.</p>
 <ul>
@@ -313,7 +313,7 @@
 <h3 id="Problem-Description"><a href="#Problem-Description" class="headerlink" title="Problem Description"></a>Problem Description</h3><p>First, let me briefly explain the two problems.</p>
 <p>In general, the behavior of a read-aside cache is to read from the cache first, and if it can’t be found, then read from the database instead. After retrieving data, write the data back to the cache. If the database is updated, the cached data is cleared without writing it back.</p>
 <p>Even with this process, there are still problems, the most typical of which are the two problems mentioned in this article. The process of how stale sets occur is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*XxQDJR6m2XMB7udx.png"></p>
+<p><img alt="Problem Description" src="https://cdn-images-1.medium.com/max/800/0*XxQDJR6m2XMB7udx.png"></p>
 <p>Although <code>B</code> has cleared the cache, <code>A</code> is delayed for “some reason”, so the data in the cache is written to the old data, which is the data stale or inconsistent.</p>
 <p>On the other hand, when a cache miss occurs in a highly concurrent system, then all these clients will query the database, in other words, the database will fall down in a short time due to high concurrency. This problem is also known as the Dogpile effect.</p>
 <h3 id="Facebook’s-solution"><a href="#Facebook’s-solution" class="headerlink" title="Facebook’s solution"></a>Facebook’s solution</h3><p>How did Facebook solve these two problems? They use a lease mechanism, which is described in section 3.2.1 of the paper, but the explanation is not very complete, it is roughly the following two paragraphs.</p>
@@ -326,7 +326,7 @@
 </blockquote>
 <p>When writing data to the cache, it must carry the token that was obtained during the cache miss. The cache will first validate the token before updating, and if the token validation fails, then it will be ignored. The token will be cleared when the database is updated.</p>
 <p>Let’s explain this with the sequence diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*7OHj6rSIU9UxoqQM1w9HcA.png"></p>
+<p><img alt="Facebook’s solution" src="https://cdn-images-1.medium.com/max/800/1*7OHj6rSIU9UxoqQM1w9HcA.png"></p>
 <p>The difference between this diagram and the problem one is the first interaction will get a token, when write cache need to carry the token, but because the token has been cleared after updating the database, so write cache will be rejected, this will solve the first problem.</p>
 <p>As for the second problem is not difficult to deal with, just need to set the rules for the token release, every 10 seconds to send a token, if the client does not get the token then there is no authority to update the cache naturally there is no need to query the database, the Dogpile effect can be solved.</p>
 <h3 id="Simple-implementation"><a href="#Simple-implementation" class="headerlink" title="Simple implementation"></a>Simple implementation</h3><p>To implement this logic is not so difficult, let’s use Python and Redis to write a simple example.</p>
@@ -352,10 +352,10 @@
         <h2>Related Posts</h2>
         <ul class="popular-posts">
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-2/20220710/" rel="bookmark">Consistency between Cache and Database, Part 2</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-2/20220710/" rel="bookmark">Consistency between Cache and Database, Part 2</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Redis/Resilient-Caching-in-Redis/20220109/" rel="bookmark">Resilient Caching in Redis</a></div>
@@ -407,7 +407,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

@@ -299,7 +299,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://lazypro.medium.com/cut-ai-agent-costs-smart-harness-tricks-2d9d6fc2fb92">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h2 id="Reduce-operational-expenses-by-optimizing-tool-call-delegation-in-AI-agents"><a href="#Reduce-operational-expenses-by-optimizing-tool-call-delegation-in-AI-agents" class="headerlink" title="Reduce operational expenses by optimizing tool call delegation in AI agents"></a>Reduce operational expenses by optimizing tool call delegation in AI agents</h2><p><img src="https://miro.medium.com/v2/resize:fit:700/1*6s_Ym_uVFydXapfN9vkSIg.png"></p>
+<h2 id="Reduce-operational-expenses-by-optimizing-tool-call-delegation-in-AI-agents"><a href="#Reduce-operational-expenses-by-optimizing-tool-call-delegation-in-AI-agents" class="headerlink" title="Reduce operational expenses by optimizing tool call delegation in AI agents"></a>Reduce operational expenses by optimizing tool call delegation in AI agents</h2><p><img alt="Reduce operational expenses by optimizing tool call delegation in AI agents" src="https://miro.medium.com/v2/resize:fit:700/1*6s_Ym_uVFydXapfN9vkSIg.png"></p>
 <p>Recently, I spent quite a bit of time optimizing the cost of my agent harness. If you read my last article, you know my agents can already handle most of my daily routine automatically. However, the operational cost turned out to be huge. Once the architecture stabilized, my next step was to cut spending and improve efficiency.</p>
 <p>The most urgent task in reducing costs is finding out where the money actually goes. We can only save money if we know what we are spending it on.</p>
 <p>I initially thought that unstable cache prefixes were causing frequent cache misses and driving up total spending. I spent some time researching my session logs, only to discover a surprising fact. My cache hit rate was actually very high, hovering around at least 95%. Of course, there is still room for improvement here since this relates to how my loop engineering works. I hand over tasks between agents quite often, so cold starts happen frequently. This is an area we can tweak, but the room for optimization is limited. Cache pricing is low to begin with, and raising the hit rate from 95% to 99% brings less than a 5% gain.</p>
@@ -312,24 +312,24 @@
 </li>
 </ol>
 <p>Under these rules, our cost structure looks like this:</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:225/1*lUQEAiyCDO5gyOyhTx7y0A.png"></p>
+<p><img alt="Reduce operational expenses by optimizing tool call delegation in AI agents" src="https://miro.medium.com/v2/resize:fit:225/1*lUQEAiyCDO5gyOyhTx7y0A.png"></p>
 <p>The cost for Turn k is 10k, making the total cost:</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:412/1*40LeBKvbfuCc71_qI86PSA.png"></p>
+<p><img alt="Reduce operational expenses by optimizing tool call delegation in AI agents" src="https://miro.medium.com/v2/resize:fit:412/1*40LeBKvbfuCc71_qI86PSA.png"></p>
 <p>Because agents have no built-in memory, each turn carries forward the cumulative output of all previous turns as the session continues. Since this follows an O(N²) sequence, costs skyrocket very quickly over long turns.</p>
 <p>We can flatten this cost curve in two ways.</p>
 <p>First, let’s talk about the approach that is hard to implement: reducing the value of k. This means finishing the work in as few turns as possible. If turn counts grow too long, we must either fix issues in the agent’s workflow or compact the context and hand off the task to another agent. When task complexity is high, striking the right balance becomes extremely difficult. How long is long enough? When is the ideal moment to compact? These decisions are tough even for human engineers, let alone getting an agent to judge them autonomously.</p>
 <p>The alternative approach is reducing the compounding cost created by tool calling output. Specifically, we delegate all tool calls from the main session to subagents, letting the main session receive only the final conclusion.</p>
 <p>Let’s look at another mathematical model.</p>
 <p>We keep the previous assumptions and introduce a new notation M, which represents the setup cost of delegating to a subagent. We can simplify the subagent’s output cost to 1.</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:239/1*hs2t4dX9WlegJtgjWqSJfg.png"></p>
+<p><img alt="Reduce operational expenses by optimizing tool call delegation in AI agents" src="https://miro.medium.com/v2/resize:fit:239/1*hs2t4dX9WlegJtgjWqSJfg.png"></p>
 <p>The cost for Turn k is M+10+k, making the total cost:</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:634/1*ODyBQq1KaVW3zVbEqmqwbA.png"></p>
+<p><img alt="Reduce operational expenses by optimizing tool call delegation in AI agents" src="https://miro.medium.com/v2/resize:fit:634/1*ODyBQq1KaVW3zVbEqmqwbA.png"></p>
 <p>As shown in the table above, the execution volume per turn stays constant at 10 tool calls. The difference is that we preserve only the final output in the main session while discarding intermediate steps. This transforms the compounding 10k factor into a simple k.</p>
 <p>With formulas for both models, the rest is straightforward math. We need to find the Break-Even Point, calculating the cost difference and the threshold where savings exceed zero.</p>
 <p>Subtracting the two equations gives us the cost difference:</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:428/1*pfdVtDgqjDTVa2RiOAf4Qw.png"></p>
+<p><img alt="Reduce operational expenses by optimizing tool call delegation in AI agents" src="https://miro.medium.com/v2/resize:fit:428/1*pfdVtDgqjDTVa2RiOAf4Qw.png"></p>
 <p>The threshold condition is:</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:111/1*ZPS-AwpEuSuMbsgddf6Zhg.png"></p>
+<p><img alt="Reduce operational expenses by optimizing tool call delegation in AI agents" src="https://miro.medium.com/v2/resize:fit:111/1*ZPS-AwpEuSuMbsgddf6Zhg.png"></p>
 <p>Let’s assume M costs 10, making it equal to the cost of a single turn. The resulting break-even point occurs when N is greater than or equal to 4.</p>
 <p>In simple terms, following this strategy makes any session lasting 4 turns or longer cheaper. This model relies on ideal assumptions, such as a delegation cost of 10 and 10 tool calls per turn. But if you handle complex engineering tasks, you know how easily real workloads hit these numbers. These assumptions actually underestimate real-world usage.</p>
 <p>The benefits are clear.</p>
@@ -424,7 +424,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

@@ -299,10 +299,10 @@
 <h3 id="Kafka-vs-RabbitMQ"><a href="#Kafka-vs-RabbitMQ" class="headerlink" title="Kafka vs. RabbitMQ"></a>Kafka vs. RabbitMQ</h3><p>I’ve written this article for explaining what’s the main difference between Kafka and RabbitMQ. I know there are a lot of articles that try to compare them on their capabilities like message routing, performance, persistence, etc. I like <a target="_blank" rel="noopener" href="https://tarunbatra.com/blog/comparison/How-to-choose-between-Kafka-and-RabbitMQ/">this post</a> the most, which gives a precise and fair summary to both of them.</p>
 <p>Nevertheless, those articles all stand on the server-side to consider how to choose Kafka or RabbitMQ. They rarely consider from the client-side, i.e the story on workers. In my opinion, both Kafka and RabbitMQ itself work very well on every use case. The most common thing we encounter is not that the server cannot handle messages, but the workers are too slow to process messages. If the workers indeed cannot afford the workload, we usually adopt horizontal scaling to increase the throughput.</p>
 <h3 id="RabbitMQ"><a href="#RabbitMQ" class="headerlink" title="RabbitMQ"></a>RabbitMQ</h3><p>I demonstrate this scenario as follows:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*YbHIx7PDhA2NeSbQTDsb0A.png"></p>
+<p><img alt="RabbitMQ" src="https://cdn-images-1.medium.com/max/800/1*YbHIx7PDhA2NeSbQTDsb0A.png"></p>
 <p>The <em>MQ</em> represents either RabbitMQ or other message queue systems. In this case, we can extend the number of workers to handle more messages at the same time. However, the order of messages cannot be preserved. RabbitMQ treats every message as a standalone entity and can be dispatched to any one of the unified workers. In fact, you can set up a complex exchange and routing rule to ensure the message ordering manually. If you do so, you will introduce the complexity in a system and significantly make a tightly coupling between producers and consumers.</p>
 <h3 id="Kafka"><a href="#Kafka" class="headerlink" title="Kafka"></a>Kafka</h3><p>How to deal with this problem? I mean how does Kafka preserve the message order. The illustration is:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*-9tHhnvNv7Iy316wj4x1yw.png"></p>
+<p><img alt="Kafka" src="https://cdn-images-1.medium.com/max/800/1*-9tHhnvNv7Iy316wj4x1yw.png"></p>
 <p>The magic is a producer still publishes a message to a topic, but Kafka pushes the message into the corresponding partition based on the key. Consumers can be a consumer group, and the consumers in the same group will be dispatched to the certain partition(s). In other words, the same kind of messages are processed on the same consumer to make sure the correctness of orderings. Furthermore, the participants in a consumer group can be dynamically adjusted to sort out the run-time workload.</p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>From my point of view, if the user scenario is the producer generates lots of messages, and you have to add more consumers to digest them, you should use Kafka. Otherwise, Kafka and RabbitMQ both are great tools, you can choose according to the technology stack in your organization.</p>
 <blockquote>
@@ -372,7 +372,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

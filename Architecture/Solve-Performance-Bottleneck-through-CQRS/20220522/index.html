@@ -298,7 +298,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/solve-performance-bottleneck-through-cqrs-3fd456df1551">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Solve-Performance-Bottleneck-through-CQRS"><a href="#Solve-Performance-Bottleneck-through-CQRS" class="headerlink" title="Solve Performance Bottleneck through CQRS"></a>Solve Performance Bottleneck through CQRS</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*Fkg22FyCFBiCeDPp.png"></p>
+<h3 id="Solve-Performance-Bottleneck-through-CQRS"><a href="#Solve-Performance-Bottleneck-through-CQRS" class="headerlink" title="Solve Performance Bottleneck through CQRS"></a>Solve Performance Bottleneck through CQRS</h3><p><img alt="Solve Performance Bottleneck through CQRS" src="https://cdn-images-1.medium.com/max/800/0*Fkg22FyCFBiCeDPp.png"></p>
 <p>Previously, I have introduce how to <a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/shift-from-monolith-to-cqrs-a34bab75617e">shift from a monolith to CQRS</a> in order to solve some problems. As the architecture gets bigger, the maintenance effort gets higher, so it is necessary to split the monolith into several execution units to reduce the development difficulty.</p>
 <p>However, CQRS can be used in much more than that. In this article, we will introduce another pattern where CQRS can be applied, and this is the approach I use most often when solving performance bottlenecks.</p>
 <h3 id="Many-to-One-Data-Model"><a href="#Many-to-One-Data-Model" class="headerlink" title="Many-to-One Data Model"></a>Many-to-One Data Model</h3><p>According to my previous introduction, we know CQRS can convert domain objects into several read models in order to extend functional requirements. Such a pattern is what I call a one-to-many transformation. From a single data source, various models for presentation are converted based on business logic.</p>
@@ -309,19 +309,19 @@
 </blockquote>
 <p>The purpose is to reduce the complexity of frontend development by having a single API for a single page, so that frontend developers can focus on rich presentation rather than data collection. This is common in small organizations or startups, in order to quickly produce publishable screens and simplify the communication process with the backend as much as possible.</p>
 <p>Continuing with our example, this homepage API would require order information, user information, recommendation lists, inventory categories, and so on. Whether these data come from microservices or different data stores, they face the problem that their load is different. The data sources with high load will cause higher latency.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Ltt6SPlzWypgTCDTA__qiQ.png"></p>
+<p><img alt="Many-to-One Data Model" src="https://cdn-images-1.medium.com/max/800/1*Ltt6SPlzWypgTCDTA__qiQ.png"></p>
 <p>According to the above diagram, the order is the most heavily loaded, so the response time is the longest, up to one second. In this case there is a “long-tail effect”, even if some data sources respond quickly, the entire home API time depends on the most heavily loaded data source. In this example, it is one second.</p>
 <h3 id="Start-System-Evolution"><a href="#Start-System-Evolution" class="headerlink" title="Start System Evolution"></a>Start System Evolution</h3><p>To solve the long-tail effect, we can pre-build the homepage data in an independent data source, in other words, the homepage API does not need to take time to collect the desired data from everywhere, just obtain all the desired data from a single place. Ideally, the data would already be assembled.</p>
 <p>So the system will look like this.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*aqx0kCgiu2eOccYdu4VTVw.png"></p>
+<p><img alt="Start System Evolution" src="https://cdn-images-1.medium.com/max/800/1*aqx0kCgiu2eOccYdu4VTVw.png"></p>
 <p>This has the additional benefit of eliminating the time spent assembling and collating data, and the efficiency of a single data source, which can significantly reduce latency.</p>
 <p>Nevertheless, the issue remains. Since this is a pre-built data source, who is responsible for updating it?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*ZVE5zDfEvGVJj15MDQH3SA.png"></p>
+<p><img alt="Start System Evolution" src="https://cdn-images-1.medium.com/max/800/1*ZVE5zDfEvGVJj15MDQH3SA.png"></p>
 <p>The most intuitive approach is that whatever domain service the user is operating, that domain service will update it. In the above example, when a user modifies order data, the order service not only modifies the original database, but also modifies the new database. The same will happen to other domain services.</p>
 <p>Remember the problem we were trying to solve at the beginning? When operating on a busy system, the response time is obviously slow.</p>
 <p>Since it’s a busy system, such a change is like pushing a new problem onto someone who is already busy. We all know that database modifications are complex and time-consuming.</p>
 <h3 id="Evolve-into-CQRS"><a href="#Evolve-into-CQRS" class="headerlink" title="Evolve into CQRS"></a>Evolve into CQRS</h3><p>Therefore, what we expect is when users are operating the original domain service, someone can help us to synchronize the new database in the background without much domain service effort.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*RMCio_D2K4lg1I3E9FoI4w.png"></p>
+<p><img alt="Evolve into CQRS" src="https://cdn-images-1.medium.com/max/800/1*RMCio_D2K4lg1I3E9FoI4w.png"></p>
 <p>The final architecture will be similar to this. Basically, this is the pattern of CQRS.</p>
 <p>According to the previous article, there are three ways to implement the eventual consistency of CQRS, depending on how immediately the new database must be updated. The following is the order from fast to slow, but the implementation details will not be described in this article.</p>
 <ol>
@@ -354,10 +354,10 @@
         <h2>Related Posts</h2>
         <ul class="popular-posts">
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/8-Ways-to-Crank-Up-Speed-in-Software-Development/20230927/" rel="bookmark">8個提昇軟體開發速度的妙方</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/8-Ways-to-Crank-Up-Speed-in-Software-Development/20230927/" rel="bookmark">8個提昇軟體開發速度的妙方</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/Analyze-How-to-Scale-Web-Services-From-Various-Perspectives/20220529/" rel="bookmark">Analyze How to Scale Web Services From Various Perspectives</a></div>
@@ -408,7 +408,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

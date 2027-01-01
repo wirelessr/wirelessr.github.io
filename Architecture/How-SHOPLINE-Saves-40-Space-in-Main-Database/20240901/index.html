@@ -37,8 +37,8 @@
 <meta property="article:published_time" content="2024-09-01T17:57:23.000Z">
 <meta property="article:modified_time" content="2024-09-01T17:57:23.000Z">
 <meta property="article:author" content="CT Wu">
-<meta property="article:tag" content="Database">
 <meta property="article:tag" content="TiDB">
+<meta property="article:tag" content="Database">
 <meta property="article:tag" content="SHOPLINE">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://cdn-images-1.medium.com/max/800/1*jbjLT8uj_11IiL5AJX3qEA.png">
@@ -301,7 +301,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-shopline-saves-40-space-in-main-database-9504a1eb2472">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="How-SHOPLINE-Saves-40-Space-in-Main-Database"><a href="#How-SHOPLINE-Saves-40-Space-in-Main-Database" class="headerlink" title="How SHOPLINE Saves 40% Space in Main Database"></a>How SHOPLINE Saves 40% Space in Main Database</h3><h4 id="Data-tiering-in-practice-a-guide-to-Hot-and-Cold-data-storage"><a href="#Data-tiering-in-practice-a-guide-to-Hot-and-Cold-data-storage" class="headerlink" title="Data tiering in practice: a guide to Hot and Cold data storage"></a>Data tiering in practice: a guide to Hot and Cold data storage</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*jbjLT8uj_11IiL5AJX3qEA.png"></p>
+<h3 id="How-SHOPLINE-Saves-40-Space-in-Main-Database"><a href="#How-SHOPLINE-Saves-40-Space-in-Main-Database" class="headerlink" title="How SHOPLINE Saves 40% Space in Main Database"></a>How SHOPLINE Saves 40% Space in Main Database</h3><h4 id="Data-tiering-in-practice-a-guide-to-Hot-and-Cold-data-storage"><a href="#Data-tiering-in-practice-a-guide-to-Hot-and-Cold-data-storage" class="headerlink" title="Data tiering in practice: a guide to Hot and Cold data storage"></a>Data tiering in practice: a guide to Hot and Cold data storage</h4><p><img alt="How SHOPLINE Saves 40% Space in Main Database" src="https://cdn-images-1.medium.com/max/800/1*jbjLT8uj_11IiL5AJX3qEA.png"></p>
 <ul>
 <li>Part 1 (this article): <a target="_blank" rel="noopener" href="https://medium.com/stackademic/how-shopline-saves-40-space-in-main-database-9504a1eb2472">Data tiering methodology</a></li>
 <li>Part 2: <a target="_blank" rel="noopener" href="https://lazypro.medium.com/how-shopline-saves-40-space-in-main-database-part-2-a2c3e3420022">Practice detail</a></li>
@@ -310,7 +310,7 @@
 <p>Typically, a system must originally use a database that is both fast to access and capable of supporting complex queries, i.e. a database for OLTP scenarios. Inevitably, the unit cost of such a database must be high, which means the more data stored, the more expensive it is, and exponentially so.</p>
 <p>Therefore, it is valuable to move some infrequently used data out of the original OLTP database and store it in a lower cost “place”. This process is called data tiering or data archiving.</p>
 <p>This “place” is sacrificing many features for price advantages, such as poor access performance. Furthermore, the archived data may never be modified again, depending on requirements, and may only be available for viewing.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*d8mm-AkFaF7KxYbKuP_ECw.png"></p>
+<p><img alt="How SHOPLINE Saves 40% Space in Main Database" src="https://cdn-images-1.medium.com/max/800/1*d8mm-AkFaF7KxYbKuP_ECw.png"></p>
 <p>The diagram above provides a clear overview.</p>
 <p>Depending on the use case, the application may still have access to all the data, and there may be differences in usage depending on the scenario. However, at the data layer the data has actually been split into two different stores, one fast and costly, the other slow and inexpensive.</p>
 <h3 id="Business-driven-or-Tech-driven"><a href="#Business-driven-or-Tech-driven" class="headerlink" title="Business-driven or Tech-driven?"></a>Business-driven or Tech-driven?</h3><p>Do you feel that this organizational transformation is a tech-driven or a business-driven project?</p>
@@ -384,7 +384,7 @@
 <li>Implementation Complexity</li>
 </ul>
 <h3 id="Native-support"><a href="#Native-support" class="headerlink" title="Native support"></a>Native support</h3><p>As mentioned in the previous section, when using Elasticsearch’s ILM, there is a simple data tiering architecture when dealing with time-series data.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*EAYVUoeLkfGljRrmHhsoOg.png"></p>
+<p><img alt="Native support" src="https://cdn-images-1.medium.com/max/800/1*EAYVUoeLkfGljRrmHhsoOg.png"></p>
 <ul>
 <li>Readable (v)</li>
 <li>Writable (x)</li>
@@ -401,7 +401,7 @@
 <p>In fact, if using a database with built-in lifecycle management such as Elasticsearch, then similar characteristics will be available.</p>
 <h3 id="Application-sharding"><a href="#Application-sharding" class="headerlink" title="Application sharding"></a>Application sharding</h3><p>It is because of Elasticsearch’s built-in ILM that data tiering can be achieved with little or no modification to the application’s implementation. However, applications that do not use Elasticsearch as their main database are not so lucky, and they have to implement their own sharding logic in the application.</p>
 <p>The first step is to prepare two homogeneous databases, one with a high specification for hot data and the other with a low specification.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*tYlyXEYdAatvrcADnlLDjg.png"></p>
+<p><img alt="Application sharding" src="https://cdn-images-1.medium.com/max/800/1*tYlyXEYdAatvrcADnlLDjg.png"></p>
 <p>The application determines which database to obtain data from based on the query criteria, and if necessary, it must also do the hot data and cold data join.</p>
 <p>The creation of cold data is usually handled by a background Extract-Transform-Load (ETL) process.</p>
 <ul>
@@ -422,7 +422,7 @@
 </ul>
 <h3 id="Cold-data-archiving"><a href="#Cold-data-archiving" class="headerlink" title="Cold data archiving"></a>Cold data archiving</h3><p>The solutions mentioned above are all big technical compromises to minimize business impact, and there is no way to significantly reduce the cost of implementing data tiering in this way.</p>
 <p>If we are willing to sacrifice most of the user stories, can we optimize the cost greatly? Yes, absolutely.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*wDfAZp6RpN2I6By734n8fA.png"></p>
+<p><img alt="Cold data archiving" src="https://cdn-images-1.medium.com/max/800/1*wDfAZp6RpN2I6By734n8fA.png"></p>
 <p>The architecture is also two storage, but one is a database and the other is an object storage system. When we decide the conditions of the cold data, we can start the archiving.</p>
 <p>Because of the characteristics of object storage, no schema, no index and long access latency, cold data is not a useful option for applications. For applications, cold data is like disappearing suddenly, and the same is true for users.</p>
 <p>This is how the bank transaction records were handled in the first place. Both the application and the user no longer have access to cold data, which is irrelevant in most usage scenarios. Once we need cold data, for example if I want to see a disputed account from a year ago, I have to go to the bank and request a data access.</p>
@@ -455,7 +455,7 @@
 <li>Ability to compute large amounts of data.</li>
 <li>Response times are not short, at least much longer than databases.</li>
 </ol>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*2g7P3z9wr4tirVErJlLF5g.png"></p>
+<p><img alt="Data warehousing" src="https://cdn-images-1.medium.com/max/800/1*2g7P3z9wr4tirVErJlLF5g.png"></p>
 <p>This architecture is pretty similar to simple data archiving, but the difference is that data warehousing provides the ability to perform complex operations, so it can meet some of the business requirements. Of course, everything has a price, these computing power is the cost of exchange.</p>
 <ul>
 <li>Readable (v)</li>
@@ -475,7 +475,7 @@
 <li>Implementation Complexity (medium)</li>
 </ul>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In the previous section we analyzed the properties and trade-offs of different data tiering approaches, so that we can summarize them in a table and assign a rank to them.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*kendvZgZ1Ty32KOsmNrofQ.png"></p>
+<p><img alt="Conclusion" src="https://cdn-images-1.medium.com/max/800/1*kendvZgZ1Ty32KOsmNrofQ.png"></p>
 <p><code>[1]</code>: Data warehousing is also through object storage, but because it creates a catalog and supports selectable fields, it is generally more efficient than just object storage.<br><code>[2]</code>: This refers to the fact that the main database is SQL based, which makes it less difficult to implement because of the compromises in the user scenarios. But if the main database is not SQL based, it’s a totally different story.</p>
 <p>In fact, there are many variations of these four solutions, depending on the business and technical trade-offs will be adjusted in some details, but the overall concept is basically the same.</p>
 <p>We can realize that the task of data tiering, which feels very technical-driven, is essentially business-driven. From the beginning of the user behavior research to the subsequent adjustment of business requirements, this series of trade-offs will affect the entire system experience.</p>
@@ -507,22 +507,22 @@
             <div class="popular-posts-title"><a href="/Architecture/How-SHOPLINE-Saves-40-Space-in-Main-Database-Part-2/20240922/" rel="bookmark">How SHOPLINE Saves 40 Percent Space in Main Database, Part 2</a></div>
             </li>
             <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/Architecture/HTAP-learning-from-Xiaohongshu/20230505/" rel="bookmark">HTAP：從小紅書的案例學習NewSQL</a></div>
+            </li>
+            <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/8-Ways-to-Crank-Up-Speed-in-Software-Development/20230927/" rel="bookmark">8個提昇軟體開發速度的妙方</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/Combine-Domain-Driven-Design-and-Databases/20220626/" rel="bookmark">Combine Domain-Driven Design and Databases</a></div>
             </li>
-            <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Reducing-Database-Loading/20220911/" rel="bookmark">Reducing Database Loading</a></div>
-            </li>
-            <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
-            </li>
         </ul>
 
           <div class="post-tags">
-              <a href="/tags/Database/" rel="tag"># Database</a>
               <a href="/tags/TiDB/" rel="tag"># TiDB</a>
+              <a href="/tags/Database/" rel="tag"># Database</a>
               <a href="/tags/SHOPLINE/" rel="tag"># SHOPLINE</a>
           </div>
 
@@ -559,7 +559,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

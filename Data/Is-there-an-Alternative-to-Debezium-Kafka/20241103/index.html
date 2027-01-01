@@ -299,12 +299,12 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/is-there-an-alternative-to-debezium-kafka-0ff112db83a9">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Is-there-an-Alternative-to-Debezium-Kafka"><a href="#Is-there-an-Alternative-to-Debezium-Kafka" class="headerlink" title="Is there an Alternative to Debezium + Kafka?"></a>Is there an Alternative to Debezium + Kafka?</h3><h4 id="Evaluating-open-source-options-to-improve-performance-and-scalability-in-CDC-pipelines"><a href="#Evaluating-open-source-options-to-improve-performance-and-scalability-in-CDC-pipelines" class="headerlink" title="Evaluating open-source options to improve performance and scalability in CDC pipelines"></a>Evaluating open-source options to improve performance and scalability in CDC pipelines</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*E29Qz6t-stViDDtBGem1pg.png"></p>
+<h3 id="Is-there-an-Alternative-to-Debezium-Kafka"><a href="#Is-there-an-Alternative-to-Debezium-Kafka" class="headerlink" title="Is there an Alternative to Debezium + Kafka?"></a>Is there an Alternative to Debezium + Kafka?</h3><h4 id="Evaluating-open-source-options-to-improve-performance-and-scalability-in-CDC-pipelines"><a href="#Evaluating-open-source-options-to-improve-performance-and-scalability-in-CDC-pipelines" class="headerlink" title="Evaluating open-source options to improve performance and scalability in CDC pipelines"></a>Evaluating open-source options to improve performance and scalability in CDC pipelines</h4><p><img alt="Is there an Alternative to Debezium + Kafka?" src="https://cdn-images-1.medium.com/max/800/1*E29Qz6t-stViDDtBGem1pg.png"></p>
 <p>I asked this question on <a target="_blank" rel="noopener" href="https://www.reddit.com/r/dataengineering/comments/1fv186f/is_there_an_alternative_to_debezium_kafka/">Reddit</a> a while back and received lots of valuable answers.</p>
 <p>Therefore, I’ve looked into each answer and documented the results in this article.</p>
 <h4 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h4><p>No, Debezium dominates the market at the moment, despite some drawbacks.</p>
 <h3 id="Background-Explanation"><a href="#Background-Explanation" class="headerlink" title="Background Explanation"></a>Background Explanation</h3><p>Why would we want to find an alternative to Debezium? The main reason is we encountered a challenging scenario.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*gu1kCRklam07TGLx78hyNg.png"></p>
+<p><img alt="Background Explanation" src="https://cdn-images-1.medium.com/max/800/1*gu1kCRklam07TGLx78hyNg.png"></p>
 <p>This is a typical scenario for Debezium, where any modifications to the data source are captured and fed into Kafka for downstream processing.</p>
 <p>The advantage of this architecture is simple and efficient, ensuring all downstream processes are as real-time as possible.</p>
 <p>If the source has a large number of updates, Debezium can scale horizontally until a large number of updates are concentrated in a single table. This is where Debezium hits its limits.</p>
@@ -329,7 +329,7 @@
 <p>Conduit is an open source data migration platform developed in Golang, and provides a variety of connectors to integrate many data stores. In addition, we can also develop our own converter to do data format preprocessing.</p>
 <p>Therefore, I started to test the performance of Conduit.</p>
 <h3 id="Expirement-Environment"><a href="#Expirement-Environment" class="headerlink" title="Expirement Environment"></a>Expirement Environment</h3><p>To keep things simple, I used Kafka Connect in place of Debezium. The two are essentially the same but with different dispatchers, and behind the scenes they all use the same <a target="_blank" rel="noopener" href="https://github.com/mongodb/mongo-kafka">library</a>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*h4QTwMPu5qI6cNgeTkfbVg.png"></p>
+<p><img alt="Expirement Environment" src="https://cdn-images-1.medium.com/max/800/1*h4QTwMPu5qI6cNgeTkfbVg.png"></p>
 <p>Locust is responsible for generating MongoDB changes, then Conduit and Kafka Connect will write to different Kafka topics.</p>
 <p>We can observe the writing speed of Kafka topics to determine who has better performance.</p>
 <p>The whole experiment environment is as follows.</p>
@@ -344,7 +344,7 @@
 
 <h3 id="Load-Test-Result"><a href="#Load-Test-Result" class="headerlink" title="Load Test Result"></a>Load Test Result</h3><p>For this test, I used a local machine without fully stressing its CPU or memory, leaving some resources available to avoid errors from performance bottlenecks.</p>
 <p>In other words, this test shows the regular ability of a single process to handle a single table load.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*wx2LwtN4oUPwbOC2.png"><img src="https://cdn-images-1.medium.com/max/800/0*W_ugqkV_Doh43U9o.png"></p>
+<p><img alt="Load Test Result" src="https://cdn-images-1.medium.com/max/800/0*wx2LwtN4oUPwbOC2.png"><img alt="Load Test Result" src="https://cdn-images-1.medium.com/max/800/0*W_ugqkV_Doh43U9o.png"></p>
 <p>As the results show, Kafka Connect’s throughput significantly outperforms Conduit’s when system resources are sufficient.</p>
 <p>I was a bit confused about this result, so I repeated the test a few times, but I got similar numbers.</p>
 <h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>Back to the question in the title.</p>
@@ -417,7 +417,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

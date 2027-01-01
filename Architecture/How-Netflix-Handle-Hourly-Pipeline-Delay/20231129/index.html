@@ -318,7 +318,7 @@
 <span id="more"></span>
 
 <h1 id="前情提要"><a href="#前情提要" class="headerlink" title="前情提要"></a>前情提要</h1><p>Netflix的data pipeline有兩條，一條是純batch，一條是realtime，以下是超級high level架構。</p>
-<p><img src="/images/2023-11-29-10-22-32.png"></p>
+<p><img alt="一文看懂Netflix處理hourly pipeline延遲" src="/images/2023-11-29-10-22-32.png"></p>
 <blockquote>
 <p>Keystone：是data pipeline的自助平台，包含建制、設定、發布、監控等；MANTIS：是Netflix自研的Orchestrator，相當於特化版的Airflow。</p>
 </blockquote>
@@ -330,7 +330,7 @@
 <blockquote>
 <p>事件延遲為什麼會發生？系統重試、網路延遲、批次處理、系統癱瘓或上游migration等都有可能。</p>
 </blockquote>
-<p><img src="/images/2023-11-29-10-25-46.png"></p>
+<p><img alt="一文看懂Netflix處理hourly pipeline延遲" src="/images/2023-11-29-10-25-46.png"></p>
 <ul>
 <li>processing time：其實是指串流處理常用的event time，事件發生時間。</li>
 <li>landing time：落地時間，類似串流處理用的process time。</li>
@@ -340,7 +340,7 @@
 <li>固定的回算區間 (假設大部分的遲達事件都會落在這個時間區間)。但這會導致無謂的重複計算，顯著增加ETL的處理時間和計算成本。這招的擴展性也很差，很難處理資料量體不斷變大的情況。(試想：每個小時回算過去六小時)</li>
 <li>增加告警，提示什麼時候有資料延遲，人為介入後卡住pipeline，手動執行backfill。這招最單純，所以也是Netflix最常用的手段，但是重算資料和找到所有對應的下游非常痛苦。(試想：你不是這個pipeline的作者)</li>
 </ol>
-<h1 id="問題情境"><a href="#問題情境" class="headerlink" title="問題情境"></a>問題情境</h1><p><img src="/images/2023-11-29-10-26-45.png"></p>
+<h1 id="問題情境"><a href="#問題情境" class="headerlink" title="問題情境"></a>問題情境</h1><p><img alt="一文看懂Netflix處理hourly pipeline延遲" src="/images/2023-11-29-10-26-45.png"></p>
 <p>假設要處理三種事件：註冊、換方案和取消方案。有些註冊事件應該在3點發的卻延遲到了6點。系統檢測到延遲並發出告警，on-call的DE 會按照以下步驟處理。</p>
 <ol>
 <li>查看稽核紀錄找到延遲事件以及被影響的pipeline。在這個範例中我們會知道註冊事件應該要在三點的事實表。</li>
@@ -354,16 +354,16 @@
 <h1 id="解法：Psyberg"><a href="#解法：Psyberg" class="headerlink" title="解法：Psyberg"></a>解法：Psyberg</h1><blockquote>
 <p>Psyberg是Netflix基於Apache Iceberg開發的自動化處理框架。</p>
 </blockquote>
-<p><img src="/images/2023-11-29-10-28-00.png"></p>
+<p><img alt="一文看懂Netflix處理hourly pipeline延遲" src="/images/2023-11-29-10-28-00.png"></p>
 <p>Psyberg其中一個重要的功能就是能夠偵測和管理延遲事件，這樣就可以讓pipeline不需要人工介入也能夠高效又精準的處理延遲事件。整個Psyberg是用一些自己維護的metadata以及Apache Iceberg的metadata作為骨幹來做到高效的資料處理。</p>
 <blockquote>
 <p>快速科普一下Apache Iceberg：是一種開放資料表格式，可以被各大資料處理引擎調用，並在Object Storage上建立資料表，也就是俗稱的Data Lakehouse，如下圖。</p>
 </blockquote>
-<p><img src="/images/2023-11-29-10-28-33.png"></p>
+<p><img alt="一文看懂Netflix處理hourly pipeline延遲" src="/images/2023-11-29-10-28-33.png"></p>
 <blockquote>
 <p>再科普一下Iceberg Metadata：因為是在Object Storage上建立表結構，所以一定需要描述檔案位置的機制，Iceberg用的是Object Storage Service上的metadata機制，一來節省存取開銷、二來減少檔案遷移。</p>
 </blockquote>
-<p><img src="/images/2023-11-29-10-29-18.png"></p>
+<p><img alt="一文看懂Netflix處理hourly pipeline延遲" src="/images/2023-11-29-10-29-18.png"></p>
 <h1 id="Psyberg原理"><a href="#Psyberg原理" class="headerlink" title="Psyberg原理"></a>Psyberg原理</h1><p>關鍵是High Watermark的處理。</p>
 <blockquote>
 <p>High Watermark是指pipeline最後一次更新的時間，這主要用來偵測從上一次更新後有沒有新change。</p>
@@ -379,7 +379,7 @@
 </li>
 </ul>
 <p>這些細節讓Psyberg可以追蹤不同的操作並且釐清從上一次更新到現在的改變。舉例來說。</p>
-<p><img src="/images/2023-11-29-10-30-27.png"></p>
+<p><img alt="snapshots" src="/images/2023-11-29-10-30-27.png"></p>
 <h3 id="partitions"><a href="#partitions" class="headerlink" title="partitions"></a>partitions</h3><p>partitions表值得注意的是他儲存了以下資訊：</p>
 <ul>
 <li><p>在資料表中分區鍵的資訊</p>
@@ -387,7 +387,7 @@
 <li><p>特定分區中的分區鍵範圍</p>
 </li>
 </ul>
-<p><img src="/images/2023-11-29-10-31-09.png"></p>
+<p><img alt="partitions" src="/images/2023-11-29-10-31-09.png"></p>
 <p>透過這兩種metadata表，將其組合成一包反序列化格式，這有助於Psyberg了解延遲事件而不用去查實際資料。</p>
 <h2 id="Psyberg-Metadata"><a href="#Psyberg-Metadata" class="headerlink" title="Psyberg Metadata"></a>Psyberg Metadata</h2><p>除了，iceberg的metadata，Psyberg還維護了自己的metadata表：session和high watermark，這兩張表都基於 job 的名稱做分區以便維護各個 job 的資訊。</p>
 <h3 id="session"><a href="#session" class="headerlink" title="session"></a>session</h3><p>session表維護每一個pipeline的執行狀態，包含：</p>
@@ -408,7 +408,7 @@
 <li><p>最新執行的metadata</p>
 </li>
 </ul>
-<p><img src="/images/2023-11-29-10-32-12.png"></p>
+<p><img alt="high watermark" src="/images/2023-11-29-10-32-12.png"></p>
 <p>這些信息對於每個 job 至關重要，因為這有助於確定要加載的數據，在處理後更新HWM，最終生成輸出信號，通知下游pipeline資料截至日期和時間，確保完整可用。同時，這也作為troubleshoot和audit用。</p>
 <h1 id="Stateless-vs-Stateful"><a href="#Stateless-vs-Stateful" class="headerlink" title="Stateless vs Stateful"></a>Stateless vs Stateful</h1><p>前面敘述了Psyberg的metadata，接著要再對問題細分，有兩種處理模式：無狀態和有狀態。</p>
 <p>理解處理資料的需求可以更了解該如何處理事件延遲。</p>
@@ -419,9 +419,9 @@
 </li>
 </ul>
 <p>讓我們用一個常見的工作流程：載入資料到事實表來演示這兩個模式。</p>
-<p><img src="/images/2023-11-29-10-32-52.png"></p>
+<p><img alt="high watermark" src="/images/2023-11-29-10-32-52.png"></p>
 <h2 id="INIT階段"><a href="#INIT階段" class="headerlink" title="INIT階段"></a>INIT階段</h2><p>根據給進來的參數，Psyberg會算出正確的資料區間。</p>
-<p>參數如下：<br><img src="/images/2023-11-29-10-33-20.png"></p>
+<p>參數如下：<br><img alt="INIT階段" src="/images/2023-11-29-10-33-20.png"></p>
 <h3 id="Stateless-INIT"><a href="#Stateless-INIT" class="headerlink" title="Stateless INIT"></a>Stateless INIT</h3><p>這邊用一個紀錄註冊事件的事實表為例，這會是每小時跑，目的是把原始的註冊事件根據(landing data, hour, batch id)做分區建表。</p>
 <p>以下是一個YAML範例：</p>
 <figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> <span class="attr">job:</span></span><br><span class="line">   <span class="attr">id:</span> <span class="string">psyberg_session_init</span></span><br><span class="line">   <span class="attr">type:</span> <span class="string">Spark</span></span><br><span class="line">   <span class="attr">spark:</span></span><br><span class="line">     <span class="attr">app_args:</span></span><br><span class="line">       <span class="bullet">-</span> <span class="string">--process_name=signup_fact_load</span></span><br><span class="line">       <span class="bullet">-</span> <span class="string">--src_tables=raw_signups</span></span><br><span class="line">       <span class="bullet">-</span> <span class="string">--psyberg_session_id=20230914061001</span></span><br><span class="line">       <span class="bullet">-</span> <span class="string">--psyberg_hwm_table=high_water_mark_table</span></span><br><span class="line">       <span class="bullet">-</span> <span class="string">--psyberg_session_table=psyberg_session_metadata</span></span><br><span class="line">       <span class="bullet">-</span> <span class="string">--etl_pattern_id=1</span></span><br></pre></td></tr></table></figure>
@@ -448,7 +448,7 @@
 <p>重要的是 src_tables 這項，這列出源事件流 raw_cancels，另外 processing_ts 表示是事件時間。這和另一個選項 event_landing_ts 的用途不同。</p>
 <p>透過捕捉 raw_cancels 和 cancel_request_fact 以及指定 processing_ts 可以釐清到底哪些事件遲到。</p>
 <p>和前述的stateless處理一樣，從參數中找出對應的分區資訊並轉成以下格式。</p>
-<p><img src="/images/2023-11-29-10-35-11.png"></p>
+<p><img alt="Stateful INIT" src="/images/2023-11-29-10-35-11.png"></p>
 <blockquote>
 <p>來源是partitions表，會列出 event_processing_ts 的 min 和 max 以及 event_landing_ts 的 min 和 max。</p>
 </blockquote>
@@ -456,24 +456,24 @@
 <p>VTTS &#x3D; Valid To TimeStamp</p>
 </blockquote>
 <p>有了 processing_ts 的 min 就可以找出遲達事件在哪以及要從哪個分區開始重跑。</p>
-<p><img src="/images/2023-11-29-10-35-45.png"></p>
+<p><img alt="Stateful INIT" src="/images/2023-11-29-10-35-45.png"></p>
 <blockquote>
 <p>1694704259000是UTC Sep. 14, 2023 15:10:59</p>
 </blockquote>
 <p>另外，也可以從所有上游的VTTS找出要重跑的上限在哪。</p>
-<p><img src="/images/2023-11-29-10-36-21.png"></p>
+<p><img alt="Stateful INIT" src="/images/2023-11-29-10-36-21.png"></p>
 <p>Psyberg透過這些metadata計算就可以知道該怎麼自動處理事件了，這些結果會存進 psyberg_session_f。</p>
 <h2 id="WAP階段-Write-Audit-Publish"><a href="#WAP階段-Write-Audit-Publish" class="headerlink" title="WAP階段 (Write Audit Publish)"></a>WAP階段 (Write Audit Publish)</h2><blockquote>
 <p>快速科普一下WAP，WAP是Iceberg的一種設計模式。因為Iceberg可以寫入資料但不公開 (目的一樣是為了減少Object Storage的存取)，所以可以先由pipeline把資料寫入，然後發起驗證流程，確認沒問題再公開資料。</p>
 </blockquote>
-<p><img src="/images/2023-11-29-10-37-01.png"></p>
+<p><img alt="WAP階段 (Write Audit Publish)" src="/images/2023-11-29-10-37-01.png"></p>
 <p>當Iceberg snapshot還沒寫入時會先做驗證。在 LOAD.FACT_TABLE 會用 psyberg_session_id 和 process_name 做為參數。</p>
 <p>對於 stateless，要處理的URI會從 psyberg_session_f 讀出來，所有商業邏輯的處理以及延遲事件的處理都會在這時候解決，但這些不會直接寫入，而是會先落到uncommit snapshot (WAP pattern)。</p>
 <p>同理，stateful也是類似的流程，只是多了計算回算區間的判斷，透過這些機制就可以由Psyberg自動處理了。</p>
 <h2 id="Audit階段"><a href="#Audit階段" class="headerlink" title="Audit階段"></a>Audit階段</h2><p>在那些未發布快照上會運行很多確認流程，透過Psyberg的metadata就可以有效辨識正確性和完整性的問題，當審核完成，這些資料就會被發佈到目標表。</p>
 <h2 id="HWM-Commit階段"><a href="#HWM-Commit階段" class="headerlink" title="HWM Commit階段"></a>HWM Commit階段</h2><p>藉由Psyberg metadata，我們可以找出最新</p>
 <p>利用Psyberg metadata，我們可以找出Iceberg snapshots相關的最新時間戳。這個時間戳用於更新 high watermark表，有了新的HWM，這樣後續的pipeline就可以找出新的資料變更。</p>
-<h1 id="具體例子"><a href="#具體例子" class="headerlink" title="具體例子"></a>具體例子</h1><p><img src="/images/2023-11-29-10-37-45.png"></p>
+<h1 id="具體例子"><a href="#具體例子" class="headerlink" title="具體例子"></a>具體例子</h1><p><img alt="HWM Commit階段" src="/images/2023-11-29-10-37-45.png"></p>
 <p>以上是一個用戶的生命週期，我們要追蹤每個小時用戶的帳號狀態，例如啟用、升級、降級、取消。</p>
 <p>作法：</p>
 <ol>
@@ -485,7 +485,7 @@
 </li>
 </ol>
 <p>對於無狀態表，就是有新事件就append；而有狀態表則是overwrite。</p>
-<p><img src="/images/2023-11-29-10-38-10.png"></p>
+<p><img alt="HWM Commit階段" src="/images/2023-11-29-10-38-10.png"></p>
 <blockquote>
 <p>假設：所有的事實表都已經處理到第5小時，之前的事件都表示延遲事件 (上圖紅2, 5, 3)。</p>
 </blockquote>
@@ -581,7 +581,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

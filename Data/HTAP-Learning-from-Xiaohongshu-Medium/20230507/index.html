@@ -297,7 +297,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/htap-learning-from-xiaohongshu-8d8181d12195">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h4 id="Why-choose-TiDB-What-problems-does-TiDB-solve"><a href="#Why-choose-TiDB-What-problems-does-TiDB-solve" class="headerlink" title="Why choose TiDB? What problems does TiDB solve?"></a>Why choose TiDB? What problems does TiDB solve?</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*9saB7metHP8ItHMN.png"></p>
+<h4 id="Why-choose-TiDB-What-problems-does-TiDB-solve"><a href="#Why-choose-TiDB-What-problems-does-TiDB-solve" class="headerlink" title="Why choose TiDB? What problems does TiDB solve?"></a>Why choose TiDB? What problems does TiDB solve?</h4><p><img alt="HTAP: Learning from Xiaohongshu" src="https://cdn-images-1.medium.com/max/800/0*9saB7metHP8ItHMN.png"></p>
 <p>Before explaining the process of importing HTAP into Xiaohongshu, let’s briefly introduce Xiaohongshu.</p>
 <p>Xiaohongshu is known as the Chinese version of Instagram, but in addition to the usual social functions such as video and image sharing, it also includes an e-commerce platform. According to the official website of Xiaohongshu, as of 2019, active users have exceeded 100 million.</p>
 <p>It is both a social media and e-commerce website, and the amount of data generated each day is in the billions. In order to support data-driven decision making, these massive amounts of data must go through multiple layers of cleansing, transformation and aggregation, and more importantly, the real-time nature of decision making also need to address.</p>
@@ -319,14 +319,14 @@
 <li>etc.</li>
 </ul>
 <h3 id="Past-Pain-Points"><a href="#Past-Pain-Points" class="headerlink" title="Past Pain Points"></a>Past Pain Points</h3><p>In general, the entire data architecture is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*8t96Yr5MrHeWT-bR78vUyw.png"></p>
+<p><img alt="Past Pain Points" src="https://cdn-images-1.medium.com/max/800/1*8t96Yr5MrHeWT-bR78vUyw.png"></p>
 <p>There are three typical use cases in such an architecture with poor performance.</p>
 <p>Firstly, ad hoc queries are performed on the production database. To avoid increasing the overhead on the production database, a complete copy of the production database must be made, and all ad hoc queries are run on the replica.</p>
 <p>However, the MySQL for production uses sharding, which creates a high complexity in operation. In addition to the difficulty of operation, the implementation of aggregation, such as <code>group by</code>, <code>join</code>, etc., on the middleware of sharding also leads to the complexity of implementation, and on the other hand, the transactions on the sharding MySQL is also a big challenge.</p>
 <p>Secondly, in order to query reports more efficiently, report analysis is generated through pre-aggregation and stored in a standalone MySQL to avoid the latency of Hadoop direct query. However, since it is pre-aggregated, it cannot effectively respond to requirement changes. Moreover, a standalone MySQL has less scalability due to the lack of sharding.</p>
 <p>Finally, to perform anti-fraud detection in various application scenarios, it must rely on the data stored in the data lake, which is not real-time, but <code>T + 1</code> ingestion. This makes it impossible for anti-fraud to work within time, and even if fraud is detected, the damage is already done.</p>
 <h3 id="Solution"><a href="#Solution" class="headerlink" title="Solution"></a>Solution</h3><p>The answer to these three cases is TiDB.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_9aV89MWqv2uvlBuY2531g.png"></p>
+<p><img alt="Solution" src="https://cdn-images-1.medium.com/max/800/1*_9aV89MWqv2uvlBuY2531g.png"></p>
 <p>In the use case of ad hoc query, there are two pain points must be dealt with, one is the difficulty of operation, and the other is the complexity of implementation. Then, just put all the data into TiDB and maintain one TiDB. Because TiDB fully supports MySQL 5.7, so it can be synchronized by MySQL binlog.</p>
 <p>Of course, it is not as simple as that. To put the sharding databases into TiDB, it needs to process the data properly, i.e. merge them into one big wide table. Therefore, it needs to deal with the issues of merging and auto-incrementing primary keys in the streaming. But eventually, all the production databases will be synchronized with TiDB, and even for the data volume of Xiaohongshu, the synchronization delay is within 1 second.</p>
 <p>Then, the same practice can be applied to report analysis and anti-fraud.</p>
@@ -403,7 +403,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

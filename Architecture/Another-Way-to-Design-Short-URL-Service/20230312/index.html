@@ -297,10 +297,10 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/another-way-to-design-short-url-service-33da05a5548b">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Another-Way-to-Design-Short-URL-Service"><a href="#Another-Way-to-Design-Short-URL-Service" class="headerlink" title="Another Way to Design Short URL Service"></a>Another Way to Design Short URL Service</h3><h4 id="An-out-of-the-box-feature-in-AWS"><a href="#An-out-of-the-box-feature-in-AWS" class="headerlink" title="An out-of-the-box feature in AWS"></a>An out-of-the-box feature in AWS</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*XvJf9qS_o-g26Qit.png"></p>
+<h3 id="Another-Way-to-Design-Short-URL-Service"><a href="#Another-Way-to-Design-Short-URL-Service" class="headerlink" title="Another Way to Design Short URL Service"></a>Another Way to Design Short URL Service</h3><h4 id="An-out-of-the-box-feature-in-AWS"><a href="#An-out-of-the-box-feature-in-AWS" class="headerlink" title="An out-of-the-box feature in AWS"></a>An out-of-the-box feature in AWS</h4><p><img alt="Another Way to Design Short URL Service" src="https://cdn-images-1.medium.com/max/800/0*XvJf9qS_o-g26Qit.png"></p>
 <p>Short URL service is a common feature, not only does it look better with shorter URLs, but it also has many additional benefits. For example, when a commercial website is sending out promotion SMS, shortening the URL can effectively save the cost of SMS.</p>
 <p>In addition, short URL services involve many important concepts of system design and are a common question during technical interviews. To design the architecture of a short URL service, we usually start with the following diagram and discuss some considerations.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*A7xidgJfl3X5g1R9COpX0g.png"></p>
+<p><img alt="Another Way to Design Short URL Service" src="https://cdn-images-1.medium.com/max/800/1*A7xidgJfl3X5g1R9COpX0g.png"></p>
 <h3 id="General-Rules"><a href="#General-Rules" class="headerlink" title="General Rules"></a>General Rules</h3><ul>
 <li>Generation rate: Knowing the rate at the client side to generate short URLs allows us to evaluate what kind of database is needed. In addition, the generation rate also affects whether ACID, i.e. <code>InsertIfNotExisted</code>, is required.</li>
 <li>Read frequency: If it is a system with a large number of reads, we will always need to consider caching.</li>
@@ -314,7 +314,7 @@
 <li>Consistency: What should be done when two concurrently generated short addresses are the same?</li>
 </ul>
 <p>In the end, in order to achieve a scalable and highly availability short URL service, the architecture diagram usually becomes as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*7rIFXELCP87GnzE3pM68pg.png"></p>
+<p><img alt="General Rules" src="https://cdn-images-1.medium.com/max/800/1*7rIFXELCP87GnzE3pM68pg.png"></p>
 <p>Well, it’s a bit complicated, but it’s actually putting in all the factors mentioned before.</p>
 <p>In order to provide scalability, there is a load balancer to spread the traffic to many API services, and each API generates its own short URL and writes to the corresponding database cluster based on sharding rules. When reading, in order to reduce the database load, we first read from the cache, and then read from the database if it does not exist.</p>
 <p>In addition, we have to consider whether the database is SQL or NoSQL, and if it is SQL, we have to design our own sharding mechanism. If it is NoSQL, how to implement ACID. Oh, we haven’t mentioned the monitoring, the monitoring of API, the monitoring of each database shard, and so on and so forth.</p>
@@ -323,7 +323,7 @@
 <p>Using AWS S3 with AWS Cloudfront, there is a step-by-step tutorial in the following article.</p>
 <p>Briefly, the S3 object setting <code>x-amz-website-redirect-location</code> can automatically convert the read object to <strong>HTTP 301 Redirect</strong>, and then with the built-in integration of AWS Cloudfront and S3, we can do the caching.</p>
 <p>The whole architecture will become very simple.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*5XPFTDviOPLgnb6GNP2_AA.png"></p>
+<p><img alt="Another Way" src="https://cdn-images-1.medium.com/max/800/1*5XPFTDviOPLgnb6GNP2_AA.png"></p>
 <p>Because S3 itself is highly available and scalable, and can be treated as unlimited volume, our problem becomes very simple, we just need to manage the creation of the short URL itself.</p>
 <p>Furthermore, both S3 and Cloudfront are monitored by AWS Cloudwatch, so it saves a lot of maintenance effort.</p>
 <p>If we want to know the performance of short URLs, we just need to enable Cloudfront’s access log and analyze it with AWS Athena. <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/AccessLogs.html">The official AWS documentation</a> will have enough information.</p>
@@ -402,7 +402,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

@@ -299,14 +299,14 @@
 <h3 id="Design-Patterns-of-Event-driven-Architecture-Part-2"><a href="#Design-Patterns-of-Event-driven-Architecture-Part-2" class="headerlink" title="Design Patterns of Event-driven Architecture Part 2"></a>Design Patterns of Event-driven Architecture Part 2</h3><p>In my previous <a target="_blank" rel="noopener" href="https://lazypro.medium.com/design-patterns-of-event-driven-architecture-bf0121cfda7b">article</a>, I have described some design patterns to build a scalable, robust, efficient, and fault-tolerant system. Today we will talk about some other methods to solve the problems when designing a event-driven architecture.</p>
 <h3 id="Request-response-Model"><a href="#Request-response-Model" class="headerlink" title="Request-response Model"></a>Request-response Model</h3><p>Wait, we are designing an event-driven architecture which is asynchronous definitely. Why we are talking about the synchronous model here? In my opinion, the request-response models is very classic way to start up a project. We used to request a response through the restful APIs. This implementation can reduce the development effort and give a straightforward view. However, we don’t want to lose the flexibility of event-driven architectures. The solution is we implement a request-response models upon an event system.</p>
 <p>The sequential diagram is shown as the following figure 1.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*EZiMbhWbAO583MWDJCUk3w.png"></p>
+<p><img alt="Request-response Model" src="https://cdn-images-1.medium.com/max/800/1*EZiMbhWbAO583MWDJCUk3w.png"></p>
 <p>The server is a traditional HTTP server with some synchronous Restful APIs, and the client requests the server as usual. Nevertheless, the server doesn’t handle this request directly; instead, he delegate this job to the event worker and wait for the response at the agreed place which is another queue. After using this pattern, we can enjoy not only the benefits of the event-driven architecture but also the simplicity between clients and servers.</p>
 <h3 id="Ambulance-Pattern"><a href="#Ambulance-Pattern" class="headerlink" title="Ambulance Pattern"></a>Ambulance Pattern</h3><p>The ambulance pattern is used to handle the message priority correctly. The simple design for an emergency event is always put this event to the head of a queue, so that workers can process those high-priority events Immediately. Well, this implementation has some drawbacks, especially, the starvation of the low-priority events. Those normal events might not be processed at all, because there are always emergency events come in.</p>
 <p>In order to handle events evenly, we can separate emergency events from ordinary events and submit to a new queue like the follows:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*PuCk73cPGKlktywA4cA98A.png"></p>
+<p><img alt="Ambulance Pattern" src="https://cdn-images-1.medium.com/max/800/1*PuCk73cPGKlktywA4cA98A.png"></p>
 <p>The workers can pick events from those queues to avoid the starvation. There can be a weight to determine the ratio of the two sides, or simply use round-robin to handle those events sequentially.</p>
 <p>Furthermore, you can dedicate a worker focus on the emergency events.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*teBO7b55j7DEC82sMnGnSg.png"></p>
+<p><img alt="Ambulance Pattern" src="https://cdn-images-1.medium.com/max/800/1*teBO7b55j7DEC82sMnGnSg.png"></p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>We have described two patterns to face some design decisions. In order to make the client more easily, we can leverage the request-response model. If we encounter a scenario is to distinguish the event priority, we can use the ambulance pattern.</p>
 <p>The trend of using event-driven architecture has become apparent. However, until now, there is no one-size-fits-all solution can design a well architecture for events. We have to find the corresponding solution according to various situations. Hope these two articles are helpful to you.</p>
 <blockquote>
@@ -375,7 +375,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

@@ -38,8 +38,8 @@
 <meta property="article:published_time" content="2022-09-25T17:49:22.000Z">
 <meta property="article:modified_time" content="2022-09-25T17:49:22.000Z">
 <meta property="article:author" content="CT Wu">
-<meta property="article:tag" content="Data Infrastructure">
 <meta property="article:tag" content="Evolution">
+<meta property="article:tag" content="Data Infrastructure">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://cdn-images-1.medium.com/max/800/0*-SLCYT8CoQ_oMra8">
 
@@ -301,7 +301,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/evolutionary-data-infrastructure-4ddce2ec8a7e">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h4 id="From-Monolith-to-Self-service-Platform"><a href="#From-Monolith-to-Self-service-Platform" class="headerlink" title="From Monolith to Self-service Platform"></a>From Monolith to Self-service Platform</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*-SLCYT8CoQ_oMra8"></p>
+<h4 id="From-Monolith-to-Self-service-Platform"><a href="#From-Monolith-to-Self-service-Platform" class="headerlink" title="From Monolith to Self-service Platform"></a>From Monolith to Self-service Platform</h4><p><img alt="Evolutionary Data Infrastructure" src="https://cdn-images-1.medium.com/max/800/0*-SLCYT8CoQ_oMra8"></p>
 <p>All systems start as a small monolith. In the beginning, when resources and manpower are not sufficient, the monolith is the choice we have to make, even the data infrastructure is no exception.</p>
 <p>But as requirements increase, there are more and more scenarios that cannot be achieved by the current architecture, and the system must therefore evolve. Each time the system evolves, it is to solve the problems encountered, so it is necessary to understand the different aspects that need to be considered, and to use the most efficient engineering methods to achieve the goal.</p>
 <p>In this article, we will still start with a monolith, as we have done before.</p>
@@ -313,7 +313,7 @@
 <p>In addition to internal uses, there may also be user-facing functions, for example, a list of recommended products on an e-commerce website. The recommendation function is the most commonly used customer scenario for big data, such as recommended products in e-commerce websites and recommended videos in video platforms like Youtube. All of these are the result of analyzing, aggregating, and compiling after storing various user actions.</p>
 <p>After knowing today’s topic, let’s get to work.</p>
 <h3 id="Monolithic-architecture"><a href="#Monolithic-architecture" class="headerlink" title="Monolithic architecture"></a>Monolithic architecture</h3><p>Let’s begin with a monolithic architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*fnfQubpK1W0csgLyyeF2SQ.png"></p>
+<p><img alt="Monolithic architecture" src="https://cdn-images-1.medium.com/max/800/1*fnfQubpK1W0csgLyyeF2SQ.png"></p>
 <p>Whatever the service is, a typical monolithic architecture is a service paired with a database. All data analysis, business intelligence and machine learning run directly on this database.</p>
 <p>This is the simplest practice, but it is also the beginning of all products.</p>
 <p>Why do we show it in monolithic style? Wouldn’t it be better to do more?</p>
@@ -329,7 +329,7 @@
 <p>Moreover, even if each service can be analyzed individually, we cannot easily obtain a global view because the analytics are independent of each other.</p>
 <p>Therefore it is necessary to perform the first evolution.</p>
 <h3 id="Batch-processing"><a href="#Batch-processing" class="headerlink" title="Batch processing"></a>Batch processing</h3><p>We have two goals, firstly to have independent data storage so it does not directly affect the production environment, and secondly to be able to perform cross-service analysis.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_PWM4c8ojy06v3MKlfraOA.png"></p>
+<p><img alt="Batch processing" src="https://cdn-images-1.medium.com/max/800/1*_PWM4c8ojy06v3MKlfraOA.png"></p>
 <p>To achieve these goals, we set up a centralized data warehouse so that all data can be stored in one place. All analyses were migrated from the databases of each service to the data warehouse.</p>
 <p>We also need a batch processing role to collect data and even pre-process data periodically so that the data warehouse contains not only raw data but also structured data to speed up the analysis.</p>
 <p>For batch processing, I recommend using <a target="_blank" rel="noopener" href="https://airflow.apache.org/">Apache Airflow</a>, which is easy to manage and easy to script for various DAGs to address the needs of multiple batch processing scenarios.</p>
@@ -343,11 +343,11 @@
 <p>When the number of services is very large, just knowing the schema can take a lot of time, not to mention managing it.</p>
 <p>So, let’s do a second evolution.</p>
 <h3 id="Stream-processing"><a href="#Stream-processing" class="headerlink" title="Stream processing"></a>Stream processing</h3><p>To solve the real-time problem, the most straightforward idea is to use a streaming architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*MU10qBeAHHTmXSQ_kfG-Vw.png"></p>
+<p><img alt="Stream processing" src="https://cdn-images-1.medium.com/max/800/1*MU10qBeAHHTmXSQ_kfG-Vw.png"></p>
 <p>First, all the database changes of the service are captured, then the changes are sent to the stream, and finally the stream is archived to the warehouse.</p>
 <p>But is there a way to solve the schema problem? The answer is, yes, through <a target="_blank" rel="noopener" href="https://github.com/confluentinc/kafka-connect-bigquery">KCBQ</a>.</p>
 <p>Let’s take a closer look at the internal architecture of streaming.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*9OSSVYgtWGiKqDT0luYXDQ.png"></p>
+<p><img alt="Stream processing" src="https://cdn-images-1.medium.com/max/800/1*9OSSVYgtWGiKqDT0luYXDQ.png"></p>
 <p>We use <a target="_blank" rel="noopener" href="https://debezium.io/">Debezium</a> to capture changes to each database and send the streams to Kafka, and later KCBQ subscribes to the Kafka streams and archives them to BigQuery.</p>
 <p>It is worth noting that KCBQ can automatically update the internal schema of BigQuery (setting needs to be enabled, and AVRO format must be used).</p>
 <p>At this stage, we have a complete data set for analysis, and we have enough data to process for all kinds of data analysis, both real time and batch. However, in the previous stage, we were able to accelerate the analysis by batching pre-processing to generate structured data, and we still want to retain this capability.</p>
@@ -355,12 +355,12 @@
 <p>Furthermore, when the number of features to be provided to external customers increases, data warehouse can be difficult to handle. For example, search is a common feature, but the search performance of data warehouse is very poor.</p>
 <p>Therefore, we have to integrate batch processing and streaming processing so that this data infrastructure can flexibly support various customer-oriented functions.</p>
 <h3 id="Integrated-architecture"><a href="#Integrated-architecture" class="headerlink" title="Integrated architecture"></a>Integrated architecture</h3><p>We already have a batch architecture and a streaming architecture, now let’s integrate them properly.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*N_PMvKyt7o28zRWo3kYuwA.png"></p>
+<p><img alt="Integrated architecture" src="https://cdn-images-1.medium.com/max/800/1*N_PMvKyt7o28zRWo3kYuwA.png"></p>
 <p>We still archive the changes from each database to the data warehouse through streaming, but we periodically use batch processing to pre-process the raw data for data analysis.</p>
 <p>At the same time, the streaming framework not only archives, but also aggregates the streams to generate real-time customer-facing data storage. For example, <code>ElasticSearch</code> is often used in search contexts, while the event-sourced view is used to provide customer-facing functions, e.g., recommendation lists.</p>
 <p>But these functions usually also require fact tables, which can be migrated from data warehouses if they are static, otherwise, they need to be implemented through <a target="_blank" rel="noopener" href="https://betterprogramming.pub/design-pattern-of-streaming-enrichment-17a9eb065eca">stream enrichment</a>.</p>
 <p>So let’s further have a look at the internals of streaming architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*fOuIl3-3-pTc9Wxk2MpRXw.png"></p>
+<p><img alt="Integrated architecture" src="https://cdn-images-1.medium.com/max/800/1*fOuIl3-3-pTc9Wxk2MpRXw.png"></p>
 <p>The framework is basically the same as the previous one, but with a new role, <code>StreamAPI</code>.</p>
 <p>There is no specific framework specified in <code>StreamAPI</code>, even if using Kafka’s native library is fine.</p>
 <p>But if using the stream processing framework can save a lot of implementation efforts, such as data partitioning, fault tolerance, state persistence, and so on.</p>
@@ -372,7 +372,7 @@
 <p>What’s more, when all the data is dumped into the data warehouse, we have to encrypt or mask the PII (personally identifiable information) to be compliant with legal requirements, such as GDPR.</p>
 <p>These tasks rely on a lot of manual work or semi-automatic scripts, which undoubtedly add a heavy load to a busy organization.</p>
 <h3 id="Automation-Self-service-Platform"><a href="#Automation-Self-service-Platform" class="headerlink" title="Automation (Self-service Platform)"></a>Automation (Self-service Platform)</h3><p>Therefore, it is necessary to establish a fully automated mechanism to solve all management issues of the data infrastructure.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*zfx9WYTuaqVWCX9iS7V6zg.png"></p>
+<p><img alt="Automation (Self-service Platform)" src="https://cdn-images-1.medium.com/max/800/1*zfx9WYTuaqVWCX9iS7V6zg.png"></p>
 <p>Of course, this automation mechanism should ideally be self-service, and the most successful example I have seen is <a target="_blank" rel="noopener" href="https://netflixtechblog.com/keystone-real-time-stream-processing-platform-a3ee651812a">Netflix’s Keystone</a>.</p>
 <p>This automation platform involves very deep technical details, not an article can simply explain, so I only provide the features of this platform should have, as for the implementation details will depend on the practice of each organization.</p>
 <p>At the infrastructure level, in order to automate the establishment of settings and monitoring, it is necessary to achieve fully automated deployment through IaC (Infrastructure as Code).</p>
@@ -410,16 +410,16 @@
         <h2>Related Posts</h2>
         <ul class="popular-posts">
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Data/The-Infrastructure-Stack-for-Real-Time-Data-Analysis/20221204/" rel="bookmark">The Infrastructure Stack for Real-Time Data Analysis</a></div>
+            <div class="popular-posts-title"><a href="/Data/Evolutionary-from-Batching-to-Streaming/20221002/" rel="bookmark">Evolutionary from Batching to Streaming</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Data/Evolutionary-from-Batching-to-Streaming/20221002/" rel="bookmark">Evolutionary from Batching to Streaming</a></div>
+            <div class="popular-posts-title"><a href="/Data/The-Infrastructure-Stack-for-Real-Time-Data-Analysis/20221204/" rel="bookmark">The Infrastructure Stack for Real-Time Data Analysis</a></div>
             </li>
         </ul>
 
           <div class="post-tags">
-              <a href="/tags/Data-Infrastructure/" rel="tag"># Data Infrastructure</a>
               <a href="/tags/Evolution/" rel="tag"># Evolution</a>
+              <a href="/tags/Data-Infrastructure/" rel="tag"># Data Infrastructure</a>
           </div>
 
         
@@ -455,7 +455,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

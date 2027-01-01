@@ -298,23 +298,23 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/whats-difference-between-unit-test-and-integration-test-aae6ef13220">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*5rXejhcKLorK7JiXnQH-tg.jpeg"></p>
+<p><img alt="What’s Difference Between Unit Test and Integration Test" src="https://cdn-images-1.medium.com/max/800/1*5rXejhcKLorK7JiXnQH-tg.jpeg"></p>
 <p>I have noticed there are many engineers who cannot distinguish between the unit test and integration test. Even though these two tests are as different as their names, we still cannot use them in the right place. This article helps you understand them and use them correctly.</p>
 <p>In order to explain them better, I recommend <a target="_blank" rel="noopener" href="https://blog.bitsrc.io/dependency-injection-in-javascript-the-best-tool-youre-not-using-for-your-tests-4e83aca7579f">this article</a>, which introduces the dependency injection to the unit tests to achieve more testing coverage rate. I will leverage the example in it and dive into the integration test further. Before talking about the integration test, let’s take a quick look at the relationship between the unit test and the dependency injection.</p>
 <h3 id="Unit-Test-and-Dependency-Injection"><a href="#Unit-Test-and-Dependency-Injection" class="headerlink" title="Unit Test and Dependency Injection"></a>Unit Test and Dependency Injection</h3><p>Here comes a function, aka a unit, saveData.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*D1Fly8BxhOnShP9z.png"></p>
+<p><img alt="Unit Test and Dependency Injection" src="https://cdn-images-1.medium.com/max/800/0*D1Fly8BxhOnShP9z.png"></p>
 <p>As we have seen, we need to verify both the success case and failure case to achieve complete test coverage within the unit tests.</p>
 <p>Therefore, we can leverage the dependency injection to prune the external dependency from a database.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*pX7SdwfjPgzqJzw5.png"></p>
+<p><img alt="Unit Test and Dependency Injection" src="https://cdn-images-1.medium.com/max/800/0*pX7SdwfjPgzqJzw5.png"></p>
 <p>Like the above examples, we fake the database objects and make sure our business logic is correct. The keyword is “business logic”. We verify the whole business logic in unit tests no matter what the database is. By using the dependency injection, we can easily verify the business logic and reach a high coverage rate.</p>
 <h3 id="Integration-Test"><a href="#Integration-Test" class="headerlink" title="Integration Test"></a>Integration Test</h3><p>Alright, we have already ensured the unit works without the database. Things are not likely to go so smoothly after the database is involved. Thus, we have to make some integration tests to verify the database works as our expectations.</p>
 <p>We have already verified the units, therefore, we can only verify the database part, i.e <code>&quot;insert into mydatabase.mytable (data) value (&#39;&quot; + data +&quot;&#39;)&quot;</code> as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*ZoGte7OeWd89rthj.png"></p>
+<p><img alt="Integration Test" src="https://cdn-images-1.medium.com/max/800/0*ZoGte7OeWd89rthj.png"></p>
 <p>This example is not structured well, because we can apply the layered architecture to build an abstraction upon SQL query, called DAL (data access layer). Hence, we can have a cleaner interface to test the database instead of using raw SQL in a test case. Moreover, in Domain-Driven Development, there is a similar pattern, Repository, and it provides encapsulation for the database access. Those methods are able to provide convenience for writing integration tests.</p>
 <p>Of course you can replace the dependency injection with other techniques like mocking. However, in my opinion, mocking will introduce much more implement efforts on writing the integration tests. By using the dependency injection, we will have an independent module&#x2F;object&#x2F;interface for the integration.</p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Why should we distinguish between the unit test and integration test? The reason is doing integration tests will take a lot of time, most of the time from the database access. Suppose an integration test case takes 100 ms, which is very fast for the database access, then it is hard for us to write thousands of test cases. In order to fully test a system, we always try to cover every decision in every function from every file, thus, controlling total time consumption is essential.</p>
 <p>That is why Test Triangle shows the unit test at the bottom, and the integration test is up on it.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*lm0BrU1KYp4xyHpN.png"></p>
+<p><img alt="Conclusion" src="https://cdn-images-1.medium.com/max/800/0*lm0BrU1KYp4xyHpN.png"></p>
 <p>Let me summarize what is the main difference between unit tests and integration tests.</p>
 <blockquote>
 <p><em>Unit tests are made for testing business logic; on the other hand, integration tests are for verifying the external dependencies.</em></p>
@@ -371,7 +371,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

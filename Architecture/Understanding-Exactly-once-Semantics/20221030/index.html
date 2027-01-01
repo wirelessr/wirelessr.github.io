@@ -298,7 +298,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/understanding-exactly-once-semantics-338a56d8ba6a">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h4 id="Explaining-how-to-achieve-end-to-end-exactly-once-guarantee"><a href="#Explaining-how-to-achieve-end-to-end-exactly-once-guarantee" class="headerlink" title="Explaining how to achieve end-to-end exactly-once guarantee"></a>Explaining how to achieve end-to-end exactly-once guarantee</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*LFngB3Juj-a2xErh"></p>
+<h4 id="Explaining-how-to-achieve-end-to-end-exactly-once-guarantee"><a href="#Explaining-how-to-achieve-end-to-end-exactly-once-guarantee" class="headerlink" title="Explaining how to achieve end-to-end exactly-once guarantee"></a>Explaining how to achieve end-to-end exactly-once guarantee</h4><p><img alt="Understanding Exactly-once Semantics" src="https://cdn-images-1.medium.com/max/800/0*LFngB3Juj-a2xErh"></p>
 <p>Previously, when <a target="_blank" rel="noopener" href="https://selectfrom.dev/message-queue-in-redis-9efe0de2c39c">discussing message queues</a>, we mentioned that when selecting a message queue, we should consider its delivery guarantee. Depending on the needs, there are different requirements for the delivery guarantee. The more critical the application, the higher level of guarantee is required.</p>
 <p>There are three different levels of delivery guarantees, ranging from weak to strong as follows.</p>
 <ol>
@@ -318,7 +318,7 @@
 <h3 id="Producer-Perspective"><a href="#Producer-Perspective" class="headerlink" title="Producer Perspective"></a>Producer Perspective</h3><p>From the producer’s point of view, we always want any message that is sent to be delivered.</p>
 <p>Most message queues are able to tell the producer whether the message was sent successfully or not, and when the message is sent successfully, the producer will receive a response. We can be sure that if we receive a response, it was successful, and if we don’t receive it, it’s basically a failure.</p>
 <p>However, if we just lose the response but send it successfully, we have a problem.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*DHa-QK5vqP4oPqh6O2KRuA.png"></p>
+<p><img alt="Producer Perspective" src="https://cdn-images-1.medium.com/max/800/1*DHa-QK5vqP4oPqh6O2KRuA.png"></p>
 <p>The diagram above shows a common error process, so how do we avoid sending twice?</p>
 <p>There are several approaches.</p>
 <p>The first approach is for the producer to maintain a unique constraint on the message, e.g. <code>(producer_id, msg_id)</code>. When a send failure occurs, the producer goes to the broker and queries the broker’s internal storage to determine whether the send failed or the response was lost.</p>
@@ -329,7 +329,7 @@
 <h3 id="Consumer-Perspective"><a href="#Consumer-Perspective" class="headerlink" title="Consumer Perspective"></a>Consumer Perspective</h3><p>This is the scenario that all message queues focus on. The delivery guarantee provided by the message queue is only a part of the overall end-to-end delivery guarantee from the consumer perspective.</p>
 <p>Most message queues can only provide at-least once guarantee. Once the consumer has correctly processed the message, an acknowledgment is sent to the message queue, and the message is removed only when the message queue receives the acknowledgment.</p>
 <p>And, the flow of the problem is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*H1EtHr2h0kRGBqj5iUBbdQ.png"></p>
+<p><img alt="Consumer Perspective" src="https://cdn-images-1.medium.com/max/800/1*H1EtHr2h0kRGBqj5iUBbdQ.png"></p>
 <p>When Consumer 1 handles Message A and an acknowledgment is lost, then Consumer 2 can continue to get the same Message A and handle it, resulting in handling twice.</p>
 <p>Basically, this is a common problem for messages queues that are supported at-least once.</p>
 <p><em><strong>Idempotent Updates</strong></em></p>
@@ -357,7 +357,7 @@
 <h3 id="Sink-Perspective"><a href="#Sink-Perspective" class="headerlink" title="Sink Perspective"></a>Sink Perspective</h3><p>Sink means downstream of the message. In fact, the sink perspective is a special case of the customer perspective.</p>
 <p>Suppose the sink is a database, the consumer itself can already achieve exactly-once guarantee through the event sourcing.</p>
 <p>But this is not enough, because in the process of recovering the consumer will propagate the event to the next again, resulting in downstream receiving duplicate results of the same event.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*BI7_kNugq6tdvRGX9jOQlA.png"></p>
+<p><img alt="Sink Perspective" src="https://cdn-images-1.medium.com/max/800/1*BI7_kNugq6tdvRGX9jOQlA.png"></p>
 <p>In the above process, the consumer itself can guarantee exactly-once by restoring the state, but the downstream database has been written twice, which is still a problem.</p>
 <p>Honestly, there is no silver bullet in sink that can completely achieve exactly-once guarantee without side effects.</p>
 <p>Let’s check Solution 1, we only output the accumulated results after the consumer has successfully created a checkpoint.</p>
@@ -442,7 +442,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

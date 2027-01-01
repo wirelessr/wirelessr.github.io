@@ -297,7 +297,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/message-queue-in-redis-part-2-61c0d22735fe">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Message-Queue-in-Redis-Part-2"><a href="#Message-Queue-in-Redis-Part-2" class="headerlink" title="Message Queue in Redis, Part 2"></a>Message Queue in Redis, Part 2</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*wzEJNGsUN1hOnCvp.jpg"></p>
+<h3 id="Message-Queue-in-Redis-Part-2"><a href="#Message-Queue-in-Redis-Part-2" class="headerlink" title="Message Queue in Redis, Part 2"></a>Message Queue in Redis, Part 2</h3><p><img alt="Message Queue in Redis, Part 2" src="https://cdn-images-1.medium.com/max/800/0*wzEJNGsUN1hOnCvp.jpg"></p>
 <p>A while ago, I mentioned that I’m in a budget-constrained organization, so we can’t afford to use a true message queue. Instead, we have chosen to use a second-best approach to meet our immediate needs and a simple solution to implement, using Redis.</p>
 <p>Nevertheless, there are still <a target="_blank" rel="noopener" href="https://selectfrom.dev/message-queue-in-redis-9efe0de2c39c">many different ways to implement</a> Redis as a message broker. At that time, we chose the option which was the fastest to get up and running with the least implementation effort: lists. However, as the system evolved and new feature requests were made, the original solution no longer worked.</p>
 <p>The advantages of the list are</p>
@@ -342,17 +342,17 @@
 
 <p>In this way, Redis clusters can be used as brokers.</p>
 <h3 id="Memory-Leakage"><a href="#Memory-Leakage" class="headerlink" title="Memory Leakage"></a>Memory Leakage</h3><p>Once we got over the cluster issue, we pulled <em>Bull</em> online and started testing. Then we ran into a serious problem where the underlying Redis started leaking memory.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*R2ImsAsRSRFm0ixO.png"></p>
+<p><img alt="Memory Leakage" src="https://cdn-images-1.medium.com/max/800/0*R2ImsAsRSRFm0ixO.png"></p>
 <p>As you can see from the figure, Redis memory usage has been skyrocketing since it was enabled.</p>
 <p>So we took a closer look at the document to find out what we missed, and finally found a hint in the <a target="_blank" rel="noopener" href="https://optimalbits.github.io/bull/">tutorial</a>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*yauK1vgMO0y-BLRU.png"></p>
+<p><img alt="Memory Leakage" src="https://cdn-images-1.medium.com/max/800/0*yauK1vgMO0y-BLRU.png"></p>
 <p>A job begins as <code>Job Added</code> and ends up as <code>Job Finished</code>, regardless of whether it succeeds or fails. In other words, as soon as the job enters Redis, it stays there, regardless of whether it succeeds or fails. How do we solve this?</p>
 <p>Specify the parameters <code>removeOnComplete</code> and <code>removeOnFail</code> in <a target="_blank" rel="noopener" href="https://github.com/OptimalBits/bull/blob/develop/REFERENCE.md#queueadd">add</a> to ensure jobs do not stay in the last finish state. I believe that <code>removeOnComplete</code> can definitely be set, but <code>removeOnFail</code> depends on the needs of each user, e.g., whether they want a failure count, whether they want a manual recovery from failure, etc. In our case, we don’t need to keep the job even if it fails, so both parameters are <code>true</code>.</p>
 <p>What about the jobs left online? <em>Bull</em> also provides a way to <a target="_blank" rel="noopener" href="https://github.com/OptimalBits/bull/blob/develop/REFERENCE.md#queueclean">clean jobs</a>.</p>
 <figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">//cleans all <span class="built_in">jobs</span> that completed over 5 seconds ago.  </span><br><span class="line">await queue.clean(5000);  </span><br><span class="line">//clean all <span class="built_in">jobs</span> that failed over 10 seconds ago.  </span><br><span class="line">await queue.clean(10000, <span class="string">&#x27;failed&#x27;</span>);</span><br></pre></td></tr></table></figure>
 
 <p>After running online, you will see an extremely significant drop in usage.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*6AmYB1IKIkF7zya0.png"></p>
+<p><img alt="Memory Leakage" src="https://cdn-images-1.medium.com/max/800/0*6AmYB1IKIkF7zya0.png"></p>
 <p>The first half remains horizontal because we have already added <code>removeOnComplete</code> and <code>removeOnFail</code>, so no more increases are made. The vertical line in the middle is the process of <code>clean</code>.</p>
 <p>It is worth mentioned that the <code>clean</code> process locks the entire message queue, so it may affect the online functions and is not recommended to perform it under production environment. The duration of the lock depends on the number of jobs to be cleaned.</p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>I always talked about the evolution of systems. As you should have noticed from my previous articles, in a limited organization, we do not always have enough manpower, budget or even knowledge to build the perfect system, or to be more precise, no system is perfect.</p>
@@ -380,13 +380,13 @@
             <div class="popular-posts-title"><a href="/Redis/Cardinality-Counting-in-Redis/20211212/" rel="bookmark">Cardinality Counting in Redis</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
-            </li>
-            <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-2/20220710/" rel="bookmark">Consistency between Cache and Database, Part 2</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Redis/Data-Persistence-in-Redis/20211031/" rel="bookmark">Data Persistence in Redis</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
             </li>
         </ul>
 
@@ -428,7 +428,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

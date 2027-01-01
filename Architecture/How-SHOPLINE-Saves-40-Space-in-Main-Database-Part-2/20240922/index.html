@@ -38,8 +38,8 @@
 <meta property="article:published_time" content="2024-09-22T17:49:09.000Z">
 <meta property="article:modified_time" content="2024-09-22T17:49:09.000Z">
 <meta property="article:author" content="CT Wu">
-<meta property="article:tag" content="Database">
 <meta property="article:tag" content="TiDB">
+<meta property="article:tag" content="Database">
 <meta property="article:tag" content="SHOPLINE">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://cdn-images-1.medium.com/max/800/1*O2IDsBM28q-_1tzKwU12gw.png">
@@ -302,7 +302,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-shopline-saves-40-space-in-main-database-part-2-a2c3e3420022">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="How-SHOPLINE-Saves-40-Space-in-Main-Database-Part-2"><a href="#How-SHOPLINE-Saves-40-Space-in-Main-Database-Part-2" class="headerlink" title="How SHOPLINE Saves 40% Space in Main Database, Part 2"></a>How SHOPLINE Saves 40% Space in Main Database, Part 2</h3><h4 id="An-in-depth-guide-to-practical-data-tiering-and-advanced-technical-solutions"><a href="#An-in-depth-guide-to-practical-data-tiering-and-advanced-technical-solutions" class="headerlink" title="An in-depth guide to practical data tiering and advanced technical solutions"></a>An in-depth guide to practical data tiering and advanced technical solutions</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*O2IDsBM28q-_1tzKwU12gw.png"></p>
+<h3 id="How-SHOPLINE-Saves-40-Space-in-Main-Database-Part-2"><a href="#How-SHOPLINE-Saves-40-Space-in-Main-Database-Part-2" class="headerlink" title="How SHOPLINE Saves 40% Space in Main Database, Part 2"></a>How SHOPLINE Saves 40% Space in Main Database, Part 2</h3><h4 id="An-in-depth-guide-to-practical-data-tiering-and-advanced-technical-solutions"><a href="#An-in-depth-guide-to-practical-data-tiering-and-advanced-technical-solutions" class="headerlink" title="An in-depth guide to practical data tiering and advanced technical solutions"></a>An in-depth guide to practical data tiering and advanced technical solutions</h4><p><img alt="How SHOPLINE Saves 40% Space in Main Database, Part 2" src="https://cdn-images-1.medium.com/max/800/1*O2IDsBM28q-_1tzKwU12gw.png"></p>
 <ul>
 <li>Part 1: <a target="_blank" rel="noopener" href="https://medium.com/stackademic/how-shopline-saves-40-space-in-main-database-9504a1eb2472">Data tiering methodology</a></li>
 <li>Part 2 (this article): Practice detail</li>
@@ -326,7 +326,7 @@
 <p>We collected all the REST API calls and their input parameters over a period of time and counted the time interval in which these input parameters were used. From this information, we observed that when an order is older than two years, the frequency of usage decreases significantly, so two years becomes our hypothesis for cold data.</p>
 <p>At the same time, the data tiering we want is not to make the data disappear completely, but rather to archive the cold data in a place where it can be used for basic querying.</p>
 <p>Although we no longer support complex query criteria and fast response times, we still want users to be able to get the information they want when they really need it, such as information about a particular order or a certain period of time.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*HcsyO0YNwDD7VKxR.png"></p>
+<p><img alt="How SHOPLINE Saves 40% Space in Main Database, Part 2" src="https://cdn-images-1.medium.com/max/800/0*HcsyO0YNwDD7VKxR.png"></p>
 <p>This is exactly strategy 4: data warehousing.</p>
 <p>In addition, there are many metadata in the order, and even though we decided to archive <code>order_item</code>, <code>order_payment</code>, and <code>order_delivery</code>, we still want to get the rest of the information in a single query in the data warehouse. Then, we still need to find a way to validate which metadata we want to archive.</p>
 <p>At first, we made a few changes to the existing UI to observe user behavior. We want to clarify the following issues.</p>
@@ -351,18 +351,18 @@
 <p>There are three technology options that can be born from these stacks.</p>
 <h3 id="Atlas-Data-Federation"><a href="#Atlas-Data-Federation" class="headerlink" title="Atlas Data Federation"></a><a target="_blank" rel="noopener" href="https://www.mongodb.com/products/platform/atlas-data-federation">Atlas Data Federation</a></h3><p>Data federation is a real-time streaming pipeline developed by Atlas that delivers MongoDB data to the object storage system in a near real-time way.</p>
 <p>It also builds an API on the object store to provide querying via MQL.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*VYGtRBhjJr9SEsQ4ATmFIQ.png"></p>
+<p><img alt="Atlas Data Federation" src="https://cdn-images-1.medium.com/max/800/1*VYGtRBhjJr9SEsQ4ATmFIQ.png"></p>
 <p>I have to say, this is an excellent solution. Unlike regular data warehouses that offer SQL capabilities, this Atlas self developed data warehouse offers MQL querying capabilities. For an application that is already using MongoDB and MQL, it’s almost a seamless transition.</p>
 <p>Furthermore, the data written to this data warehouse can be generated based on specific aggregation statements, making it quicker to satisfy a variety of scenarios.</p>
 <p>Nevertheless, Atlas Federation is a technology that can’t be duplicated — after all, it’s Atlas’ own data warehouse. In other words, once we’ve chosen this solution, we’re vendor lock-in.</p>
 <h3 id="PingCAP-TiDB-Serverless"><a href="#PingCAP-TiDB-Serverless" class="headerlink" title="PingCAP TiDB Serverless"></a><a target="_blank" rel="noopener" href="https://www.pingcap.com/tidb-serverless/">PingCAP TiDB Serverless</a></h3><p>TiDB Serverless is a Compute-Storage Separation architecture, similar to regular data warehouse. It builds a one-tier query engine on top of the object storage system and provides SQL querying capabilities.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*J_1vJ4hWjpo-KMO3WW2AkA.png"></p>
+<p><img alt="PingCAP TiDB Serverless" src="https://cdn-images-1.medium.com/max/800/1*J_1vJ4hWjpo-KMO3WW2AkA.png"></p>
 <p>When there are no queries at all, the query engine can be scaled to zero to save costs. In other words, when not in use, TiDB Serverless is only a storage cost. This use case is ideal for cold data storage after data tiering.</p>
 <p>For an OLTP database, this would be a brand new invention, but for regular OLAP data warehouse, this is not a big advantage.</p>
 <p>For us, if we use this solution, on the one hand, it is another vendor lock-in and on the other hand, we need to rewrite the application program significantly to support SQL query.</p>
 <p>If we need to rewrite the application to support SQL, why not use a regular data warehouse such as BigQuery, which we are already using?</p>
 <h3 id="GCP-BigQuery"><a href="#GCP-BigQuery" class="headerlink" title="GCP BigQuery"></a>GCP BigQuery</h3><p>I have described our data pipeline in <a target="_blank" rel="noopener" href="https://medium.com/stackademic/tidb-kappa-accelerating-api-responses-with-smart-architecture-5fe9a28f0f83">my previous article</a>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*MwieNFNPy6SCpqT1K8cepA.png"></p>
+<p><img alt="GCP BigQuery" src="https://cdn-images-1.medium.com/max/800/1*MwieNFNPy6SCpqT1K8cepA.png"></p>
 <p>One of the challenges of using BigQuery as a data warehouse for cold data is that BigQuery is not low cost to query. If directly expose BigQuery to the application, then any misuse could be costly, so for the application, we will send the well organized data to the data mart.</p>
 <p>If we put all the cold data from all the orders into the data mart, we are creating another object that requires data tiering. But if we don’t use the data mart, then BigQuery would have to be exposed to application queries, which is against our data governance policy.</p>
 <p>Second, BigQuery is also a vendor lock-in that we want to get rid of, so we don’t want to add more use cases to BigQuery.</p>
@@ -376,12 +376,12 @@
 <p>Since it is a practical and feasible approach and is related to our long-term architectural transformation, it will be our answer.</p>
 <h3 id="Leverage-the-existing-data-pipeline-Fail"><a href="#Leverage-the-existing-data-pipeline-Fail" class="headerlink" title="Leverage the existing data pipeline (Fail)"></a>Leverage the existing data pipeline (Fail)</h3><p>At the beginning, our idea was pretty simple, that is, to leverage the existing data pipeline as much as possible, just put the data into another storage in another format.</p>
 <p>So we defined the following architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*TbB3VDeLGtyotQXSoWpegA.png"></p>
+<p><img alt="Leverage the existing data pipeline (Fail)" src="https://cdn-images-1.medium.com/max/800/1*TbB3VDeLGtyotQXSoWpegA.png"></p>
 <p>As shown in the diagram, most of our components are ready to go, we just need to establish the ability to read and write to Iceberg, which means we can use a real-time data pipeline to accomplish the conversion from hot data to cold data.</p>
 <p>When the life cycle of the data reaches its end, we can delete it in real time, because there is a data pipeline behind it that keeps synchronizing all the data.</p>
 <p>The data we want to store is actually what the documents look like in MongoDB, just in Iceberg format in S3.</p>
 <p>The following ER model is our data model.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*IdRk3xFDJUyqASuU9UgF4g.png"></p>
+<p><img alt="Leverage the existing data pipeline (Fail)" src="https://cdn-images-1.medium.com/max/800/1*IdRk3xFDJUyqASuU9UgF4g.png"></p>
 <p>The <code>orderID</code> of the <code>order</code> table is a foreign key to the other metadata tables, so only one SQL command is needed to list the orders in a time period.</p>
 <figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span>  </span><br><span class="line">    o.orderID,  </span><br><span class="line">    o.tenantID,  </span><br><span class="line">    oi.orderItemID,  </span><br><span class="line">    ...  </span><br><span class="line"><span class="keyword">FROM</span>  </span><br><span class="line">    <span class="keyword">order</span> o  </span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span>  </span><br><span class="line">    order_item oi <span class="keyword">ON</span> o.orderID <span class="operator">=</span> oi.orderID  </span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span>  </span><br><span class="line">    order_payment op <span class="keyword">ON</span> o.orderID <span class="operator">=</span> op.orderID  </span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span>  </span><br><span class="line">    order_delivery od <span class="keyword">ON</span> o.orderID <span class="operator">=</span> od.orderID  </span><br><span class="line"><span class="keyword">WHERE</span>  </span><br><span class="line">    o.orderDate <span class="keyword">BETWEEN</span> <span class="string">&#x27;2024-01-01&#x27;</span> <span class="keyword">AND</span> <span class="string">&#x27;2024-01-31&#x27;</span>  </span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span>  </span><br><span class="line">    o.orderID;</span><br></pre></td></tr></table></figure>
 
@@ -399,7 +399,7 @@
 <p>But who is going to create the wide table?</p>
 <p>Not the data pipeline definitely. Because <code>order</code> as the aggregation root has domain logic, if we let the data pipeline build the wide table, then it means the domain logic has to be copied into the data pipeline as well, which greatly increases the coupling of business logic.</p>
 <p>Finally, we design a new cold down process.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*2Ko9AbzuIf9PJpe3msxXhA.png"></p>
+<p><img alt="Creating a cold data wide table" src="https://cdn-images-1.medium.com/max/800/1*2Ko9AbzuIf9PJpe3msxXhA.png"></p>
 <p>We first set up a tiny MongoDB as a relay to store the wide tables, so that the data pipeline only needs to receive the results of the aggregation. In conclusion, the data pipeline has no business logic at all, and it’s up to the application to decide what data it wants to collect.</p>
 <p>The application can delete the processed hot data after the aggregation, and any scenario that requires cold data can be obtained directly through Trino.</p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In fact, the adoption of self-built data lakehouse for data tiering architecture is our first attempt to transform our data infrastructure.</p>
@@ -424,22 +424,22 @@
             <div class="popular-posts-title"><a href="/Architecture/How-SHOPLINE-Saves-40-Space-in-Main-Database/20240901/" rel="bookmark">How SHOPLINE Saves 40 Percent Space in Main Database</a></div>
             </li>
             <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/Architecture/HTAP-learning-from-Xiaohongshu/20230505/" rel="bookmark">HTAP：從小紅書的案例學習NewSQL</a></div>
+            </li>
+            <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/8-Ways-to-Crank-Up-Speed-in-Software-Development/20230927/" rel="bookmark">8個提昇軟體開發速度的妙方</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/Combine-Domain-Driven-Design-and-Databases/20220626/" rel="bookmark">Combine Domain-Driven Design and Databases</a></div>
             </li>
-            <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Reducing-Database-Loading/20220911/" rel="bookmark">Reducing Database Loading</a></div>
-            </li>
-            <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
-            </li>
         </ul>
 
           <div class="post-tags">
-              <a href="/tags/Database/" rel="tag"># Database</a>
               <a href="/tags/TiDB/" rel="tag"># TiDB</a>
+              <a href="/tags/Database/" rel="tag"># Database</a>
               <a href="/tags/SHOPLINE/" rel="tag"># SHOPLINE</a>
           </div>
 
@@ -476,7 +476,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

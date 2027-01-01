@@ -299,7 +299,7 @@
 <h3 id="問題描述"><a href="#問題描述" class="headerlink" title="問題描述"></a>問題描述</h3><p>設計一個可以追蹤在文章&#x2F;動態&#x2F;照片的讚數系統，且能夠擴容</p>
 <h3 id="如何達成"><a href="#如何達成" class="headerlink" title="如何達成"></a>如何達成</h3><p>這是一個有趣的問題，一開始看起來很簡單，但是實際上需要小心思考才能夠做對。我會在下面解釋我的想法，然後展示如何在需求改變時演進架構。</p>
 <p>最簡單的設計我們可以看到像這樣：</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*weI87Z4LDHK_ye4b.png"></p>
+<p><img alt="如何達成" src="https://cdn-images-1.medium.com/max/800/0*weI87Z4LDHK_ye4b.png"></p>
 <p>下面是這個簡單架構的優缺點：</p>
 <ul>
 <li>保證資料一致性。任何在寫入之後的讀取都保證能夠拿到最新的讚數，使用者不會看到鎖死的數值。</li>
@@ -307,7 +307,7 @@
 <li>這在即時計算數量上有著高昂成本(注意，<em>Innodb</em>沒有維護一個內部計數，相反的，當下了<code>SELECT COUNT(*) FROM LIKES WHERE...</code>時幾乎總是重掃整張資料表)。我們也許可以透過別的組件，例如：快取或別張資料表來儲存計數，但即便我們這麼做，還是有一個重要的問題需要克服：如何確保實際的讚和額外儲存的讚數是一致的。</li>
 </ul>
 <p>為了解決剛提到的兩個缺點，我們必須稍微犧牲一點資料一致性：在我們按下讚之後，後端立即回覆而不需要等這筆紀錄寫進資料庫。我們也會在下面介紹一些額外的組件：</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*Brmg2YlTlFzO3LTl.png"></p>
+<p><img alt="如何達成" src="https://cdn-images-1.medium.com/max/800/0*Brmg2YlTlFzO3LTl.png"></p>
 <ul>
 <li>MQ：一個訊息佇列用來充當非同步更新的緩衝，此外也能可靠地將(post_id, user_id)廣播給多個訊息消費者。<em>Apache Kafka</em>是在業界很受歡迎的選擇。</li>
 <li>Updater：這是一個訊息消費者，負責將資料插入點讚資料表。</li>
@@ -321,7 +321,7 @@
 <li>點讚表和讚數表可能存在資料不一致。即使沒有任何組件失效也有可能發生，畢竟大部分的<strong>MQ</strong>無法保證訊息只被處理一次；我們可能會看到比實際更多的讚數。</li>
 </ul>
 <p>為了解決資料不一致，我們可以採取的方案是週期性的從點讚表重算讚數。因為點讚表總是有最原始的資料，重算的結果會更可靠。為了從文章得到即時的讚數，重算的結果必須和線上的結果合併，如下圖展示的：</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*E020ZHMoQ2wOjnGF.png"></p>
+<p><img alt="如何達成" src="https://cdn-images-1.medium.com/max/800/0*E020ZHMoQ2wOjnGF.png"></p>
 <p>如上圖所示，我們每天定時在12:00 AM從點讚表計算讚數。另一方面，在<em>Real time events</em>資料表中應該保留從12:00 AM到當下的讚數。透過讀取兩張資料表，我們應該可以得到相當精準且即時的讚數。這個設計參考了<a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Lambda_architecture">Lambda Architecture</a>。</p>
 <p>作者：<a target="_blank" rel="noopener" href="https://medium.com/@morefree7">KKXX</a><br>文章出處：<a target="_blank" rel="noopener" href="https://medium.com/@morefree7/design-a-system-that-tracks-the-number-of-likes-ea69fdb41cf2">https://medium.com/@morefree7/design-a-system-that-tracks-the-number-of-likes-ea69fdb41cf2</a><br>譯者：我</p>
 <h3 id="後續回應"><a href="#後續回應" class="headerlink" title="後續回應"></a>後續回應</h3><p>From <em>Timofey Asyrkin</em></p>
@@ -398,7 +398,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

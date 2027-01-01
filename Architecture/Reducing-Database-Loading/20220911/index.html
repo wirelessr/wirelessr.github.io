@@ -303,23 +303,23 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/reducing-database-loading-b54f2d8edb39">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Reducing-Database-Loading"><a href="#Reducing-Database-Loading" class="headerlink" title="Reducing Database Loading"></a>Reducing Database Loading</h3><h4 id="Three-approaches-to-improve-database-elasticity"><a href="#Three-approaches-to-improve-database-elasticity" class="headerlink" title="Three approaches to improve database elasticity"></a>Three approaches to improve database elasticity</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*6tX29iYZM7ndHxkx"></p>
+<h3 id="Reducing-Database-Loading"><a href="#Reducing-Database-Loading" class="headerlink" title="Reducing Database Loading"></a>Reducing Database Loading</h3><h4 id="Three-approaches-to-improve-database-elasticity"><a href="#Three-approaches-to-improve-database-elasticity" class="headerlink" title="Three approaches to improve database elasticity"></a>Three approaches to improve database elasticity</h4><p><img alt="Reducing Database Loading" src="https://cdn-images-1.medium.com/max/800/0*6tX29iYZM7ndHxkx"></p>
 <p>Last week we talked about <a target="_blank" rel="noopener" href="https://betterprogramming.pub/scalability-vs-elasticity-cfae2d7a19b">the difference between scalability and elasticity</a>, and the concept of solutions was mentioned at a high level. In this article, let’s take a look at some practical solutions.</p>
 <p>First, if you haven’t read <a target="_blank" rel="noopener" href="https://betterprogramming.pub/scalability-vs-elasticity-cfae2d7a19b">the last article</a>, I suggest you read it first. This time we are solving the elasticity problem rather than scalability. As mentioned before, the two most common solutions to the elasticity problem are caching and messaging.</p>
 <p>Therefore, in this article, we will list some common practical solutions and briefly analyze the advantages and disadvantages. Let’s get started.</p>
 <h3 id="Read-aside-Cache"><a href="#Read-aside-Cache" class="headerlink" title="Read-aside Cache"></a>Read-aside Cache</h3><p>When talking about caching, the most commonly used mechanism is the read-aside cache.</p>
 <p>The advantage is that it is very easy to understand and implement, and already provides a good consistency level. I’ve explained how it works in <a target="_blank" rel="noopener" href="https://medium.com/starbugs/consistency-between-cache-and-database-part-1-f64f4a76720">my previous article</a>, but let’s review it again.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*NyvutdsOM3g_lZsTLQwufw.png"></p>
+<p><img alt="Read-aside Cache" src="https://cdn-images-1.medium.com/max/800/1*NyvutdsOM3g_lZsTLQwufw.png"></p>
 <p>The read mechanism of the read-aside cache is very simple: first try to get the data from the cache, and if you cannot get it, then get it from the database instead, and save it back to the cache. In this way, the next request for the same data can be taken directly from the cache.</p>
 <p>How to ensure that the cached data is up-to-date (consistency)?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*uQumE0FrrikkRVczieqrjA.png"></p>
+<p><img alt="Read-aside Cache" src="https://cdn-images-1.medium.com/max/800/1*uQumE0FrrikkRVczieqrjA.png"></p>
 <p>After updating the database, the corresponding records of the cache should be cleared immediately. When the same request comes in next time, it will be taken from the database first and the latest result will be written back to the cache.</p>
 <p>It looks like both read and write are perfect, so the read-aside cache should have a high degree of consistency! In fact, not really.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*v2lfsRIEgmJxRnKLcE9xAg.png"></p>
+<p><img alt="Read-aside Cache" src="https://cdn-images-1.medium.com/max/800/1*v2lfsRIEgmJxRnKLcE9xAg.png"></p>
 <p>According to the above sequential diagram, we can find that both A and B are behaving correctly, but put together, they make an error, and B gets inconsistent data. This is the first problem.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*bMNgQafYbgkKtjBxiXCuxw.png"></p>
+<p><img alt="Read-aside Cache" src="https://cdn-images-1.medium.com/max/800/1*bMNgQafYbgkKtjBxiXCuxw.png"></p>
 <p>The second type of error is more intuitive, when A wants to update the data, A is killed after finishing the database update, probably due to bugs or application upgrade and so on. Then the data in the cache will remain inconsistent for a long time, until the next update or timeout.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*gH283i-SpUYWimTznDnZag.png"></p>
+<p><img alt="Read-aside Cache" src="https://cdn-images-1.medium.com/max/800/1*gH283i-SpUYWimTznDnZag.png"></p>
 <p>The third error is similar to the first one in that the individual actions of A and B are correct, but put together they are wrong. This inconsistent cache data will also remain for a while until the next update.</p>
 <p>These details have been explained in <a target="_blank" rel="noopener" href="https://medium.com/starbugs/consistency-between-cache-and-database-part-1-f64f4a76720">my previous article</a>, if you want to know more can also be used as a reference.</p>
 <p>In fact, problems 1 and 3 can be greatly mitigated by modifying the implementation of the application. In the first problem, when A finished writing the data, don’t do anything else, then clean up the cache quickly to reduce the possibility of being touched by B.</p>
@@ -339,13 +339,13 @@
 <p>Therefore, the idea of denormalization is to put all the data together and pull all the required data through a single query. Common practices include Facts Tables, etc., but this article does not focus on data modeling, but on system architecture.</p>
 <p>However, the problem is that reading from one place is possible, but what about writing to it? The original tables are already in use by clients, so do we need to find all the clients to modify them? No, it’s too much work!</p>
 <p>There are two ways, synchronization and asynchronization.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*pcxw2zhD391pIZoNloTRBA.png"></p>
+<p><img alt="Denormalization" src="https://cdn-images-1.medium.com/max/800/1*pcxw2zhD391pIZoNloTRBA.png"></p>
 <p>This is an architecture of synchronization. The following DBs can be treated as databases or tables or even caches.</p>
 <p>When the service needs to write data, originally only <code>DB1</code>, <code>DB2</code> and <code>DB3</code> need to be written, in order to achieve denormalization, but also need to write <code>NewDB</code> in code, and <code>NewDB</code> is the result of aggregation.</p>
 <p>If someone needs to aggregate results, they can pull them directly from <code>NewDB</code>. If the owners of these DBs all belong to the same functional team, then this implementation looks acceptable.</p>
 <p>On the contrary, if the team that needs to consolidate the results is another functional team, such an architecture will not work. First, the other functional team has to find all the updates, then they have to make changes within the service, and they have to do it transactionally.</p>
 <p>For a cross-functional team, such a workflow is unrealistic and impossible. Hence, asynchronous data replication is introduced.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Jvc3ig-S14dPkr0FdlmgLQ.png"></p>
+<p><img alt="Denormalization" src="https://cdn-images-1.medium.com/max/800/1*Jvc3ig-S14dPkr0FdlmgLQ.png"></p>
 <p>This architecture should be very common in my previous articles, it is in fact CQRS.</p>
 <ul>
 <li><a target="_blank" rel="noopener" href="https://medium.com/interviewnoodle/shift-from-monolith-to-cqrs-a34bab75617e">Shift from Monolith to CQRS</a></li>
@@ -386,10 +386,10 @@
 <li>Among these three methods, ETL has the lowest complexity, but ETL loses data real-time.</li>
 </ol>
 <h3 id="Asynchronous-requests-responses"><a href="#Asynchronous-requests-responses" class="headerlink" title="Asynchronous requests&#x2F;responses"></a>Asynchronous requests&#x2F;responses</h3><p>We all know the traditional request&#x2F;response model as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*uGPTmseC78Rh1BdeSUuung.png"></p>
+<p><img alt="Asynchronous requests/responses" src="https://cdn-images-1.medium.com/max/800/1*uGPTmseC78Rh1BdeSUuung.png"></p>
 <p>Although this is a function call here, it can also be a remote call across services.</p>
 <p>After the client sends a request, the server responds to the request through a series of processing, which is the traditional approach. How can we do this asynchronously?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*7-XxlbHa-6YYAUrW07npRA.png"></p>
+<p><img alt="Asynchronous requests/responses" src="https://cdn-images-1.medium.com/max/800/1*7-XxlbHa-6YYAUrW07npRA.png"></p>
 <p>The answer is to make the implementation of the function behind the server asynchronous.</p>
 <p>What are the benefits of doing this?</p>
 <ol>
@@ -477,7 +477,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

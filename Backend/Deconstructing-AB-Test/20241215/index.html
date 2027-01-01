@@ -298,7 +298,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/deconstructing-a-b-test-801dfab1ff4b">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Deconstructing-A-B-Test"><a href="#Deconstructing-A-B-Test" class="headerlink" title="Deconstructing A&#x2F;B Test"></a>Deconstructing A&#x2F;B Test</h3><h4 id="A-practical-guide-to-building-custom-A-B-test-frameworks-without-overhead"><a href="#A-practical-guide-to-building-custom-A-B-test-frameworks-without-overhead" class="headerlink" title="A practical guide to building custom A&#x2F;B test frameworks without overhead"></a><em>A practical guide to building custom A&#x2F;B test frameworks without overhead</em></h4><p><img src="https://cdn-images-1.medium.com/max/800/1*ajM9L0etqm0O-zM3eQmYzw.png"></p>
+<h3 id="Deconstructing-A-B-Test"><a href="#Deconstructing-A-B-Test" class="headerlink" title="Deconstructing A&#x2F;B Test"></a>Deconstructing A&#x2F;B Test</h3><h4 id="A-practical-guide-to-building-custom-A-B-test-frameworks-without-overhead"><a href="#A-practical-guide-to-building-custom-A-B-test-frameworks-without-overhead" class="headerlink" title="A practical guide to building custom A&#x2F;B test frameworks without overhead"></a><em>A practical guide to building custom A&#x2F;B test frameworks without overhead</em></h4><p><img alt="Deconstructing A/B Test" src="https://cdn-images-1.medium.com/max/800/1*ajM9L0etqm0O-zM3eQmYzw.png"></p>
 <p>When talking about A&#x2F;B test, many organizations always think of the need for “certain” commercial tools, as if those tools are the only way to implement A&#x2F;B test.</p>
 <p>In fact, in the previous article, we talked about <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/what-exactly-is-systems-thinking-ee2c177b52cb">systems thinking</a>, and the most important aspect of any system change is a shared vision, followed by a mental model, and the specific tools are at the surface level.</p>
 <p>Therefore, the problem with the introduction of the A&#x2F;B test is the mindset, not the tools.</p>
@@ -320,7 +320,7 @@
 </ol>
 <p>This completes an A&#x2F;B test interaction, and there will be enough information to analyze it continuously.</p>
 <h3 id="Identifying-and-Addressing-Gaps"><a href="#Identifying-and-Addressing-Gaps" class="headerlink" title="Identifying and Addressing Gaps"></a>Identifying and Addressing Gaps</h3><p>Let’s abstract this whole process to see what components are essential.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*xhj_o7bUlRrGF44a.png"></p>
+<p><img alt="Identifying and Addressing Gaps" src="https://cdn-images-1.medium.com/max/800/0*xhj_o7bUlRrGF44a.png"></p>
 <p>I believe front-end and back-end should both exist, so there are three key components.</p>
 <ol>
 <li>Rule Manager: This is the role to manage the experiments and rules, which is what the first step of the time sequence above refers to somewhere.</li>
@@ -333,7 +333,7 @@
 <p>So the only thing that really matters is the rule manager.</p>
 <h3 id="What-is-Rule-Manager"><a href="#What-is-Rule-Manager" class="headerlink" title="What is Rule Manager?"></a>What is Rule Manager?</h3><p>A rule is a relatively abstract concept that describes a sequence of logical branches from which we can derive the final result from the inputs.</p>
 <p>A rule manager, as you can tell from its name, is a role that manages a rule set and processes the inputs and produces the outputs through a rule engine.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*YqnQpqe_mXioBlhI.png"></p>
+<p><img alt="What is Rule Manager?" src="https://cdn-images-1.medium.com/max/800/0*YqnQpqe_mXioBlhI.png"></p>
 <p>Martin Fowler also has an excellent article on <a target="_blank" rel="noopener" href="https://martinfowler.com/bliki/RulesEngine.html">rule engine</a>.</p>
 <p>Let’s use a concrete example to describe what a rule manager does.</p>
 <p>Suppose we want to design an experiment to verify the checkout behavior of adult customers in all stores that have the “A” feature. In this case, we want to set 60% of users who meet the criteria to be A, 40% to be B, and any who do not meet the criteria to be recognized as B by default.</p>
@@ -347,7 +347,7 @@
 
 <p>Because we have three rules, the context needs to contain three fields, of which <code>session_id</code> is a special one. The other two fields are easy to understand, but what is <code>session_id</code>?</p>
 <p>This usually refers to the user’s GUID, which may be <code>user_id</code> or <code>device_id</code> or some other kind of GUID, in order to avoid the possibility that users may be assigned to different groups during a sequence of operations, which would not only pollute the experimentation data, but also make for an inconsistent experience for the users.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*xdUu80oJn6ndvpc5ub5GDQ.png"></p>
+<p><img alt="What is Rule Manager?" src="https://cdn-images-1.medium.com/max/800/1*xdUu80oJn6ndvpc5ub5GDQ.png"></p>
 <p>In an experiment where we need to assign a specific percentage of users to different groups, there are two ways to accomplish this.</p>
 <ol>
 <li>Having a record of all the users allows us to accurately assign the ratio.</li>
@@ -365,7 +365,7 @@
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>I understand that those commercial tools have their strengths and specialties, and I agree that in most cases it’s important not to reinvent the wheel.</p>
 <p>However, when we learn from systems thinking that it’s more important to be at the bottom of the iceberg model than at the top, we should look back and see if our current needs are really a wheel.</p>
 <p>Or can we actually build a pyramid with a sledge?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*nUJN6hbideFX7r11.png"></p>
+<p><img alt="Conclusion" src="https://cdn-images-1.medium.com/max/800/0*nUJN6hbideFX7r11.png"></p>
 <p>From my point of view, purchasing an enterprise product involves going through layers and layers of financial reviews, and convincing departments to change existing applications one by one, which involves a huge amount of risk when the results are impossible to estimate.</p>
 <p>Therefore, I would choose a relatively simple approach to achieve almost the same result.</p>
 <blockquote>
@@ -419,7 +419,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

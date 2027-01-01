@@ -298,7 +298,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/flink-sql-performance-tuning-part-2-c102177b1ce1">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Flink-SQL-Performance-Tuning-Part-2"><a href="#Flink-SQL-Performance-Tuning-Part-2" class="headerlink" title="Flink SQL Performance Tuning, Part 2"></a>Flink SQL Performance Tuning, Part 2</h3><h4 id="Explaining-the-concept-of-Split-Distinct-aggregation-and-JOIN-optimizations"><a href="#Explaining-the-concept-of-Split-Distinct-aggregation-and-JOIN-optimizations" class="headerlink" title="Explaining the concept of Split Distinct aggregation and JOIN optimizations"></a>Explaining the concept of Split Distinct aggregation and JOIN optimizations</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*uAPs3J29Z3WeqDhS"></p>
+<h3 id="Flink-SQL-Performance-Tuning-Part-2"><a href="#Flink-SQL-Performance-Tuning-Part-2" class="headerlink" title="Flink SQL Performance Tuning, Part 2"></a>Flink SQL Performance Tuning, Part 2</h3><h4 id="Explaining-the-concept-of-Split-Distinct-aggregation-and-JOIN-optimizations"><a href="#Explaining-the-concept-of-Split-Distinct-aggregation-and-JOIN-optimizations" class="headerlink" title="Explaining the concept of Split Distinct aggregation and JOIN optimizations"></a>Explaining the concept of Split Distinct aggregation and JOIN optimizations</h4><p><img alt="Flink SQL Performance Tuning, Part 2" src="https://cdn-images-1.medium.com/max/800/0*uAPs3J29Z3WeqDhS"></p>
 <ul>
 <li><a target="_blank" rel="noopener" href="https://lazypro.medium.com/flink-sql-performance-tuning-part-1-f71a0a0ee91">Flink SQL Performance Tuning, Part 1</a></li>
 <li><a target="_blank" rel="noopener" href="https://lazypro.medium.com/flink-sql-performance-tuning-part-2-c102177b1ce1">Flink SQL Performance Tuning, Part 2</a></li>
@@ -316,7 +316,7 @@
 
 <p>This SQL command is a little different from the previous one, i.e., it uses <code>DISTINCT</code>, but it is similar to the previous one.</p>
 <p>In Local-Global aggregation, we will do a first aggregation in the mini batch according to the color, and then we will do a second aggregation in the next operator with the results of the mini batch pre-aggregation.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*stpDIGZoctvkUaU0G4JHQw.png"></p>
+<p><img alt="Split Distinct Aggregation" src="https://cdn-images-1.medium.com/max/800/1*stpDIGZoctvkUaU0G4JHQw.png"></p>
 <p>As we can see above, even though we did the pre-aggregation in the mini batch, the effect is not significant because the operation <code>DISTINCT</code> is not able to merge. This also results in a lot of data in the final aggregation, and the data skew is not solved.</p>
 <p>Since so, can we use <code>id</code> to group the data again during local aggregation? By splitting again, we can collect data with the same <code>id</code> together, and then we can merge them.</p>
 <p>This is exactly the concept of Split Distinct aggregation.</p>
@@ -325,7 +325,7 @@
 
 <p>Split Distinct aggregation rewrites the original <code>COUNT(DISTINCT id)</code> into the above code. By first splitting the group with <code>id</code>, in this case into 4 groups, the pre-aggregation can be done.</p>
 <p>Therefore, the actual operator will look like the following diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*lxuBynfRQT6dnQcPmVvPIA.png"></p>
+<p><img alt="Split Distinct Aggregation" src="https://cdn-images-1.medium.com/max/800/1*lxuBynfRQT6dnQcPmVvPIA.png"></p>
 <p>We can see in the final aggregation stage that each operator needs to process the data more evenly, in other words, the data skew is solved.</p>
 <p>There are two settings to enable Split Distinct aggregation.</p>
 <ul>
@@ -372,7 +372,7 @@
 
 <p>Assuming this is an international order, we need to know what the currency rate is for the order in order to calculate the sales performance of the product.</p>
 <p>In order to keep the currency rates available at all times, Flink keeps a complete history of the currency rates. For example.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*4uJI9j1hxPTexp_SCEFKZg.png"></p>
+<p><img alt="JOIN Optimization" src="https://cdn-images-1.medium.com/max/800/1*4uJI9j1hxPTexp_SCEFKZg.png"></p>
 <p>Therefore, the correct result can be obtained regardless of whether the order is placed at 12:00 or 12:01. However, we don’t really need this historical data, because we only need the current currency of the order, and the past history can be cleared out.</p>
 <p>This is the concept of Temporal Join, only keep a latest mapping.</p>
 <blockquote>
@@ -445,10 +445,10 @@
             <div class="popular-posts-title"><a href="/Architecture/Flink-SQL-Performance-Tuning-Part-1/20230625/" rel="bookmark">Flink SQL Performance Tuning, Part 1</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/8-Ways-to-Crank-Up-Speed-in-Software-Development/20230927/" rel="bookmark">8個提昇軟體開發速度的妙方</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/8-Ways-to-Crank-Up-Speed-in-Software-Development/20230927/" rel="bookmark">8個提昇軟體開發速度的妙方</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/Analyze-How-to-Scale-Web-Services-From-Various-Perspectives/20220529/" rel="bookmark">Analyze How to Scale Web Services From Various Perspectives</a></div>
@@ -497,7 +497,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

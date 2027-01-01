@@ -297,7 +297,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/solving-dogpile-effect-9d869174d302">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Solving-Dogpile-Effect"><a href="#Solving-Dogpile-Effect" class="headerlink" title="Solving Dogpile Effect"></a>Solving Dogpile Effect</h3><h4 id="How-to-cache-in-high-volume-scenarios"><a href="#How-to-cache-in-high-volume-scenarios" class="headerlink" title="How to cache in high-volume scenarios"></a>How to cache in high-volume scenarios</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*RDbkGUsUcA0pzMjr"></p>
+<h3 id="Solving-Dogpile-Effect"><a href="#Solving-Dogpile-Effect" class="headerlink" title="Solving Dogpile Effect"></a>Solving Dogpile Effect</h3><h4 id="How-to-cache-in-high-volume-scenarios"><a href="#How-to-cache-in-high-volume-scenarios" class="headerlink" title="How to cache in high-volume scenarios"></a>How to cache in high-volume scenarios</h4><p><img alt="Solving Dogpile Effect" src="https://cdn-images-1.medium.com/max/800/0*RDbkGUsUcA0pzMjr"></p>
 <p>We have discussed cache consistency before, and at that time we mentioned it is possible to achieve good consistency if we implement read-aside cache correctly. To further improve consistency, a more complex solution must be used, e.g., write through cache or write behind cache.</p>
 <ul>
 <li><a target="_blank" rel="noopener" href="https://medium.com/starbugs/consistency-between-cache-and-database-part-1-f64f4a76720">Consistency between Cache and Database, Part 1</a></li>
@@ -336,10 +336,10 @@
 <p>Therefore, the second approach is suitable for general purposes.</p>
 <p>When reading a cache, if a cache timeout is found, then extend the cache time slightly and start updating the cache. If there is a concurrent read request, the later read request will read the cache with the extended time to avoid accessing the backend database simultaneously.</p>
 <p>Assuming that the cache TTL is 5 minutes, we set each cache to have a one-minute extension time, as shown in the Gantt chart below.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*T3PfOREet6DOBKdNoI7Ukg.png"></p>
+<p><img alt="Extend Cache Time" src="https://cdn-images-1.medium.com/max/800/1*T3PfOREet6DOBKdNoI7Ukg.png"></p>
 <p>In the time interval 0–5, reading the cache will get the original value. If someone reads during the time interval 5–6, although the cache expires, the cache will be extended, so the original value will still be available. But at the same time, the first person who reads in the interval 5–6 must be responsible for updating the cache, so after the time point 6, the cache will be updated to the new value.</p>
 <p>Let’s use a sequential diagram to represent the two concurrent request scenarios.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Ct1Gead4Mz060ScHgw-c3g.png"></p>
+<p><img alt="Extend Cache Time" src="https://cdn-images-1.medium.com/max/800/1*Ct1Gead4Mz060ScHgw-c3g.png"></p>
 <p>Suppose the cache has already timed out. When <code>A</code> fetches, it finds that the cache has timed out, so it first writes the original value back to the cache and performs the regular read operation to fetch the value from the database, and finally writes the new value back to the cache.</p>
 <p>However, <code>B</code> finds that the cache has not expired when it reads, because the cache is extended, so it can get the original value.</p>
 <p>With this approach, only one of the <code>N</code> concurrent requests needs to access the backend, and the rest of the <code>N - 1</code> requests can still fetch the value from the cache.</p>
@@ -347,7 +347,7 @@
 <p>This approach looks like an effective way to handle high volume traffic, with only one request for access to the backend, right?</p>
 <p>The answer is, no, not really.</p>
 <p>This is obviously useless when facing a high-concurrency scenario. Let’s continue to describe the problem in a sequential diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*5NfKSOns_sXAuXcgXr_Umw.png"></p>
+<p><img alt="Extend Cache Time" src="https://cdn-images-1.medium.com/max/800/1*5NfKSOns_sXAuXcgXr_Umw.png"></p>
 <p>The same <code>A</code> and <code>B</code> as earlier, but this time <code>A</code> and <code>B</code> occurred very close to each other. As you can see from the sequential diagram, <code>B</code> has already happened when <code>A</code> tries to write the original value back to the cache, so <code>B</code> also feels he is the first one.</p>
 <p>When <code>N</code> requests arrive completely at the same time, then such an implementation still cannot solve Dogpile Effect.</p>
 <h3 id="Exclusive-lock"><a href="#Exclusive-lock" class="headerlink" title="Exclusive lock"></a>Exclusive lock</h3><p>Extending the cache time seems to have solved most of the problems, but it’s still not good enough in a high-concurrency system. Therefore, we need a way to serialize the high-concurrency scenario. Previously, we introduced the concept of the exclusive lock.</p>
@@ -386,10 +386,10 @@
             <div class="popular-posts-title"><a href="/Architecture/Solving-Dogpile-Effect-Using-Python/20221120/" rel="bookmark">Solving Dogpile Effect Using Python</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-2/20220710/" rel="bookmark">Consistency between Cache and Database, Part 2</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-2/20220710/" rel="bookmark">Consistency between Cache and Database, Part 2</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/Handling-Stale-Sets-and-Thundering-Herds-of-Cache/20231022/" rel="bookmark">Handling Stale Sets and Thundering Herds of Cache</a></div>
@@ -437,7 +437,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

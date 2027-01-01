@@ -296,12 +296,12 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/implement-event-driven-architecture-with-minimal-effort-182c3bbe5524">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Implement-Event-driven-Architecture-With-Minimal-Effort"><a href="#Implement-Event-driven-Architecture-With-Minimal-Effort" class="headerlink" title="Implement Event-driven Architecture With Minimal Effort"></a>Implement Event-driven Architecture With Minimal Effort</h3><h4 id="Temporal-coupling-is-the-most-overlooked-pitfall"><a href="#Temporal-coupling-is-the-most-overlooked-pitfall" class="headerlink" title="Temporal coupling is the most overlooked pitfall"></a><em>Temporal coupling is the most overlooked pitfall</em></h4><p><img src="https://cdn-images-1.medium.com/max/800/0*WLldaPqvSOjRmN8s"></p>
+<h3 id="Implement-Event-driven-Architecture-With-Minimal-Effort"><a href="#Implement-Event-driven-Architecture-With-Minimal-Effort" class="headerlink" title="Implement Event-driven Architecture With Minimal Effort"></a>Implement Event-driven Architecture With Minimal Effort</h3><h4 id="Temporal-coupling-is-the-most-overlooked-pitfall"><a href="#Temporal-coupling-is-the-most-overlooked-pitfall" class="headerlink" title="Temporal coupling is the most overlooked pitfall"></a><em>Temporal coupling is the most overlooked pitfall</em></h4><p><img alt="Implement Event-driven Architecture With Minimal Effort" src="https://cdn-images-1.medium.com/max/800/0*WLldaPqvSOjRmN8s"></p>
 <p>Last time, we <a target="_blank" rel="noopener" href="https://betterprogramming.pub/temporal-coupling-in-code-e74899f7a48f">explained that temporal coupling</a> can be effectively solved through event-driven architecture. Among them, we discussed the three approaches separately. Starting with the lowest reliability, simply using the event emitter can solve most of the cases with the least effort; secondly, in order to further improve the reliability, a message queue can be introduced to ensure that the event will be executed at least once. Finally, implement event sourcing to ensure that events are not lost at all.</p>
 <p>Nevertheless, in organizations with some resource constraints, message queues seem to be out of reach. The resources here include human resources and organizational budget, whether there is no extra manpower to maintain a new messaging service or no extra funds to start a messaging service. Message queuing is one of the high price systems in restricted organizations.</p>
 <p>Therefore, in this article, I will introduce how to achieve decoupling through event-driven architecture with minimal resources.</p>
 <h3 id="System-Overview"><a href="#System-Overview" class="headerlink" title="System Overview"></a>System Overview</h3><p>Why this topic is born? Because one of our products belongs to this restricted organization. Therefore, in the process of system evolution, we gradually improve the reliability by making lots of design decisions.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*K25enigwiBGTjRrQnfCPDQ.png"></p>
+<p><img alt="System Overview" src="https://cdn-images-1.medium.com/max/800/1*K25enigwiBGTjRrQnfCPDQ.png"></p>
 <p>The overall architecture above is the final look of our system. We can see from the picture, there is no message queue. Even so, we still achieve high reliability. At least, if something goes wrong, there is a way to recover.</p>
 <p>The components, alert manager, crontab and DB are all existing in the system, and no additional components are added. We just split the unit originally executed by a function into an emitter and a handler.</p>
 <p>In the next section, I’ll explain how we did it step by step.</p>
@@ -310,13 +310,13 @@
 <li>Best effort: In the beginning, we simply split the function into emitter and handler, that’s all. This is the most basic practice, all events are fire-and-forget. Of course, if there is no accident occurred, such an implementation is actually not bad. Decoupling can be done with minimal resources. But as mentioned in the previous article, there are two main problems, <strong>event loss</strong> and <strong>emit loss</strong>.</li>
 <li>Integrate with Alert Manager: Then we add an alert when the handler fails to execute. By writing the necessary information into <code>Elastic Search</code> and presenting it on <code>Kibana</code>, the person in charge can take corresponding actions after receiving an alert from slack. That is to say, we resolve <strong>event loss</strong> through manual recovery.</li>
 </ul>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*iOo7d75YrvR94pEsY9U0LA.png"></p>
+<p><img alt="System Evolution" src="https://cdn-images-1.medium.com/max/800/1*iOo7d75YrvR94pEsY9U0LA.png"></p>
 <ul>
 <li>Event sourcing: In order to track events more completely to avoid <strong>event loss</strong> and <strong>emit loss</strong>, we use the existing database to implement a simplified version of event sourcing. Before emitting the event, the emitter writes a metadata into the database and marks the expected handler. If the writing to the database fails, it is regarded as an event emission failure, and the alert manager will be triggered. The handler also updates itself into the database when it completes the event. For the example mentioned above, the metadata of the event looks like this:</li>
 </ul>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&#123;  </span><br><span class="line">    eventName: &quot;purchased&quot;,  </span><br><span class="line">    createAt: &quot;2022/01/01 1:11:11&quot;,  </span><br><span class="line">    expected: [&quot;giveCoupon&quot;, &quot;lottery&quot;],  </span><br><span class="line">    status: 0, // 0: emitted, 1: timeout, 2: processed  </span><br><span class="line">    done: [],  </span><br><span class="line">    args: [&quot;user A&quot;, 5000]  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/1*EURDW5EBuwGQbdqIsU692A.png"></p>
+<p><img alt="System Evolution" src="https://cdn-images-1.medium.com/max/800/1*EURDW5EBuwGQbdqIsU692A.png"></p>
 <ul>
 <li>Apply crontab plus event idempotency: At this moment, it is the same as the previous complete architecture diagram. All the above steps have a fatal flaw, and it needs to be manually recovered by humans. Although this can make sure that the problem can be solved eventually, the mean time to recovery (MTTR) will be pretty long. Therefore, the entire recovery mechanism can be further enhanced, through the workflow event pattern introduced in <a target="_blank" rel="noopener" href="https://lazypro.medium.com/design-patterns-of-event-driven-architecture-bf0121cfda7b">my previous article</a>. Periodically check which events are not executed correctly through a crontab, and then rerun it.</li>
 </ul>
@@ -396,7 +396,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

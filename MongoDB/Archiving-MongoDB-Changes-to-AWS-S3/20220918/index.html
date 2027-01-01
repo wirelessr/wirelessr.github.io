@@ -297,7 +297,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/archiving-mongodb-changes-to-aws-s3-9537f793d5a8">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Archiving-MongoDB-Changes-to-AWS-S3"><a href="#Archiving-MongoDB-Changes-to-AWS-S3" class="headerlink" title="Archiving MongoDB Changes to AWS S3"></a>Archiving MongoDB Changes to AWS S3</h3><h4 id="Understanding-Hot-Cold-Separation"><a href="#Understanding-Hot-Cold-Separation" class="headerlink" title="Understanding Hot-Cold Separation"></a>Understanding Hot-Cold Separation</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*56Tzkt4dh5wRxRCi"></p>
+<h3 id="Archiving-MongoDB-Changes-to-AWS-S3"><a href="#Archiving-MongoDB-Changes-to-AWS-S3" class="headerlink" title="Archiving MongoDB Changes to AWS S3"></a>Archiving MongoDB Changes to AWS S3</h3><h4 id="Understanding-Hot-Cold-Separation"><a href="#Understanding-Hot-Cold-Separation" class="headerlink" title="Understanding Hot-Cold Separation"></a>Understanding Hot-Cold Separation</h4><p><img alt="Archiving MongoDB Changes to AWS S3" src="https://cdn-images-1.medium.com/max/800/0*56Tzkt4dh5wRxRCi"></p>
 <p>In this article, we are going to introduce how to archive the audit logs stored in MongoDB to AWS S3, but before we start, let’s understand why we need it and the meaning of the need.</p>
 <p>Audit logs are records of user actions on the system, including signing in and out, modifying data, enabling a feature, and so on. These records are kept as part of the system security, and recent data is made available for users to view. Users may be interested in the last three months of related operations, but not in records older than that.</p>
 <p>Therefore, data that is older than three months is classified as hot data, while data that is older than three months gradually becomes warmer, i.e., rarely accessed, perhaps sometimes still. Data older than six months will be completely cold and will not be accessed except for data analysis and internal system auditing, and users will not care about the existence of such data.</p>
@@ -317,7 +317,7 @@
 </ol>
 <p>By the way, the MongoDB mentioned here is not a self-hosted database, but a managed platform through Atlas. However, the same approach still applies to self-hosted databases, just with a little more setup and implementation than the managed platform.</p>
 <p>After knowing what to do, let’s work out a solution.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*84TBqEDTbTZ-ksnX.png"></p>
+<p><img alt="Hot-Cold Separation on MongoDB" src="https://cdn-images-1.medium.com/max/800/0*84TBqEDTbTZ-ksnX.png"></p>
 <h3 id="Approach-Details"><a href="#Approach-Details" class="headerlink" title="Approach Details"></a>Approach Details</h3><p>Then, let’s explain the whole solution in detail and provide some key points worth discussing.</p>
 <p>The front services and databases are original to the architecture, only the back of the streaming chain is new. The entire chain ends with our destination, AWS S3.</p>
 <p>The first thing to do is to turn on Atlas’ built-in feature, <a target="_blank" rel="noopener" href="https://www.mongodb.com/docs/atlas/triggers/eventbridge/">EventBridge Triggers</a>, and since it is a built-in feature, it only requires a few simple settings following the official documentation. There are a few key points to note here, first we only need to send INSERT events, and we need to turn on the option to send full documents so that we can save the complete audit data.</p>
@@ -408,7 +408,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

@@ -300,7 +300,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/design-distributed-transaction-with-practical-examples-7b1d93fddb63">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h4 id="What-a-design-review-actually-looks-like"><a href="#What-a-design-review-actually-looks-like" class="headerlink" title="What a design review actually looks like"></a>What a design review actually looks like</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*AFKbOvu2LxfS5Dlq"></p>
+<h4 id="What-a-design-review-actually-looks-like"><a href="#What-a-design-review-actually-looks-like" class="headerlink" title="What a design review actually looks like"></a>What a design review actually looks like</h4><p><img alt="Design Distributed Transaction With Practical Examples" src="https://cdn-images-1.medium.com/max/800/0*AFKbOvu2LxfS5Dlq"></p>
 <p>Last time, we have discussed, <a target="_blank" rel="noopener" href="https://betterprogramming.pub/how-to-prepare-a-design-review-like-an-expert-85d2ab85d7f5">how to prepare a design review like an expert</a>. There are three items that should be prepared:</p>
 <ul>
 <li>C4 model</li>
@@ -324,7 +324,7 @@
 </ul>
 <p>As we can see above, in the use cases, we added details that were not in the story, and presented the whole scene in more detail.</p>
 <h3 id="C4-Model"><a href="#C4-Model" class="headerlink" title="C4 Model"></a>C4 Model</h3><p>Now, we can draw the C4 model of the entire design.</p>
-<h3 id="Context"><a href="#Context" class="headerlink" title="Context"></a>Context</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*WFOdotUY2mTKPaBZiGhM6Q.png"></p>
+<h3 id="Context"><a href="#Context" class="headerlink" title="Context"></a>Context</h3><p><img alt="Context" src="https://cdn-images-1.medium.com/max/800/1*WFOdotUY2mTKPaBZiGhM6Q.png"></p>
 <p>Based on the user story, we draw a context to describe the interaction between the user and the system. From the context, we know that there are several key points that must be fully discussed.</p>
 <ol>
 <li>The line that contains the <code>gift</code></li>
@@ -333,7 +333,7 @@
 </ol>
 <p>You may ask how about the <code>notification service</code> and <code>receivers</code>. The answer is simple. That is a third party service, and we cannot control its behavior. Therefore, there is no need to discuss it in a design review on the topic of giving gifts. Of course, if there is any concern about the notification, we can hold another design review to dig in.</p>
 <h3 id="Container"><a href="#Container" class="headerlink" title="Container"></a>Container</h3><p>Once we have the context, we start to dive into the three points listed above and expand them in the form of a container.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*QREa2DjREx-ZIYZL_vdLjA.png"></p>
+<p><img alt="Container" src="https://cdn-images-1.medium.com/max/800/1*QREa2DjREx-ZIYZL_vdLjA.png"></p>
 <p>Finally we got this diagram, this is what it looks like when it is finished. There are many design decisions here, but in this section, I will only introduce the meaning of this diagram. As for the design decisions, we will leave the analysis in depth in the later sections.</p>
 <ol>
 <li>Users send gift requests, including what to send and whom to send.</li>
@@ -355,16 +355,16 @@
 <p>At the beginning, we have already the feature of giving a gift to a person. So, the simplest way is performing a for-loop to send all receivers through the one-to-one gift regardless of the receiver number.</p>
 <p>This is fine when there are only a few receivers, but once the number of receivers starts to increase, performance will be a serious challenge. In our measurements, it takes about <code>100-200 ms</code> to deliver a person, not including notifications, which means that when the number of people reaches <code>10</code>, it will reach the second-magnitude. This is obviously unacceptable.</p>
 <p>It seems that the batching is inevitable, so someone drew up the first architecture diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*lkjVYSjjwNEJgKtUhMU65g.png"></p>
+<p><img alt="Design Decisions" src="https://cdn-images-1.medium.com/max/800/1*lkjVYSjjwNEJgKtUhMU65g.png"></p>
 <p>From the diagram, we can find that the orchestration has already been appeared. However, the communication with the worker is still synchronized, and the notification will be sent only when all the tasks are done. It will not reply to the user until all the tasks are finished. This may seem to have significantly reduced the performance bottleneck, but it hasn’t gotten better at all.</p>
 <p>Let’s do a simple math. Suppose we want to send gifts to 1000 people, how do we set the batch size and the number of workers?</p>
 <p>To finish it in seconds, the maximum batch size is <code>10</code>, so <code>100</code> workers need to be generated at the same time to handle a gift request. This is a very strict challenge for the system, and it is not an easy task to generate <code>100</code> workers in an instant. Because of this, it is difficult to keep users waiting in a fully synchronized manner. So, what happens when it is completely asynchronized?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*xvFJZLlgVPS_x_8rO5WicQ.png"></p>
+<p><img alt="Design Decisions" src="https://cdn-images-1.medium.com/max/800/1*xvFJZLlgVPS_x_8rO5WicQ.png"></p>
 <p>In the second attempt, we changed the orchestration to choreography, so that the user could get the response in a very quick time and the gift could be sent smoothly. But, is it really so?</p>
 <p>What happens if the middle worker fails? The whole chain is broken, and the user may not feel it without notification. It is fine, but for the giver, the middle successful worker has already deducted the user’s money, but the notification is not sent. Moreover, back to the first point of the use cases, partial success is not allowed.</p>
 <p>Choreography compared to orchestration will indeed have better performance and better scalability, but will get more complex workflow control. Therefore, in this use case, orchestration would be more appropriate.</p>
 <p>So let’s implement full asynchronization through orchestration.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*o3UlbgaffqqfhnWNL_5KoA.png"></p>
+<p><img alt="Design Decisions" src="https://cdn-images-1.medium.com/max/800/1*o3UlbgaffqqfhnWNL_5KoA.png"></p>
 <p>This architecture encounters two problems immediately.</p>
 <ol>
 <li>Who should send the notification?</li>
@@ -449,7 +449,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

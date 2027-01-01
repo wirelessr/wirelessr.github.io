@@ -306,20 +306,20 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/diagram-as-code-from-mermaid-to-d2-13cb0ff49357">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Diagram-as-Code-from-Mermaid-to-D2"><a href="#Diagram-as-Code-from-Mermaid-to-D2" class="headerlink" title="Diagram as Code: from Mermaid to D2"></a>Diagram as Code: from Mermaid to D2</h3><h4 id="Using-D2’s-ELK-layout-and-intuitive-styling-to-simplify-complex-diagrams"><a href="#Using-D2’s-ELK-layout-and-intuitive-styling-to-simplify-complex-diagrams" class="headerlink" title="Using D2’s ELK layout and intuitive styling to simplify complex diagrams"></a>Using D2’s ELK layout and intuitive styling to simplify complex diagrams</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*zJmc71J3WOZfHtvOijyw-A.png"></p>
+<h3 id="Diagram-as-Code-from-Mermaid-to-D2"><a href="#Diagram-as-Code-from-Mermaid-to-D2" class="headerlink" title="Diagram as Code: from Mermaid to D2"></a>Diagram as Code: from Mermaid to D2</h3><h4 id="Using-D2’s-ELK-layout-and-intuitive-styling-to-simplify-complex-diagrams"><a href="#Using-D2’s-ELK-layout-and-intuitive-styling-to-simplify-complex-diagrams" class="headerlink" title="Using D2’s ELK layout and intuitive styling to simplify complex diagrams"></a>Using D2’s ELK layout and intuitive styling to simplify complex diagrams</h4><p><img alt="Diagram as Code: from Mermaid to D2" src="https://cdn-images-1.medium.com/max/800/1*zJmc71J3WOZfHtvOijyw-A.png"></p>
 <p>Those who follow me on Medium should know I’m a heavy <a target="_blank" rel="noopener" href="https://mermaid.js.org/">mermaid</a> user.</p>
 <p>In almost all of my technical articles, I use mermaid as a way to describe the architecture (and in some cases, <a target="_blank" rel="noopener" href="https://www.drawio.com/">Draw.io</a>).</p>
 <p>The reason why I rely on mermaid so much is because of its extremely expressive syntax, where notation and arrows are all we need to draw components and connections.</p>
 <pre><code class="highlight mermaid">graph LR  
   a --1st--&gt; b --2nd--&gt; c</code></pre>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/1*qyLeNZkIOSJVsUUK_xKgpg.png"></p>
+<p><img alt="Diagram as Code: from Mermaid to D2" src="https://cdn-images-1.medium.com/max/800/1*qyLeNZkIOSJVsUUK_xKgpg.png"></p>
 <p>Moreover, such consistency is also applied to sequence diagrams.</p>
 <pre><code class="highlight mermaid">sequenceDiagram  
   a -&gt;&gt; b: 1st  
   b -&gt;&gt; c: 2nd</code></pre>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/1*HuqNZmPcemksXQHVfiKwRg.png"></p>
+<p><img alt="Diagram as Code: from Mermaid to D2" src="https://cdn-images-1.medium.com/max/800/1*HuqNZmPcemksXQHVfiKwRg.png"></p>
 <p>For software engineers, architecture diagrams and sequence diagrams are the most commonly used tools to show ideas and implementations. Mermaid makes it incredibly easy to draw diagrams, which saves a lot of time for engineers like me who have to draw a lot of diagrams every day.</p>
 <p>Nevertheless, mermaid has its limitations.</p>
 <p>The simplicity of the syntax makes it difficult to lay out a reasonable diagram. For example, when components and relationships become complex, mermaid drawings start to look worse than expected.</p>
@@ -330,7 +330,7 @@
   a --&gt; f --&gt; g --&gt; h --&gt; i  
   h --&gt; c &amp; e</code></pre>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/1*DQ3glTXCE8flenNNBuLy6A.png"></p>
+<p><img alt="Diagram as Code: from Mermaid to D2" src="https://cdn-images-1.medium.com/max/800/1*DQ3glTXCE8flenNNBuLy6A.png"></p>
 <p>To avoid crossing lines, I have to manually adjust the order in which the components are declared to make the layout as clear as possible.</p>
 <pre><code class="highlight mermaid">graph LR  
   a --&gt; b --&gt; c  
@@ -338,7 +338,7 @@
   h --&gt; c &amp; e  
   a --&gt; d --&gt; e</code></pre>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/1*EoWTrA_-KgA1OVhp3Thi-Q.png"></p>
+<p><img alt="Diagram as Code: from Mermaid to D2" src="https://cdn-images-1.medium.com/max/800/1*EoWTrA_-KgA1OVhp3Thi-Q.png"></p>
 <p>This undoubtedly adds a lot of work, especially when the diagram becomes complex, and the amount of fine-tuning can be incredible.</p>
 <p>In addition, our architecture usually has subcomponents. This is also powerful enough in the mermaid, but it can be confusing when we use the notation of the subcomponents. In the following example, my outer <code>db</code> directly overrides the inner <code>db</code>.</p>
 <pre><code class="highlight mermaid">graph LR  
@@ -348,7 +348,7 @@
   db[(DB2)]  
   a --&gt; b &amp; db</code></pre>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/1*2u_oNk2RUMTjQFnyCSzxEw.png"></p>
+<p><img alt="Diagram as Code: from Mermaid to D2" src="https://cdn-images-1.medium.com/max/800/1*2u_oNk2RUMTjQFnyCSzxEw.png"></p>
 <p>You might say, wouldn’t the problem be solved by changing the inner <code>db</code> to <code>child_db</code>? True, but this also introduces coupling, i.e. coupling between component names and layers. When the layer changes, the component name will be in an awkward position.</p>
 <p>On the other hand, mermaid is cumbersome to set up styles and is not easy to use.</p>
 <pre><code class="highlight mermaid">flowchart LR  
@@ -358,29 +358,29 @@
     style id1 stroke-width:4px  
     style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5</code></pre>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/1*ZrIlg6NewenjzsA2tHd8og.png"></p>
+<p><img alt="Diagram as Code: from Mermaid to D2" src="https://cdn-images-1.medium.com/max/800/1*ZrIlg6NewenjzsA2tHd8og.png"></p>
 <p>Declarations and styles are separate, and the attributes of a style can either be declared multiple times, as in <code>id1</code>, or chained together to make them super long, as in <code>id2</code>. Either way, it’s not suitable for complex architecture diagrams.</p>
 <h3 id="D2-comes-to-save-the-day"><a href="#D2-comes-to-save-the-day" class="headerlink" title="D2 comes to save the day"></a>D2 comes to save the day</h3><p>Recently, I’ve been gradually migrating my use of the new diagram as code solution, <a target="_blank" rel="noopener" href="https://d2lang.com/">D2</a>, which effectively solves the previous problems and has many more new features.</p>
 <p>Let’s take a look at the first problem of intersecting lines. When we used D2, the results were clearly improved.</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">vars: &#123;  </span><br><span class="line">  d2-config: : &#123;  </span><br><span class="line">    layout-engine: elk  </span><br><span class="line">  &#125;  </span><br><span class="line">&#125;  </span><br><span class="line">direction: right  </span><br><span class="line">a -&gt; b -&gt; c  </span><br><span class="line">a -&gt; d -&gt; e  </span><br><span class="line">a -&gt; f -&gt; g -&gt; h -&gt; i  </span><br><span class="line">h -&gt; c  </span><br><span class="line">h -&gt; e</span><br></pre></td></tr></table></figure>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/0*cJaxiUrC6vTVb7ef.png"></p>
+<p><img alt="D2 comes to save the day" src="https://cdn-images-1.medium.com/max/800/0*cJaxiUrC6vTVb7ef.png"></p>
 <p>Thanks to D2’s built-in layout engine, ELK, we don’t need to manually adjust the layout order anymore, ELK will automatically do the rendering with the least staggered layout.</p>
 <p>On the other hand, the problem of sub-component hierarchy is also well solved in D2.</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">direction: right  </span><br><span class="line">Child: &#123;  </span><br><span class="line">  db: DB1 &#123;  </span><br><span class="line">    shape: cylinder  </span><br><span class="line">  &#125;  </span><br><span class="line">  b -&gt; db  </span><br><span class="line">&#125;  </span><br><span class="line">db: DB2 &#123;  </span><br><span class="line">  shape: cylinder  </span><br><span class="line">&#125;  </span><br><span class="line">a -&gt; db</span><br></pre></td></tr></table></figure>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/0*2Rymhaz5A30IQfEP.png"></p>
+<p><img alt="D2 comes to save the day" src="https://cdn-images-1.medium.com/max/800/0*2Rymhaz5A30IQfEP.png"></p>
 <p>To use the inner components we need to call them explicitly. But we can also find that D2 is significantly more bulky than mermaid when it comes to changing the shape, and the need to set it up through metadata is far less delicious than some syntactic candies.</p>
 <p>This is also the advantage of D2, when we want to modify the component styles, mermaid is very annoying.</p>
 <p>However, in D2 this becomes very intuitive.</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line">direction: right  </span><br><span class="line">id1: Start &#123;  </span><br><span class="line">  style: &#123;  </span><br><span class="line">    fill: &quot;#f9f&quot;  </span><br><span class="line">    stroke: &quot;#333&quot;  </span><br><span class="line">    stroke-width: 4  </span><br><span class="line">  &#125;  </span><br><span class="line">&#125;  </span><br><span class="line">  </span><br><span class="line">id2: Stop &#123;  </span><br><span class="line">  style: &#123;  </span><br><span class="line">    fill: &quot;#bbf&quot;  </span><br><span class="line">    stroke: &quot;#f66&quot;  </span><br><span class="line">    stroke-width: 2  </span><br><span class="line">    font-color: &quot;#fff&quot;  </span><br><span class="line">    stroke-dash: 5  </span><br><span class="line">  &#125;  </span><br><span class="line">&#125;  </span><br><span class="line">id1 -&gt; id2</span><br></pre></td></tr></table></figure>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/0*XtfWCRR8fa49uXw8.png"></p>
+<p><img alt="D2 comes to save the day" src="https://cdn-images-1.medium.com/max/800/0*XtfWCRR8fa49uXw8.png"></p>
 <p>Besides the mermaid optimizations mentioned above, my personal favorite feature is <a target="_blank" rel="noopener" href="https://d2lang.com/tour/globs">Globs</a>.</p>
 <p>When I draw a data pipeline, I often declare all the databases first, and then add the relationships, this operation is completely revolutionized in D2.</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">direction: right  </span><br><span class="line">src_db1  </span><br><span class="line">src_db2  </span><br><span class="line">src_db3  </span><br><span class="line">dst_db1  </span><br><span class="line">dst_db2  </span><br><span class="line">dst_db3  </span><br><span class="line">src* -&gt; transform -&gt; dst*</span><br></pre></td></tr></table></figure>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/0*qwoxORQaBPy0DCNs.png"></p>
+<p><img alt="D2 comes to save the day" src="https://cdn-images-1.medium.com/max/800/0*qwoxORQaBPy0DCNs.png"></p>
 <p>In mermaid, we have to connect the lines one by one, but in D2, we can solve the problem in one go by using the star sign.</p>
 <h3 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h3><p>D2 can be seen as an evolution of mermaid, anything mermaid can do, D2 should be able to do, and more elegantly.</p>
 <p>I have to say what drove me to switch from mermaid to D2 in the beginning is the first point of my article, I need to manually rearrange all kinds of declarations just to make the layout clear. This was done with the ELK layout engine built into D2.</p>
@@ -388,7 +388,7 @@
 <p>Let’s try again with the above example of a wonky mermaid.</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">---  </span><br><span class="line">config:  </span><br><span class="line">  layout: elk  </span><br><span class="line">---    </span><br><span class="line">graph LR  </span><br><span class="line">  a --&gt; b --&gt; c  </span><br><span class="line">  a --&gt; d --&gt; e  </span><br><span class="line">  a --&gt; f --&gt; g --&gt; h --&gt; i  </span><br><span class="line">  h --&gt; c &amp; e</span><br></pre></td></tr></table></figure>
 
-<p><img src="https://cdn-images-1.medium.com/max/800/0*QP6kp8kAA01plx8M.png"></p>
+<p><img alt="Wrap Up" src="https://cdn-images-1.medium.com/max/800/0*QP6kp8kAA01plx8M.png"></p>
 <p>Aha! Turns out mermaid works too. Kinda awkward… now I’m not sure if I should even bother switching to D2. Just kidding, D2 has more advantages anyway.</p>
 <p>I believe mermaid should continue to evolve, and maybe one day, all the flaws I listed above will no longer be flaws.</p>
 <h3 id="Thank-you-for-being-a-part-of-the-community"><a href="#Thank-you-for-being-a-part-of-the-community" class="headerlink" title="Thank you for being a part of the community"></a>Thank you for being a part of the community</h3><p><em>Before you go:</em></p>
@@ -452,7 +452,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

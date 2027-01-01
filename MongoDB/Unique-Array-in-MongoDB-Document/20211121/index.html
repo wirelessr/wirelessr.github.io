@@ -296,7 +296,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/unique-array-in-mongodb-document-b77456fe88b4">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Unique-Array-in-MongoDB-Document"><a href="#Unique-Array-in-MongoDB-Document" class="headerlink" title="Unique Array in MongoDB Document"></a>Unique Array in MongoDB Document</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*9KOWrIA6crjXcMXM.png"></p>
+<h3 id="Unique-Array-in-MongoDB-Document"><a href="#Unique-Array-in-MongoDB-Document" class="headerlink" title="Unique Array in MongoDB Document"></a>Unique Array in MongoDB Document</h3><p><img alt="Unique Array in MongoDB Document" src="https://cdn-images-1.medium.com/max/800/0*9KOWrIA6crjXcMXM.png"></p>
 <p>In order to explain the solution in detail, I have to introduce the user scenario first. We need a collection to record the group information including name, members, etc. However, we cannot allow a group with the same members in another group. For example, if <code>A</code> and <code>B</code> are in group 1, then they cannot be in group 2. Thus, we need maintain a members array which has an unique constraint.</p>
 <p>There is an assumption in our requirement.</p>
 <blockquote>
@@ -315,7 +315,7 @@
 <p>The root cause is creating an index on array, the index will become multikey index automatically. For the document with id 1, there will be two indexes Indicating to this document, namely <code>&quot;A&quot;</code> and <code>&quot;B&quot;</code>. In the same way, there will be two indexes, <code>&quot;A&quot;</code> and <code>&quot;C&quot;</code>, on document with id 2. That is to say, unique constraint doesn’t work while they all have index <code>&quot;A&quot;</code>.</p>
 <p>Although, there are two indexes <code>&quot;A&quot;</code> and <code>&quot;B&quot;</code> on document 1, it just makes MongoDB retrieve data faster. Instead of the full-table scan, MongoDB can reduce the search scope, especially, the linear search with <code>O(n)</code> is very slow on the array match. However, it has to exactly match the array including the order.</p>
 <p>How to solve these problems? There is a trick can handle, that is, use <a target="_blank" rel="noopener" href="https://docs.mongodb.com/manual/core/index-text/">text index</a>. The figure comes from MongoDB Compass as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*oGdHtxi0cZWTF2md.png"></p>
+<p><img alt="Unique Array in MongoDB Document" src="https://cdn-images-1.medium.com/max/800/0*oGdHtxi0cZWTF2md.png"></p>
 <p>Although the number of uses is 0, this is actually caused by MongoDB’s implementation. The search for the text index is to compare the text first, and then use <code>_id</code> to locate the real content.</p>
 <p>Nevertheless, this approach comes other problems when implementing applications:</p>
 <ol>
@@ -408,7 +408,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

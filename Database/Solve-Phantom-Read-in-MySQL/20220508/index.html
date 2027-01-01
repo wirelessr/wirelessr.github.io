@@ -297,7 +297,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/solve-phantom-read-in-mysql-a1c85f9a8c56">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Solve-Phantom-Read-in-MySQL"><a href="#Solve-Phantom-Read-in-MySQL" class="headerlink" title="Solve Phantom Read in MySQL"></a>Solve Phantom Read in MySQL</h3><h4 id="A-solution-for-write-skew-when-“creating”-data"><a href="#A-solution-for-write-skew-when-“creating”-data" class="headerlink" title="A solution for write skew when “creating” data"></a>A solution for write skew when “creating” data</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*Nkj3KriyNGjlu0aO.jpg"></p>
+<h3 id="Solve-Phantom-Read-in-MySQL"><a href="#Solve-Phantom-Read-in-MySQL" class="headerlink" title="Solve Phantom Read in MySQL"></a>Solve Phantom Read in MySQL</h3><h4 id="A-solution-for-write-skew-when-“creating”-data"><a href="#A-solution-for-write-skew-when-“creating”-data" class="headerlink" title="A solution for write skew when “creating” data"></a>A solution for write skew when “creating” data</h4><p><img alt="Solve Phantom Read in MySQL" src="https://cdn-images-1.medium.com/max/800/0*Nkj3KriyNGjlu0aO.jpg"></p>
 <p>The combination of MySQL and its storage engine InnoDB is almost the most widely used relational database nowadays, and <em>Repeatable Read</em> is the most common in the isolation level.</p>
 <p>However, compared to PostgreSQL, InnoDB has several problems that cannot be solved elegantly at the <em>Repeatable Read</em> level.</p>
 <ol>
@@ -317,7 +317,7 @@
 <p>However, in the case of a create, the solution is not so intuitive. Because there is no corresponding row to lock in <code>SELECT</code>, the row is created later. So how to solve it?</p>
 <h3 id="Meeting-Room-Booking-System"><a href="#Meeting-Room-Booking-System" class="headerlink" title="Meeting Room Booking System"></a>Meeting Room Booking System</h3><p>Before introducing the solution, let’s use a practical example to describe the problem caused by phantom read.</p>
 <p>There is a meeting room system that provides users to reserve a meeting room, and when the user has successfully reserved the meeting room, a new corresponding data will be added in the table as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*l3NXQNYuGh7HHswTCHOWfw.png"></p>
+<p><img alt="Meeting Room Booking System" src="https://cdn-images-1.medium.com/max/800/1*l3NXQNYuGh7HHswTCHOWfw.png"></p>
 <p>The above table records that user <code>A</code> reserved the meeting room <code>123</code> for one hour on 5&#x2F;1 at 10 am.</p>
 <p>The behavior of this system will be similar to the following pseudo-code.</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">count = `SELECT COUNT(*) FROM booking   </span><br><span class="line">         WHERE room_id = 123 AND   </span><br><span class="line">         start_time &lt; &#x27;2022-05-01 11:00&#x27; AND   </span><br><span class="line">         end_time &gt; &#x27;2022-05-01 10:00&#x27;`  </span><br><span class="line">           </span><br><span class="line">if count == 0:  </span><br><span class="line">    `INSERT INTO booking (user, room_id, start_time, end_time)  </span><br><span class="line">     VALUES (&#x27;A&#x27;, 123, &#x27;2022-05-01 10:00&#x27;, &#x27;2022-05-01 11:00&#x27;)`</span><br></pre></td></tr></table></figure>
@@ -337,7 +337,7 @@
 <p>When both User A and B are operating at the same time, this unique constraint obviously cannot be effective, and then the conflict around the meeting room remains.</p>
 <h3 id="Materialize-Conflicts-Correct-Solution"><a href="#Materialize-Conflicts-Correct-Solution" class="headerlink" title="Materialize Conflicts (Correct Solution)"></a>Materialize Conflicts (Correct Solution)</h3><p>To solve such phantom reads, the developer must use some tricks to reveal conflicts hidden under the same table.</p>
 <p>One way is to create a new table and pre-fill it with data to act as a coordinator for simultaneous operations. In the case of this meeting room system, we can create a table <code>time_slots</code> that lists all time slots in advance as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*LcWy2cRfEA9gzfKpE6DkWA.png"></p>
+<p><img alt="Materialize Conflicts (Correct Solution)" src="https://cdn-images-1.medium.com/max/800/1*LcWy2cRfEA9gzfKpE6DkWA.png"></p>
 <p>When the meeting room is to be reserved, we not only execute <code>SELECT</code> on the original <code>booking</code>, but also <code>SELECT</code> on <code>time_slots</code>, and we can add <code>FOR UPDATE</code> because the data already exists. It is worth noting that the new <code>SELECT FOR UPDATE</code> is executed before the original <code>SELECT</code>.</p>
 <p>In that case, when the expected time slots of two simultaneous users overlap, they will be blocked by the exclusive lock and become one after the other, and the latter will fail directly because it sees the result of the previous completion.</p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>I have to say such a solution is difficult and not intuitive. However, in order not to sacrifice performance when using MySQL, the isolation level is not configured to be <em>Serializable</em>, which means complexity must be traded off for performance during execution.</p>
@@ -412,7 +412,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

@@ -296,7 +296,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/implementing-api-versioning-904ac4527766">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h4 id="Emulating-Shopify’s-API-Versioning-Strategy"><a href="#Emulating-Shopify’s-API-Versioning-Strategy" class="headerlink" title="Emulating Shopify’s API Versioning Strategy"></a>Emulating Shopify’s API Versioning Strategy</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*jwutXmLGWKadg8Gl"></p>
+<h4 id="Emulating-Shopify’s-API-Versioning-Strategy"><a href="#Emulating-Shopify’s-API-Versioning-Strategy" class="headerlink" title="Emulating Shopify’s API Versioning Strategy"></a>Emulating Shopify’s API Versioning Strategy</h4><p><img alt="Implementing API Versioning" src="https://cdn-images-1.medium.com/max/800/0*jwutXmLGWKadg8Gl"></p>
 <p>For a public API to be called by a user, it is common practice to use versioning to control the impact. For example, when a user calls an API and expects certain results, a change in the API’s interface or behavior can cause unpredictable risks for the caller. Therefore, in practice, the original API will be tuned to version 1, and the modified API to version 2.</p>
 <p>Users can be sure that calling the original version 1 API will not cause any problems, and the service providing the API can continue to iterate on the functionality, both sides of the development cycle can be independent of each other. Of course, maintaining two sets of APIs increases the maintenance effort for the service provider, so APIs have a lifecycle and don’t live forever.</p>
 <p>In the case of the AWS services, the APIs called by the SDK have a version number (named by date), so it is recommended to specify the version of the used API in the production environment.</p>
@@ -315,7 +315,7 @@
 <p>How to implement such a versioning mechanism? This article provides a possible approach.</p>
 <h3 id="Implementation-approach"><a href="#Implementation-approach" class="headerlink" title="Implementation approach"></a>Implementation approach</h3><p>The full source is in the following repo.</p>
 <p>The overall implementation architecture is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*MxyBZHS2MCui3vduhtm3wQ.png"></p>
+<p><img alt="Implementation approach" src="https://cdn-images-1.medium.com/max/800/1*MxyBZHS2MCui3vduhtm3wQ.png"></p>
 <p>All three services implement two URIs: <code>/hello</code> and <code>/hi</code>, which just print the URI with a version number.</p>
 <p>For users, to call the corresponding service, they just put a prefix in front of the URI, e.g. <code>curl http://localhost/v2/hello</code> would print out</p>
 <blockquote>
@@ -337,7 +337,7 @@
 <li>&#x2F;v3&#x2F;hello</li>
 </ul>
 <p>Creating three versions of the API directly instead of adding a prefix to the API through the gateway is not recommended. If you don’t physically isolate them, it adds a lot of development overhead, as in the following real-world example.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*TGLKfqn1R6kLdOURKkjuWw.png"></p>
+<p><img alt="Conclusion" src="https://cdn-images-1.medium.com/max/800/1*TGLKfqn1R6kLdOURKkjuWw.png"></p>
 <p>When we need to modify the behavior of the common lib, it will inevitably affect <code>v1</code>, which makes it difficult to iterate on the functionality, and also introduces risk to the user.</p>
 <p>Therefore, isolation at the physical level is more controllable than isolation at the logical level. This article provides a possible approach, but there are many other implementations that can achieve the same result, so feel free to share them with me.</p>
 <blockquote>
@@ -406,7 +406,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

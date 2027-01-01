@@ -298,7 +298,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/combine-domain-driven-design-and-databases-747fa36ec642">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Explain-combining-Domain-Driven-Design-and-Databases"><a href="#Explain-combining-Domain-Driven-Design-and-Databases" class="headerlink" title="Explain combining Domain-Driven Design and Databases"></a>Explain combining Domain-Driven Design and Databases</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*BhHrlHoJcl3Heg5A.png"></p>
+<h3 id="Explain-combining-Domain-Driven-Design-and-Databases"><a href="#Explain-combining-Domain-Driven-Design-and-Databases" class="headerlink" title="Explain combining Domain-Driven Design and Databases"></a>Explain combining Domain-Driven Design and Databases</h3><p><img alt="Explain combining Domain-Driven Design and Databases" src="https://cdn-images-1.medium.com/max/800/0*BhHrlHoJcl3Heg5A.png"></p>
 <p>A while ago, we explained <a target="_blank" rel="noopener" href="https://betterprogramming.pub/how-to-design-in-clean-architecture-way-part-2-8524e76f2720">how to design software in a clean architecture way</a>. At that time, although we provided the design and implementation of the domain objects and also implemented the unit tests, we did not describe how to integrate with the database.</p>
 <p>Therefore, this article will present another example of how domain-driven design and database can be put together. Next, we will provide a real-world design of a common street-level gashapon store with a MySQL database.</p>
 <h3 id="User-Stories"><a href="#User-Stories" class="headerlink" title="User Stories"></a>User Stories</h3><p>As we’ve done before, we start by describing the user story, and we understand our needs through that story.</p>
@@ -322,7 +322,7 @@
 <p>In the user story, we mentioned that we will model a gashapon machine and a gacha. So the <code>machine</code> in this example code is the gashapon machine, which provides both <code>pop</code> and <code>refill</code> methods. On the other hand, gachas are a list with <code>gacha</code> in it.</p>
 <p>Before we go any further, there is one very important thing that must be stated. Both the <code>pop</code> and <code>refill</code> methods must be atomic. To avoid racing conditions, both methods must be atomic and cannot be preempted, while there will be multiple users drawing simultaneously.</p>
 <h3 id="Database-Modeling"><a href="#Database-Modeling" class="headerlink" title="Database Modeling"></a>Database Modeling</h3><p>We already have <code>machine</code> and <code>gacha</code>, and these two objects are very simple for developers who are familiar with object-oriented programming, but how should they be integrated with the database?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*Q00QHD27370wmhWN.png"></p>
+<p><img alt="Database Modeling" src="https://cdn-images-1.medium.com/max/800/0*Q00QHD27370wmhWN.png"></p>
 <p>As mentioned in the book <em>Patterns of Enterprise Application Architecture</em>, there are three options to describe the domain logic on the database.</p>
 <ol>
 <li>Transaction Script</li>
@@ -333,7 +333,7 @@
 <p>With <em>Transaction Script</em>, access to the database is spread all over the source code, making it almost impossible to manage when the application grows larger. On the other hand, <em>Domain Model</em> is too complex, as it creates a specific instance for each row of the table, which is very complicated in terms of implementation atomic operations. So I chose the compromise <em>Table Module</em> as the public interface to interact with the database.</p>
 <p>Take the above <code>machine</code> as an example.</p>
 <p>Since we have finished building the domain object, let’s define the schema of the table <code>GachaTable</code>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*slvDrZSNgDq2fLp-Rv0v9g.png"></p>
+<p><img alt="Database Modeling" src="https://cdn-images-1.medium.com/max/800/1*slvDrZSNgDq2fLp-Rv0v9g.png"></p>
 <p>In the table, we can see there are two machines, one with the theme <em>Jurassic Park</em> and the other <em>Ice Age</em>, both of which have two individual gachas. The Jurassic Park machine looks like three, but one has actually been drawn already.</p>
 <p><code>Gacha</code>’s domain model is straightforward, which is <code>gacha_id</code> or more detailed, which may be the theme plus items, such as: Jurassic Park and T-Rex.</p>
 <p>A more interesting topic to discuss is <code>machine</code>. <code>machine</code> needs to define several attributes. First, it should be able to specify an id in the constructor, and second, there are two atomic methods, <code>pop</code> and <code>refill</code>. We will focus on these two methods in the following sections.</p>
@@ -347,13 +347,13 @@
 
 <p>Is that all? No, not really.</p>
 <p>This problem occurs when both users draw <code>n</code>, but there are not enough <code>n</code> gachas to draw.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*7cfbBcXTSNYVrSPhgTgA0A.png"></p>
+<p><img alt="Atomic Refill" src="https://cdn-images-1.medium.com/max/800/1*7cfbBcXTSNYVrSPhgTgA0A.png"></p>
 <p>The sequential diagram above shows when A and B draw at the same time, A will draw <code>r</code> gachas and B will not, as we expected. However, both A and B will <code>refill</code> together, resulting in the same batch of gachas being filled twice.</p>
 <p>Usually, this does not cause any major problems. Because we arrange the <code>pop</code> by sequence number, we can guarantee that the second batch will be drawn only after the first batch is drained. But if we want to change the item, then the new items will be released later than we expected.</p>
 <p>On the other hand, two people are refilling at the same time so the redundancy becomes twice as much, and if the system has a very large number of simultaneous users, then the redundancy may become several times as much and take up a lot of resources.</p>
 <p>How to solve this problem? In the article <a target="_blank" rel="noopener" href="https://betterprogramming.pub/solve-phantom-read-in-mysql-a1c85f9a8c56">Solving Phantom Reads in MySQL</a>, it is mentioned that we can materialize conflicts. In other words, we add an external synchronization mechanism to mediate all concurrent users.</p>
 <p>In this example, we can add a new table, <code>MachineTable</code>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*WeEyK9FEAwIzvSuKRlT85Q.png"></p>
+<p><img alt="Atomic Refill" src="https://cdn-images-1.medium.com/max/800/1*WeEyK9FEAwIzvSuKRlT85Q.png"></p>
 <p>This table also allows the original <code>machine_id</code> of <code>GachaTable</code> to have an additional foreign key reference target. When we do <code>refill</code>, we have to lock this machine first before we can update it.</p>
 <figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">START</span> TRANSACTION;  </span><br><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> MachineTable <span class="keyword">WHERE</span> machine_id <span class="operator">=</span> <span class="number">1</span> <span class="keyword">FOR</span> <span class="keyword">UPDATE</span>;  </span><br><span class="line"><span class="keyword">SELECT</span> <span class="built_in">COUNT</span>(<span class="operator">*</span>) <span class="keyword">FROM</span> GachaTable <span class="keyword">WHERE</span> machine_id <span class="operator">=</span> <span class="number">1</span> <span class="keyword">AND</span> is_drawn <span class="operator">=</span> <span class="literal">false</span>;  </span><br><span class="line">if <span class="operator">!</span>cnt:  </span><br><span class="line">    <span class="keyword">for</span> gacha <span class="keyword">in</span> newGachaPackage():  </span><br><span class="line">        <span class="keyword">INSERT</span> <span class="keyword">INTO</span> GachaTable <span class="keyword">VALUES</span> $&#123;gacha&#125;;  </span><br><span class="line">      </span><br><span class="line"><span class="keyword">COMMIT</span>;</span><br></pre></td></tr></table></figure>
 
@@ -444,7 +444,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

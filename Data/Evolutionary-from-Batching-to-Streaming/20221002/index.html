@@ -35,8 +35,8 @@
 <meta property="article:modified_time" content="2022-10-02T16:48:20.000Z">
 <meta property="article:author" content="CT Wu">
 <meta property="article:tag" content="Streaming">
-<meta property="article:tag" content="Evolution">
 <meta property="article:tag" content="Batching">
+<meta property="article:tag" content="Evolution">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://cdn-images-1.medium.com/max/800/0*iQy2PLCpXZfqodgR">
 
@@ -298,7 +298,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/evolutionary-from-batching-to-streaming-7a9a7942922">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h4 id="Start-from-a-small-step"><a href="#Start-from-a-small-step" class="headerlink" title="Start from a small step"></a>Start from a small step</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*iQy2PLCpXZfqodgR"></p>
+<h4 id="Start-from-a-small-step"><a href="#Start-from-a-small-step" class="headerlink" title="Start from a small step"></a>Start from a small step</h4><p><img alt="Evolutionary from Batching to Streaming" src="https://cdn-images-1.medium.com/max/800/0*iQy2PLCpXZfqodgR"></p>
 <p>Last time we talked about the <a target="_blank" rel="noopener" href="https://lazypro.medium.com/evolutionary-data-infrastructure-4ddce2ec8a7e">evolution of the data infrastructure</a>, the whole evolution process is as follows.</p>
 <ul>
 <li>Stage 0: None</li>
@@ -312,12 +312,12 @@
 <p>In fact, a product that is already on production environment not make such a drastic change, but would choose an incremental migration process instead.</p>
 <p>Therefore, in this article, we will explain in detail how the migration from stage 1 to stage 2 will work in practice.</p>
 <h3 id="Stage-1-Batching"><a href="#Stage-1-Batching" class="headerlink" title="Stage 1: Batching"></a>Stage 1: Batching</h3><p>Let’s review the batch architecture again.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*VFCOm1n2s2IvBz_LI95seg.png"></p>
+<p><img alt="Stage 1: Batching" src="https://cdn-images-1.medium.com/max/800/1*VFCOm1n2s2IvBz_LI95seg.png"></p>
 <p>Under this architecture, we have a batch processing role responsible for archiving data from various services to the data warehouse. And batch processing also performs data pre-processing to generate structured data for accelerated analysis purposes.</p>
 <p>However, in order to support real-time analytics, we knew from the previous article that we had to introduce a streaming architecture, but at the same time we wanted to leave the original analytics functionality as is.</p>
 <p>In other words, it was necessary to add additional real-time analytics capabilities while maintaining the existing architecture and functionality.</p>
 <p>So, let’s start trying to add streaming architecture.</p>
-<h3 id="Stage-1-5-Batching-Streaming"><a href="#Stage-1-5-Batching-Streaming" class="headerlink" title="Stage 1.5: Batching + Streaming"></a>Stage 1.5: Batching + Streaming</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*-44jMZyW1Fb-yWb6q_Ihdw.png"></p>
+<h3 id="Stage-1-5-Batching-Streaming"><a href="#Stage-1-5-Batching-Streaming" class="headerlink" title="Stage 1.5: Batching + Streaming"></a>Stage 1.5: Batching + Streaming</h3><p><img alt="Stage 1.5: Batching + Streaming" src="https://cdn-images-1.medium.com/max/800/1*-44jMZyW1Fb-yWb6q_Ihdw.png"></p>
 <p>In the previous article, we took an aggressive approach by simply dropping batch processing and replacing it with streaming. This would make the architecture simple, but comes at the cost of a complete rewrite of all the analysis, since the data from streaming is not in the same format as the data from batch processing.</p>
 <p>Therefore, we add an extra 1.5 stage to allow batch and streaming to coexist for a while until we could change the analysis framework to use streaming data sources for all subsequent analyses.</p>
 <p>The advantage of this is of course that we don’t need to do a Big Bang.</p>
@@ -328,7 +328,7 @@
 <p>Therefore, although there is a 1.5 stage, it is important to realize that this is only a transition period and should not be considered as a solution.</p>
 <h3 id="Stage-2-Streaming"><a href="#Stage-2-Streaming" class="headerlink" title="Stage 2: Streaming"></a>Stage 2: Streaming</h3><p>Once we have a transition period, we can evolve more smoothly from batch processing to streaming processing. In the previous stage, we will gradually move all the functionality from batch processing to streaming processing.</p>
 <p>At the end, it’s just easier to take away the batch processing.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*ZIln13MG_xNyiLiT10GurA.png"></p>
+<p><img alt="Stage 2: Streaming" src="https://cdn-images-1.medium.com/max/800/1*ZIln13MG_xNyiLiT10GurA.png"></p>
 <p>But as I stated in <a target="_blank" rel="noopener" href="https://lazypro.medium.com/evolutionary-data-infrastructure-4ddce2ec8a7e">my previous article</a>, batch processing still has its value, so even if it is taken out of the main data pipeline, we will still have batch processing there.</p>
 <p>It will just change from being the primary data producer to a secondary one, regularly reorganizing the data in the data warehouse to improve data utilization. Of course, batch processing can also be used to move out-of-date data from the data warehouse to cold storage, further saving storage costs.</p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>The whole evolutionary process should be smooth and gradual.</p>
@@ -369,8 +369,8 @@
 
           <div class="post-tags">
               <a href="/tags/Streaming/" rel="tag"># Streaming</a>
-              <a href="/tags/Evolution/" rel="tag"># Evolution</a>
               <a href="/tags/Batching/" rel="tag"># Batching</a>
+              <a href="/tags/Evolution/" rel="tag"># Evolution</a>
           </div>
 
         
@@ -406,7 +406,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

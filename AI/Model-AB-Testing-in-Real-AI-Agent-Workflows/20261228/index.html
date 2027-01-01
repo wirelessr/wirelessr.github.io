@@ -299,35 +299,35 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/model-a-b-testing-in-real-ai-agent-workflows-2e8a76a580eb">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<p><img src="https://miro.medium.com/v2/resize:fit:700/1*y3v41RhleHzBZTC0HHStRQ.png"></p>
+<p><img alt="Model A/B Testing in Real AI Agent Workflows" src="https://miro.medium.com/v2/resize:fit:700/1*y3v41RhleHzBZTC0HHStRQ.png"></p>
 <p>Originally written in Chinese by the author; translated into English with AI assistance and edited by the author.</p>
 <p>In <a target="_blank" rel="noopener" href="https://lazypro.medium.com/why-code-controlled-ai-workflows-beat-skills-6eb08072d432">my last post</a>, I talked about one benefit of building a custom workflow pipeline instead of relying on one giant skill: we can A&#x2F;B test models.</p>
 <p>I don’t really trust the benchmark scores model providers publish. They are exams the vendors wrote themselves, run in scenarios they picked. At best they are a rough reference. The scores don’t reflect what happens in a real workflow. If we want to know whether switching models makes things faster, better, or cheaper, we have to test it in our own workflow, under real conditions.</p>
 <p>Take Amazon’s Ergo-1.0. It usually gets compared against Kimi K3.1 Pro, and most of the published numbers show Ergo much faster and much cheaper than Kimi. That does not match what I see day to day. So I ran an A&#x2F;B test on my real workflow to verify.</p>
 <h2 id="The-A-B-Testing-Framework"><a href="#The-A-B-Testing-Framework" class="headerlink" title="The A&#x2F;B Testing Framework"></a>The A&#x2F;B Testing Framework</h2><p><a target="_blank" rel="noopener" href="https://lazypro.medium.com/how-to-build-custom-ai-agent-workflows-592603d2a147">Earlier</a> we broke down how a workflow is really just a combination of countless nodes and edges. A node takes an input, does something with it, and returns an output.</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:700/1*nSyWP_rml3Amff6d3_xT2g.png"></p>
+<p><img alt="The A/B Testing Framework" src="https://miro.medium.com/v2/resize:fit:700/1*nSyWP_rml3Amff6d3_xT2g.png"></p>
 <p>In other words, a node is an action, a piece of logic, a role that actually does the work. And the node is exactly what we want to evaluate: does swapping the model make it better?</p>
 <p>Because a node is naturally a black box, input in and output out, we can wrap a framework around it. The framework checks whether the same input produces different outputs, and how efficiently the node runs.</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:700/1*dKg50_2Z_N3MialtSdoZUg.png"></p>
+<p><img alt="The A/B Testing Framework" src="https://miro.medium.com/v2/resize:fit:700/1*dKg50_2Z_N3MialtSdoZUg.png"></p>
 <p>To keep daily work untouched, we can borrow LaunchDarkly’s approach and run the model comparison behind the scenes. Model 1, our original choice, still produces the real result, and the workflow runs exactly as before.</p>
 <p>Internally, though, we also produce Model 2’s output. Now we have both sides to compare: one result from the existing model, one from the new model. We can also record how many tokens each used and how long each took.</p>
 <p>Time and tokens are cut and dried. They are just numbers. Quality is the hard part. Doing that by hand is a huge amount of work. Traditional supervised learning needed a crowd of people labeling good and bad.</p>
 <p>These days, we can hand that job to a model. So my evaluation framework is itself a custom workflow.</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:700/1*9h9Kj6D12iyYHMOAJ6IQJg.png"></p>
+<p><img alt="The A/B Testing Framework" src="https://miro.medium.com/v2/resize:fit:700/1*9h9Kj6D12iyYHMOAJ6IQJg.png"></p>
 <p>I turn each input and output into a pair and send them to GPT and Claude for scoring. I never tell them which models they are judging. Every result is shuffled for blind review, and only at the end do I link the scores back to the models. That keeps it fair. All they see are input-output combinations, and they decide which one did better.</p>
 <h2 id="The-Results"><a href="#The-Results" class="headerlink" title="The Results"></a>The Results</h2><p>I evaluated the three open-source models I use most: Ergo-1.0, Kimi K3.1 Pro, and DeepSeek 4.1 Flash.</p>
 <p>Here are the results.</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:700/1*sUDLeM2prV9PZek7VDeKKg.png"></p>
+<p><img alt="The Results" src="https://miro.medium.com/v2/resize:fit:700/1*sUDLeM2prV9PZek7VDeKKg.png"></p>
 <p>I’m not going to get into pricing here. Everyone gets different pricing, and since these are open-source models, some people run them locally anyway.</p>
 <p>The numbers above show what each model actually did on exactly the same amount of work. This is objective performance, not subjective scoring.</p>
 <p>Ergo needed the most turns to finish the same work, and it produced and consumed the most tokens. Kimi performed best.</p>
 <p>The subjective scores are below, but let me explain how to read them first. The workflow I used for this A&#x2F;B test is the distillation workflow I run regularly. My distillation is basically an ETL. It extracts valuable content from all my sessions, processes it, and outputs the result to either a skill or a knowledge base.</p>
 <p>The numbers and percentages show recall: given the same input, how much did the model judge worth extracting? We know higher recall usually means lower precision, so treat these scores as a subjective reference only.</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:700/1*hCCcfWXSpaNlUfDtnjxGtA.png"></p>
+<p><img alt="The Results" src="https://miro.medium.com/v2/resize:fit:700/1*hCCcfWXSpaNlUfDtnjxGtA.png"></p>
 <p>Kimi is a strict model. It sets a harsh bar for what counts as valuable, so its recall is lower than the other two.</p>
 <p>A similar pattern showed up in another workflow of mine.</p>
 <p>That workflow often runs an adversarial debate. One node proposes, another node objects, and a third node arbitrates. The arbiter node originally ran GLM-5.3. After A&#x2F;B testing Kimi K3.1 Pro in that seat, Kimi was clearly better, and stricter too.</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:700/1*zVfgTQxzhPRMG9viGskYJA.png"></p>
+<p><img alt="The Results" src="https://miro.medium.com/v2/resize:fit:700/1*zVfgTQxzhPRMG9viGskYJA.png"></p>
 <h2 id="Wrap-Up"><a href="#Wrap-Up" class="headerlink" title="Wrap Up"></a>Wrap Up</h2><p>This post is not about praising Kimi or bashing the others. It is about showing what it looks like when every behavior in a workflow can be compared and scored.</p>
 <p>Plenty of my nodes now run Kimi K3.1 Pro, because it beat the others in my own tests.</p>
 <p>But notice that I swap models node by node, not workflow by workflow. Swap the model for a whole workflow and you can’t tell what got better and what got worse. There are too many moving parts in between. Even if model B beats model A in the final result, how do we know which step won? Maybe model B lost 10 points in one place and won back 12 somewhere else. Could we swap just that middle piece?</p>
@@ -398,7 +398,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

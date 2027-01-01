@@ -320,7 +320,7 @@
 <li>Redis: Well, not really. We know Redis has the atomical operation due to the single-thread design. In addition, Redis has <code>MULTI</code> to execute multiple commands or <code>EVAL</code> to call the <code>Lua</code> script, so that Redis can perform lots of data changes at once. Moreover, Redis can use AOF to accomplish the data persistence. I have to say that Redis cannot support the transaction. Redis may leverage those mechanisms to solve part of the transaction stories; as a consequence, it does still not fully provide ACID.</li>
 </ul>
 <p>Let me summarize in a table:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*CguLyqdZJ8lNVqmxg-8xdA.png"></p>
+<p><img alt="Who has Transaction" src="https://cdn-images-1.medium.com/max/800/1*CguLyqdZJ8lNVqmxg-8xdA.png"></p>
 <h3 id="How-about-Distributed-Transaction"><a href="#How-about-Distributed-Transaction" class="headerlink" title="How about Distributed Transaction"></a>How about Distributed Transaction</h3><p>Alright, we have gone through the traditional transaction. Now, we can talk about the distributed transaction. In order to ease the problem scope, I will give a simple definition to the distributed transaction, that is, provide ACID across multiple homogeneous&#x2F;heterogeneous data sources. Here are few examples:</p>
 <ol>
 <li>Insert a row in one MySQL database, and insert another row into another MySQL database.</li>
@@ -332,14 +332,14 @@
 </blockquote>
 <h3 id="Simple-Design-but-Incorrect"><a href="#Simple-Design-but-Incorrect" class="headerlink" title="Simple Design but Incorrect"></a>Simple Design but Incorrect</h3><p>Okay, let’s quick look a basic design concept. We perform the transaction on each data source, if there is one of them failed, we rollback the previous tasks.</p>
 <p>Based on our simple design, there is an implementation on data source A, B and C like this:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*dYiSTnbVAO3P8caAVQVf1A.png"></p>
+<p><img alt="Simple Design but Incorrect" src="https://cdn-images-1.medium.com/max/800/1*dYiSTnbVAO3P8caAVQVf1A.png"></p>
 <p>The problem here is: after we commit the result to A, we are hard to perform rollback on A if B is failed.</p>
 <p>Even if we adopt the nested transaction, the problem is still not resolved like the following diagram:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*3ilS7E-5m3G370vJU2V2TA.png"></p>
+<p><img alt="Simple Design but Incorrect" src="https://cdn-images-1.medium.com/max/800/1*3ilS7E-5m3G370vJU2V2TA.png"></p>
 <p>According to the diagram below, we can see the same problem as the figure 1. We cannot rollback on C easily.</p>
 <h3 id="Two-phase-Commit-Protocol"><a href="#Two-phase-Commit-Protocol" class="headerlink" title="Two-phase Commit Protocol"></a>Two-phase Commit Protocol</h3><p>In the field of Microservice, this kind of problems are becoming common; hence, many protocols have been proposed to figure out the solution like <code>XA</code> and <code>SAGA</code>. Both <code>XA</code> and <code>SAGA</code> are based on the same theory, <code>2PC</code>, aka the two-phase commit protocol. I won’t dive into <code>2PC</code>, I will provide an introduction to explain its concept.</p>
 <p>There is a coordinator in the story, everyone want to perform the distributed transaction has to register(first commit) with it. The coordinator will poll every data source who participates in this transaction to get the permission. If there is any participant says no, the coordinator will reject the transaction request and perform rollback to every participant. If fortunately all data sources reply yes, the coordinator will response okay to the client. The client is able to perform the real commit(second commit) to the coordinator to proceed the process.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*ZsbogH53HuWUItiktCP1fA.png"></p>
+<p><img alt="Two-phase Commit Protocol" src="https://cdn-images-1.medium.com/max/800/1*ZsbogH53HuWUItiktCP1fA.png"></p>
 <p>See this, we can find out three problems:</p>
 <ol>
 <li>It is very time consuming. Client must wait for every data source agree his request, and then submit the real commit to them. Although this synchronization can ensure the strong consistency on data changes, we have to invest more time.</li>
@@ -353,7 +353,7 @@
 </ol>
 <p>Combine these two concepts, we can design our system now. We make every transaction be an event, if a client want to perform a distributed transaction which means the client emit an event to the event processor. The event processor receives a event and start to do transaction on those multiple data sources. After all tasks finish, the event can be mark as <code>DONE</code>, and the event processor can handle the next one. If there is a transaction cannot succeed on one of the data sources, we don’t mark this event <code>DONE</code>, so that the event processor will retry later. Due to the idempotence, the event can be processed more than once. Nevertheless, putting a retry limit is recommended.</p>
 <p>Let’s see the diagram to show the design flow:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*X--IGPY5ARQRsOG9oTwu3A.png"></p>
+<p><img alt="Eventually Consistency" src="https://cdn-images-1.medium.com/max/800/1*X--IGPY5ARQRsOG9oTwu3A.png"></p>
 <p>Perfect, as a result of the design concept, we can handle the distributed transaction correctly, and the data consistency will be kept eventually.</p>
 <p>Even though there is a queue in our design, in fact, you don’t need invoke a real queue in your system. There are many alternatives, e.g., store all events in a MySQL table having a column be the status. The core of this design is the event sourcing and the idempotence, you can accomplish them in what way you preferred.</p>
 <blockquote>
@@ -414,7 +414,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

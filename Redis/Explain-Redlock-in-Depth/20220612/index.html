@@ -297,7 +297,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/explain-redlock-in-depth-dba95c107102">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Explain-Redlock-in-Depth"><a href="#Explain-Redlock-in-Depth" class="headerlink" title="Explain Redlock in Depth"></a>Explain Redlock in Depth</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*pTqqpePHil02H4_x.jpg"></p>
+<h3 id="Explain-Redlock-in-Depth"><a href="#Explain-Redlock-in-Depth" class="headerlink" title="Explain Redlock in Depth"></a>Explain Redlock in Depth</h3><p><img alt="Explain Redlock in Depth" src="https://cdn-images-1.medium.com/max/800/0*pTqqpePHil02H4_x.jpg"></p>
 <p>Previously, I <a target="_blank" rel="noopener" href="https://betterprogramming.pub/redis-as-a-lock-are-you-sure-a870c9f22ad8">introduced two types of locks</a>, mutex locks and barriers, and I used Redis as an example to explain the differences between the two types of locks. Shortly after that, I received a reply saying that if you want to implement distributed locks, the Redis approach is not enough and you should refer to Redlock.</p>
 <p>Well, his opinion is basically right.</p>
 <p>Although Redlock is implemented through Redis, it can achieve a very high level of consistency and is one of the best paradigms for implementing distributed locking. However, Redlock has a very high cost behind it and is not suitable for all organizations and services.</p>
@@ -305,7 +305,7 @@
 <h3 id="Redis-is-not-reliable"><a href="#Redis-is-not-reliable" class="headerlink" title="Redis is not reliable"></a>Redis is not reliable</h3><p>Before getting started, I should emphasize that <a target="_blank" rel="noopener" href="https://towardsdev.com/data-persistence-in-redis-2780c11d1623">Redis persistence is unreliable, even with the most strict settings</a>.</p>
 <p>However, in a cluster environment, a <em>Master</em> may have a number of <em>Slave</em> redundancies. Is Redis still unreliable under these conditions? The answer is yes.</p>
 <p>In Redis implementation, data replication is performed by the background process, not the master thread, so when a client writes successfully, it does not mean the data is replicated successfully. One of the procedures leading to the problem is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*q4lBE0VJECydo6Uu-qoSww.png"></p>
+<p><img alt="Redis is not reliable" src="https://cdn-images-1.medium.com/max/800/1*q4lBE0VJECydo6Uu-qoSww.png"></p>
 <p>When Client 1 successfully locks via the original <em>Master</em>, but the <em>Master</em> dies before the data is replicated, then Client 2 can still successfully lock via the original <em>Slave</em> (the new <em>Master</em>).</p>
 <p>This is the reason why Redis clusters are still unreliable.</p>
 <h3 id="Redlock-Concept"><a href="#Redlock-Concept" class="headerlink" title="Redlock Concept"></a>Redlock Concept</h3><p>As we have seen, a single Redis is not reliable, even in a cluster of multiple Redis. So how do we use Redis to implement a reliable Redlock?</p>
@@ -316,7 +316,7 @@
 <p>The detailed process is written in the <a target="_blank" rel="noopener" href="https://redis.io/docs/reference/patterns/distributed-locks/">official Redis documentation on distributed locking</a>, so I’ll briefly describe the process below.</p>
 <p>Suppose our committee is composed of three Redis.</p>
 <p>The following is the process of successfully locking up and doing the task and unlocking successfully.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*9tbZXuVgSvt7di5l91ganQ.png"></p>
+<p><img alt="Redlock Concept" src="https://cdn-images-1.medium.com/max/800/1*9tbZXuVgSvt7di5l91ganQ.png"></p>
 <ol>
 <li>The client who wants to obtain the lock generates a globally unique ID, and the official document selects the system time to use.</li>
 <li>Try to use this ID to get the consent of all committee members. Use the command <code>SETNX</code> to do this.</li>
@@ -359,13 +359,13 @@
             <div class="popular-posts-title"><a href="/Redis/Cardinality-Counting-in-Redis/20211212/" rel="bookmark">Cardinality Counting in Redis</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
-            </li>
-            <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-2/20220710/" rel="bookmark">Consistency between Cache and Database, Part 2</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Redis/Data-Persistence-in-Redis/20211031/" rel="bookmark">Data Persistence in Redis</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
             </li>
         </ul>
 
@@ -408,7 +408,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

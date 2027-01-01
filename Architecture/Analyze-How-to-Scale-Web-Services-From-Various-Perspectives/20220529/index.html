@@ -305,7 +305,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/scaling-web-service-b391557a1134">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Analyzing-How-to-Scale-Web-Services-From-Various-Perspectives"><a href="#Analyzing-How-to-Scale-Web-Services-From-Various-Perspectives" class="headerlink" title="Analyzing How to Scale Web Services From Various Perspectives"></a>Analyzing How to Scale Web Services From Various Perspectives</h3><h4 id="Scaling-web-services"><a href="#Scaling-web-services" class="headerlink" title="Scaling web services"></a>Scaling web services</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*EyDbDI5Dq0SYCUj3.png"></p>
+<h3 id="Analyzing-How-to-Scale-Web-Services-From-Various-Perspectives"><a href="#Analyzing-How-to-Scale-Web-Services-From-Various-Perspectives" class="headerlink" title="Analyzing How to Scale Web Services From Various Perspectives"></a>Analyzing How to Scale Web Services From Various Perspectives</h3><h4 id="Scaling-web-services"><a href="#Scaling-web-services" class="headerlink" title="Scaling web services"></a>Scaling web services</h4><p><img alt="Analyzing How to Scale Web Services From Various Perspectives" src="https://cdn-images-1.medium.com/max/800/0*EyDbDI5Dq0SYCUj3.png"></p>
 <p>This article is an internal training for my team to explain to newcomers what are the practices and what are the aspects to consider when scaling a web service.</p>
 <p>The scaling mentioned in this article is divided into several different levels.</p>
 <ol>
@@ -318,23 +318,23 @@
 <p>In addition, there is another level of scaling that is not explained in detail in this article, feature scaling, but I will describe the concept of feature scaling a little bit at the end of the article.</p>
 <p>Next, let’s evolve our system step by step.</p>
 <h3 id="Bare-Metal"><a href="#Bare-Metal" class="headerlink" title="Bare Metal"></a>Bare Metal</h3><p>All products start with a single machine. For proof of concept, we take the simplest approach and put everything on the same box, perhaps the laptop at hand. Whether it’s a physical machine, a virtual machine, or a container, a single machine with everything you need on it is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*mJhaHQvfyy8c9Ol60oH6_A.png"></p>
+<p><img alt="Bare Metal" src="https://cdn-images-1.medium.com/max/800/1*mJhaHQvfyy8c9Ol60oH6_A.png"></p>
 <p>Users can use this basic service either through the web or through a mobile device. This machine contains the APIs for business logic and a database for data storage. This is where all projects begin and is the easiest to implement.</p>
 <p>When the concept has been successfully validated, the number of users will start to rise, easily exceeding the limit of what a single machine can handle. At this point, we choose to move the service from a laptop to a professional server in order to continue to verify that the project will continue to grow and not be a flash in the pan. The upgrade of hardware specifications is called vertical scaling, a.k.a. scale-up.</p>
 <p>However, even for professional servers, where hardware can be easily upgraded and swapped out, there are limits. The limit here is not only a physical limit, but also a budget limit. For example, a 1TB SSD drive is more than twice as expensive as a 512GB drive. The curve of increasing hardware costs is exponential.</p>
 <p>Therefore it is necessary to separate the components to make the cost more manageable, especially for the database, which is usually the most costly component.</p>
-<h3 id="Layered-Architecture"><a href="#Layered-Architecture" class="headerlink" title="Layered Architecture"></a>Layered Architecture</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*tPii5axH60TmS-tgbpKsyQ.png"></p>
+<h3 id="Layered-Architecture"><a href="#Layered-Architecture" class="headerlink" title="Layered Architecture"></a>Layered Architecture</h3><p><img alt="Layered Architecture" src="https://cdn-images-1.medium.com/max/800/1*tPii5axH60TmS-tgbpKsyQ.png"></p>
 <p>When we separate the database from the API, we are able to upgrade their hardware individually. From the original scale-up of a single machine to the scale-up of individual components.</p>
 <p>The hardware specifications of the database are usually very advanced, but the API ones are not. The main reason is that as the users grow, the API needs a stronger CPU to handle more traffic, but the rest of the resources are not as urgent. Upgrading CPUs runs into the same problem as hard drives, an exponentially increasing cost curve.</p>
 <p>In other words, it is much more cost effective to increase the number of CPUs than to increase the size of CPUs. So in order to handle the increased traffic, we usually adopt the strategy of increasing the number of APIs.</p>
-<h3 id="Horizontal-Scaling"><a href="#Horizontal-Scaling" class="headerlink" title="Horizontal Scaling"></a>Horizontal Scaling</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*Mo9aNau-KNDwL8OihumzGQ.png"></p>
+<h3 id="Horizontal-Scaling"><a href="#Horizontal-Scaling" class="headerlink" title="Horizontal Scaling"></a>Horizontal Scaling</h3><p><img alt="Horizontal Scaling" src="https://cdn-images-1.medium.com/max/800/1*Mo9aNau-KNDwL8OihumzGQ.png"></p>
 <p>In order to get the number of APIs to scale smoothly, we will need a new role to assign all incoming traffic, called load balancer. The load balancer assigns the traffic based on its algorithm, the common algorithms are RR (Round Robin) and LU (Least Used), but I suggest to go for the simplest one, RR, because the complex algorithm puts an extra load on the load balancer and makes it another kind of bottleneck.</p>
 <p>When the user’s usage changes, the number of APIs can be dynamically adjusted, for example, the number of APIs is increased when the usage goes up, which is called scale-out, and the opposite is called scale-in.</p>
 <p>So far, the APIs can be scaled up to handle the increasing traffic, but there is another bottleneck, the database, which can be found in the above diagram.</p>
 <p>When usage increases to a certain amount, a single database will not be able to handle it efficiently, resulting in an overall increase in response time. The result is a poor user experience and possibly even a failure of functionality. There are many articles on <a target="_blank" rel="noopener" href="https://uxplanet.org/how-page-speed-affects-web-user-experience-83b6d6b1d7d7">how page speed affects web user experience</a>, so I won’t go into detail here.</p>
 <p>In order to solve the database bottleneck, we would also like to have horizontal scaling of the database. However, unlike the stateless characteristic of APIs, databases are usually stateful and therefore cannot be simply scale-out.</p>
 <h3 id="Read-Write-Splitting"><a href="#Read-Write-Splitting" class="headerlink" title="Read Write Splitting"></a>Read Write Splitting</h3><p>To enable the database to be scaled horizontally, a common practice is called Read&#x2F;Write Splitting.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*YDcMMhDpJ-_9Bdc41HKCyA.png"></p>
+<p><img alt="Read Write Splitting" src="https://cdn-images-1.medium.com/max/800/1*YDcMMhDpJ-_9Bdc41HKCyA.png"></p>
 <p>First, we keep all writes to the same database entity to maintain the state of the database. Reads, on the other hand, are reads on entities that can scale horizontally. Keeping reads and writes split makes it easier to scale-out the database.</p>
 <p>When there are data updates, the primary is responsible for replicating the changes to each of the read entities. In this way, the read entities can be scaled out based on usage.</p>
 <p>This is seen in several common databases, such as MySQL Replication and MongoDB ReplicaSet.</p>
@@ -346,7 +346,7 @@
 <li>Content Delivery Network, CDN</li>
 </ol>
 <p>There are advantages and disadvantages to both approaches, which will be briefly analyzed below.</p>
-<h3 id="Read-aside-Cache"><a href="#Read-aside-Cache" class="headerlink" title="Read-aside Cache"></a>Read-aside Cache</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*H3N_CRqQsbbBNP28fgt-hQ.png"></p>
+<h3 id="Read-aside-Cache"><a href="#Read-aside-Cache" class="headerlink" title="Read-aside Cache"></a>Read-aside Cache</h3><p><img alt="Read-aside Cache" src="https://cdn-images-1.medium.com/max/800/1*H3N_CRqQsbbBNP28fgt-hQ.png"></p>
 <p>In addition to the original database, we put a cache aside. The whole process of reading is,</p>
 <ol>
 <li>first read the data from the cache.</li>
@@ -355,7 +355,7 @@
 </ol>
 <p>This is the most common scenario for caching. Depending on the nature of the data, different time to live, TTL will be set in the cached dataset.</p>
 <h3 id="CDN"><a href="#CDN" class="headerlink" title="CDN"></a>CDN</h3><p>Another caching practice is CDN.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*dMOjwBzvwMlyNzB2TzXrIA.png"></p>
+<p><img alt="CDN" src="https://cdn-images-1.medium.com/max/800/1*dMOjwBzvwMlyNzB2TzXrIA.png"></p>
 <p>Instead of building a cache, a new component is used and placed in front of the load balancer. When any read request comes in, the CDN first determines if there is already cached data based on the configured rules. If there is, the request will be replied directly. On the other hand, the request will follow the original process, and the data will be cached when the response passes through the CDN so that it can be replied directly next time.</p>
 <p>Compared with the read-aside cache, we can see from the diagram there are fewer lines in the CDN. Fewer lines means less complexity in application implementation and easier to achieve. After all, the CDN only needs to configure the rules and the application does not need to be changed at all.</p>
 <p>One potential problem with caching is the inconsistency of the data. When the data is updated in the database, if the TTL of the cache does not expire, the cached data will not be updated, and then the user may see the inconsistent result.</p>
@@ -366,7 +366,7 @@
 <li>Write through cache</li>
 </ol>
 <p>These two approaches are orthogonal and have completely different practical considerations and are difficult to compare with each other. Then, let’s analyze these two approaches.</p>
-<h3 id="Master-master-Replication"><a href="#Master-master-Replication" class="headerlink" title="Master-master Replication"></a>Master-master Replication</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*4843yOgJdM3nknRx80XbPA.png"></p>
+<h3 id="Master-master-Replication"><a href="#Master-master-Replication" class="headerlink" title="Master-master Replication"></a>Master-master Replication</h3><p><img alt="Master-master Replication" src="https://cdn-images-1.medium.com/max/800/1*4843yOgJdM3nknRx80XbPA.png"></p>
 <p>Although there is a corresponding database entity for each of the APIs in the above diagram, the APIs are not actually locked to a particular entity, depending on the database implementation in use and configuration.</p>
 <p>Comparing with read-write split, you will find both read and write can be executed on the same database entity. Writes on any database entity will be synchronized to other entities.</p>
 <p>A typical example of master-master replication is Cassandra, which is very scalable for writes and can support very large numbers of simultaneous writes. On the other hand, MySQL also supports master-master replication, but one major problem with MySQL master-master replication is its replication is performed asynchronously in the background, which sacrifices MySQL’s most important feature, consistency.</p>
@@ -374,20 +374,20 @@
 <p>Master-master replication is a technique that tolerates partition failure, so you can only choose between consistency and availability. In addition, MySQL can achieve consistent master-master replication with external frameworks, such as Galera Cluster, which in returns, creates long latency.</p>
 <p>Therefore, when choosing master-master replication to improve write performance, it is important to consider whether the usage scenario is appropriate. If you have to apply such a technique to MySQL, it would be better to switch to another database, e.g. Cassandra.</p>
 <p>However, changing the database is a huge effort. Is there a way to solve the write bottleneck without changing the database? Yes, through caching once again.</p>
-<h3 id="Write-through-Cache"><a href="#Write-through-Cache" class="headerlink" title="Write through Cache"></a>Write through Cache</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*PDEjfTJLYXx55BBKb3Nzrw.png"></p>
+<h3 id="Write-through-Cache"><a href="#Write-through-Cache" class="headerlink" title="Write through Cache"></a>Write through Cache</h3><p><img alt="Write through Cache" src="https://cdn-images-1.medium.com/max/800/1*PDEjfTJLYXx55BBKb3Nzrw.png"></p>
 <p>Before writing the data into the database by API, write all the data into the cache. After a period of time, the results of the cache are then written into the database in batches. By this way, a large number of write operations can be turned into a small number of batch operations, which can effectively reduce the load on the database.</p>
 <p>The read operation can also be like read-aside cache which reads from the cache first and then the database, so that on the one hand we can get the first update and on the other hand we can reduce the load on the database read.</p>
 <p>Write through cache is a completely different design pattern from master-master replication, which scales the database performance through architectural changes while keeping the original database. Although the application does not need to be modified by changing the database, writing through cache will also create additional complexity.</p>
 <p>We’ve covered how the entire web service deals with heavy traffic, from scale-up to scale-out, from API to database, but the story doesn’t end here. We have overcome the traffic problem, but when the volume of data in the database is very large, the performance of the database, both in terms of reads and writes, is seriously affected. Given the large volume of data, even a few reads can take up a huge amount of resources, which leads to database performance problems.</p>
 <h3 id="Sharding"><a href="#Sharding" class="headerlink" title="Sharding"></a>Sharding</h3><p>Since the amount of data is too large for a single database, it is sufficient to spread the data evenly across several database entities, which is the concept of sharding.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*3VbI4_XijMmJ_b-jSZQTDQ.png"></p>
+<p><img alt="Sharding" src="https://cdn-images-1.medium.com/max/800/1*3VbI4_XijMmJ_b-jSZQTDQ.png"></p>
 <p>Although there is only one database in each of the above clusters, all three of them are actually database clusters, and the mentioned read-write split or master-master replication can be applied. Furthermore, even though the APIs correspond to a database cluster individually, it does not mean that the APIs can only access specific clusters. For example, <code>API2</code> can also access <code>Cluster3</code>.</p>
 <p>Sharding is the technique of dividing a large dataset into several smaller datasets. By using pre-defined indexes such as shard key (MongoDB) or partition key (Cassandra), the data is distributed to the corresponding database entities. Thus, for an application, accessing a specific data will be in a specific database entity, and if the data is spread evenly enough, then the load of individual database entity is <code>1/N</code>, <code>N</code> being the number of clusters.</p>
 <p>Nevertheless, if the data is not spread out enough and is overly concentrated in one database, the meaning of sharding is lost, which is called a hot spot, and this will not only cause the performance to drop, but also the cost of redundant database. As I mentioned earlier, the cost of a database is high, and it would be very wasteful to have a redundant database.</p>
 <p>Once we have overcome the problem of scaling traffic and data volume, the next challenge is what to do when the task to be performed becomes large enough to affect the performance of the API and the database? The answer is to break up the task.</p>
 <h3 id="Messaging"><a href="#Messaging" class="headerlink" title="Messaging"></a>Messaging</h3><p>When the tasks running by the API become large, the response time of the API will be significantly affected. To reduce the response time of the API for large tasks, the most common approach is to perform synchronous tasks asynchronously, and sometimes even divide the large tasks into several smaller ones.</p>
 <p>The asynchronous approach has actually been mentioned in many of my previous articles, that is, the Event-Driven Architecture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*PoA_dF4nTmON98LB-U909Q.png"></p>
+<p><img alt="Messaging" src="https://cdn-images-1.medium.com/max/800/1*PoA_dF4nTmON98LB-U909Q.png"></p>
 <p>The API sends tasks to the message queue, which are executed by workers behind the queue. As the number of events grows, the number of workers can be scaled horizontally depending on the number of pending events.</p>
 <p>The details of the event-driven architecture are listed below, so I won’t dive into them in this article.</p>
 <ul>
@@ -397,7 +397,7 @@
 </ul>
 <p>Finally, when the project has been successful, the users are around the world. If the data center is located in the same place, then for areas that are physically far away, the delay will be noticeable, resulting in a decrease in user acceptance. So, how do we address the scalability of users?</p>
 <h3 id="Edge-Computing"><a href="#Edge-Computing" class="headerlink" title="Edge Computing"></a>Edge Computing</h3><p>Edge means to arrange the system as close to the user as possible for a good user experience.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*ZfFrkurRSLzkUctXTj8msw.png"></p>
+<p><img alt="Edge Computing" src="https://cdn-images-1.medium.com/max/800/1*ZfFrkurRSLzkUctXTj8msw.png"></p>
 <p>Therefore, for three distant regions, we can set up three different data centers to provide better efficiency for users in each region.</p>
 <p>Nevertheless, when we need to perform data analysis, we will always need data from all three regions. From a data analysis perspective, we need one logically unified database, not three physically independent databases.</p>
 <p>In other words, how to get the database as close to the user as possible and still have a unified entry point?</p>
@@ -438,10 +438,10 @@
             <div class="popular-posts-title"><a href="/Architecture/Scalability-vs-Elasticity/20220904/" rel="bookmark">Scalability vs. Elasticity</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/8-Ways-to-Crank-Up-Speed-in-Software-Development/20230927/" rel="bookmark">8個提昇軟體開發速度的妙方</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
+            <div class="popular-posts-title"><a href="/Architecture/8-Ways-to-Crank-Up-Speed-in-Software-Development/20230927/" rel="bookmark">8個提昇軟體開發速度的妙方</a></div>
             </li>
         </ul>
 
@@ -483,7 +483,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

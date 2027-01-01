@@ -296,15 +296,15 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://lazypro.medium.com/stop-ai-overthinking-save-api-token-costs-682b4298291e">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h2 id="Suppress-self-reflection-tokens-like-“Wait”-and-“Hmm”-to-lower-LLM-API-costs"><a href="#Suppress-self-reflection-tokens-like-“Wait”-and-“Hmm”-to-lower-LLM-API-costs" class="headerlink" title="Suppress self-reflection tokens like “Wait” and “Hmm” to lower LLM API costs"></a>Suppress self-reflection tokens like “Wait” and “Hmm” to lower LLM API costs</h2><p><img src="https://miro.medium.com/v2/resize:fit:700/1*UPocTmHCLafv5ks244n9zg.png"></p>
+<h2 id="Suppress-self-reflection-tokens-like-“Wait”-and-“Hmm”-to-lower-LLM-API-costs"><a href="#Suppress-self-reflection-tokens-like-“Wait”-and-“Hmm”-to-lower-LLM-API-costs" class="headerlink" title="Suppress self-reflection tokens like “Wait” and “Hmm” to lower LLM API costs"></a>Suppress self-reflection tokens like “Wait” and “Hmm” to lower LLM API costs</h2><p><img alt="Suppress self-reflection tokens like “Wait” and “Hmm” to lower LLM API costs" src="https://miro.medium.com/v2/resize:fit:700/1*UPocTmHCLafv5ks244n9zg.png"></p>
 <p>A lot of frontier models have dropped recently. I noticed a clear pattern while using models like GLM-5.3 and Opus 5. They start to sound like they are talking to themselves during reasoning. They constantly self-correct using high-frequency trigger words like “hmm,” “wait,” and “actually” to signal a pivot.</p>
 <p>The catch is that every output becomes longer and more expensive.</p>
 <p>Taking my own workload as an example, here is a comparison based on the frequency per 1k characters.</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:358/1*YQdh3h-ZT1etguqn_6m5Ig.png"></p>
+<p><img alt="Suppress self-reflection tokens like “Wait” and “Hmm” to lower LLM API costs" src="https://miro.medium.com/v2/resize:fit:358/1*YQdh3h-ZT1etguqn_6m5Ig.png"></p>
 <p>The numbers tell a clear story. “Wait” doubled, while “hmm” exploded by nearly 10x. We can see this shift in another set of numbers: the median reasoning length. The median reasoning length for GLM-5.2 was 948, but GLM-5.3 jumped to 2621.</p>
 <p>Simply put, these frontier models are not just more expensive per token. They also consume way more tokens.</p>
 <p>Let’s look at another breakdown. I analyzed the actual impact of each “hmm” and “wait.”</p>
-<p><img src="https://miro.medium.com/v2/resize:fit:496/1*RKZShZgOfRW-DK_UiClB2A.png"></p>
+<p><img alt="Suppress self-reflection tokens like “Wait” and “Hmm” to lower LLM API costs" src="https://miro.medium.com/v2/resize:fit:496/1*RKZShZgOfRW-DK_UiClB2A.png"></p>
 <p>When “hmm” appears, the semantic inversion ratio hits 57%. If a reasoning block contains three “hmm”s, the model is likely spinning its wheels in place.</p>
 <p>Here is an example. An agent might reason like this: “I checked the evidence provided by the user and found a pattern for option A. Hmm, wait, am I trusting that evidence too much? Actually, I haven’t verified it myself. Wait, the user probably ran tools to fetch results beforehand for my analysis. Hmm, but I should still run through it once myself. Wait, would that contaminate the evidence collection process? Hmm, actually I should keep verifying the feasibility of option A.”</p>
 <p>You can see how the agent enters a bizarre state of split personality dialectics after receiving an instruction. It talks to itself endlessly. Most of the time, it verifies the exact same point from different angles even when the answer is already obvious.</p>
@@ -404,7 +404,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

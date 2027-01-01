@@ -300,7 +300,7 @@
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-avoid-the-race-condition-and-the-negative-value-3f397b2b08e4">Medium</a>. Read it there to support the author.</p>
 </blockquote>
 <h3 id="How-to-avoid-the-race-condition-and-the-negative-value"><a href="#How-to-avoid-the-race-condition-and-the-negative-value" class="headerlink" title="How to avoid the race condition and the negative value"></a>How to avoid the race condition and the negative value</h3><h3 id="Scenario"><a href="#Scenario" class="headerlink" title="Scenario"></a>Scenario</h3><p>Suppose there is a table, <code>bank</code>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*tnO9dzAJol3qf9CGHvye6Q.png"></p>
+<p><img alt="Scenario" src="https://cdn-images-1.medium.com/max/800/1*tnO9dzAJol3qf9CGHvye6Q.png"></p>
 <p>Both A and B have 100, and A will transfer 70 dollars to B twice.</p>
 <h3 id="Simple-Design-Wire-after-Checking-Balance"><a href="#Simple-Design-Wire-after-Checking-Balance" class="headerlink" title="Simple Design: Wire after Checking Balance"></a>Simple Design: Wire after Checking Balance</h3><p>It would be like this in pseudo-code:</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">A_owned = `select money from bank where name = A`  </span><br><span class="line">B_owned = `select money from bank where name = B`  </span><br><span class="line">if A_owned &gt;= 70:  </span><br><span class="line">    `update bank set money = A_owned - 70 where name = A`  </span><br><span class="line">    `update bank set money = B_owned + 70 where name = B`</span><br></pre></td></tr></table></figure>
@@ -312,7 +312,7 @@
 </ol>
 <p>Let’s watch these two issues separately.</p>
 <p>The root cause of the first issue is that if <code>A</code> initiates two transfers at the same time, both of the two times <code>A_owned</code> would be 100. We introduce this situation in time-series diagram below:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*DHssXlZjCzpLyo7XsxhMGA.png"></p>
+<p><img alt="Simple Design: Wire after Checking Balance" src="https://cdn-images-1.medium.com/max/800/1*DHssXlZjCzpLyo7XsxhMGA.png"></p>
 <p>Finally, the <code>A</code>’s balance will become 30. This is the classic race condition. How to solve it?</p>
 <h3 id="Solution-of-Race-Condition"><a href="#Solution-of-Race-Condition" class="headerlink" title="Solution of Race Condition"></a>Solution of Race Condition</h3><p>In order to solve the race condition, there are three ways:</p>
 <ol>
@@ -338,15 +338,15 @@
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">start transaction  </span><br><span class="line">A_owned = `select money from bank where name = A for update`  </span><br><span class="line">if A_owned &gt;= 70:  </span><br><span class="line">    `update bank set money = A_owned - 70 where name = A`  </span><br><span class="line">commit</span><br></pre></td></tr></table></figure>
 
 <p>By using <code>for update</code>, it can acquire an exclusive lock on the desired row. If another transaction with the same row entered, it must wait for the lock released. The working flow is like below:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*nxZSMf4aCpfj-EZrZOgYFg.png"></p>
+<p><img alt="Transaction plus Lock" src="https://cdn-images-1.medium.com/max/800/1*nxZSMf4aCpfj-EZrZOgYFg.png"></p>
 <p>From the diagram above, we can know <code>A2</code> gets the value after <code>A1</code> has been finished. In addition, <code>A2</code> gets 30 which is not enough to the transfer, thus, <code>A2</code> finishes its job without doing anything.</p>
 <h3 id="Version-Scheme"><a href="#Version-Scheme" class="headerlink" title="Version Scheme"></a>Version Scheme</h3><p>This approach is much more complicated than the two mentioned. We have to alter table to add a new column, version, to record the changes.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*jjYRowyytXF7j1xXSCvh8g.png"></p>
+<p><img alt="Version Scheme" src="https://cdn-images-1.medium.com/max/800/1*jjYRowyytXF7j1xXSCvh8g.png"></p>
 <p>Before updating data, we have to retrieve the version first then update the row on the specific version. The code is like:</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">A_owned, old_ver = `select money, version from bank where name = A`  </span><br><span class="line">if A_owned &gt;= 70:  </span><br><span class="line">    `update bank set money = 30, version = version + 1 where name = A and version = old_ver`</span><br></pre></td></tr></table></figure>
 
 <p>Updating data and comparing the version must be executed simultaneously; otherwise, the operation will be failed. Let’s explain with a time-series diagram:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*zgufdP08vjr-cYzFExbbAQ.png"></p>
+<p><img alt="Version Scheme" src="https://cdn-images-1.medium.com/max/800/1*zgufdP08vjr-cYzFExbbAQ.png"></p>
 <p>After <code>A1</code> updates the row, the database returns 1 means there is one row affected, i.e., it updated successfully. But, <code>A2</code> gets 0; in other words, no row is updated.</p>
 <h3 id="To-Sum-Up"><a href="#To-Sum-Up" class="headerlink" title="To Sum Up"></a>To Sum Up</h3><p>We know there are three approaches to solve the race condition from the above introduction. However, the cost of the version scheme is too high, and the performance of the transaction plus lock is too poor. We really don’t need the heavy synchronization like the exclusive lock on an essential operation.</p>
 <p>The atomic update is a better solution to apply to most use cases. Although we will no longer lose updates, negative values may still occur. Because the money is deducted 70 twice, the money is turned into -40 which is not allowed.</p>
@@ -424,7 +424,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

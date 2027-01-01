@@ -323,12 +323,12 @@
 <h1 id="Shopify-Shard-Balancing"><a href="#Shopify-Shard-Balancing" class="headerlink" title="Shopify Shard Balancing"></a>Shopify Shard Balancing</h1><p>Shopify是一個提供網店服務的SaaS公司，商家可以在Shopify輕易的建立一個屬於自己的網店。而Shopify為了應對來自各個商家的流量，因此將商家分群並為各群建立一個獨立的環境，稱為Pod(與K8s的Pod不同)。</p>
 <p>在理解Shopify的分片平衡前，首先要先知道Shopify的分片組成。</p>
 <p>根據Shopify在2018釋出來的<a target="_blank" rel="noopener" href="https://shopify.engineering/a-pods-architecture-to-allow-shopify-to-scale">技術文件</a>，我們可以知道他們將網店所需要用到的基礎架構都放進一個Pod裡，包含Cron、Redis、Memcache和MySQL。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/articles/Screen_Shot_2018-03-02_at_2.29.48_PM.png?format=webp&v=1520019046&width=1024"></p>
+<p><img alt="Shopify如何處理大促？" src="https://cdn.shopify.com/s/files/1/0779/4361/articles/Screen_Shot_2018-03-02_at_2.29.48_PM.png?format=webp&v=1520019046&width=1024"></p>
 <p>當店家存取自己的網店時，透過NGINX將流量轉移至正確的Pod。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image2.png?format=webp&v=1632504930"></p>
+<p><img alt="Shopify如何處理大促？" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image2.png?format=webp&v=1632504930"></p>
 <p>當所有店家流量都差不多時，這樣的策略可以有效的攤提全站流量，並為每個店家提供差不多的使用體驗，但若是同一個Pod內的某間店擁有超高流量，那就會產生<a href="ttps://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor">Noisy Neighbor</a>。</p>
 <p>因此Shopify會監控每個Pod的用量，並且根據分片策略進行再平衡(Rebalancing)。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image7.png?format=webp&v=1632504930"></p>
+<p><img alt="Shopify如何處理大促？" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image7.png?format=webp&v=1632504930"></p>
 <p>但這有兩個問題要解決：</p>
 <ol>
 <li>哪間店應該被放到哪個Pod？</li>
@@ -351,7 +351,7 @@
 <li>吞吐量：即便是搬遷過程依然要保持合理的效能，也不能對底層造成不必要的壓力。</li>
 </ul>
 <p>為了更好解釋搬遷過程，用一個實際例子比較容易理解。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image4.png?format=webp&v=1632504930"></p>
+<p><img alt="Shopify如何處理大促？" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image4.png?format=webp&v=1632504930"></p>
 <p>我們希望把<em>XIAOLI’s XYLOPHONES</em>從Pod 1遷移至Pod 2。</p>
 <p>整個搬遷過程會經過三個步驟。</p>
 <ol>
@@ -361,23 +361,23 @@
 </ol>
 <h2 id="步驟1：拷貝MySQL"><a href="#步驟1：拷貝MySQL" class="headerlink" title="步驟1：拷貝MySQL"></a>步驟1：拷貝MySQL</h2><p>要執行MySQL的拷貝，Shopify使用一個自研的開源工具：<a target="_blank" rel="noopener" href="https://github.com/Shopify/ghostferry">Ghostferry</a>。</p>
 <p>拷貝MySQL分成兩個動作，批次拷貝和拼接binlog。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image3.png?format=webp&v=1632504930"></p>
+<p><img alt="步驟1：拷貝MySQL" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image3.png?format=webp&v=1632504930"></p>
 <p>首先是批次拷貝，目的是為了快速讓目標資料庫能夠跟上源資料庫。Ghostferry可以提供跨資料庫的交易(transaction)，其中，為了避免在拷貝的過程中源資料又被修改導致資料遺失或毀損，Ghostferry會使用MySQL的互斥鎖(<code>SELECT ... FOR UPDATE</code>)來阻擋更新。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image8.png?format=webp&v=1632504930"></p>
+<p><img alt="步驟1：拷貝MySQL" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image8.png?format=webp&v=1632504930"></p>
 <p>同時，拷貝的過程Ghostferry也會追蹤源資料庫的binlog並在目標資料庫重放，以確保不會有任何更新被遺漏。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image9.png?format=webp&v=1632504930"></p>
+<p><img alt="步驟1：拷貝MySQL" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image9.png?format=webp&v=1632504930"></p>
 <p>為了提昇效能，Ghostferry可以平行執行以便一次拷貝數張表，並且Ghostferry是背景執行因此不會影響網店的線上服務。</p>
 <h2 id="步驟2：原Pod斷流"><a href="#步驟2：原Pod斷流" class="headerlink" title="步驟2：原Pod斷流"></a>步驟2：原Pod斷流</h2><p>當批次拷貝結束，依然會持續複製binlog，使目標資料庫與源資料庫可以同步。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image11.png?format=webp&v=1632504930"></p>
+<p><img alt="步驟2：原Pod斷流" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image11.png?format=webp&v=1632504930"></p>
 <p>當Ghostferry確定兩邊數據已經足夠接近，切換不會導致太大延遲的時候，就會讓源資料庫不再接受新的請求同時啟動斷流，這個網店的請求以及非同步任務無法再寫資料進源資料庫。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image10.png?format=webp&v=1632504929"></p>
+<p><img alt="步驟2：原Pod斷流" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image10.png?format=webp&v=1632504929"></p>
 <p>會有這樣的限制是因為要完全避免資料遺失，所以必須得讓所有的寫入暫停下來。作法是在應用程式端設計一個讀寫鎖，只要寫鎖沒有上，讀鎖就可以無限拿，一旦寫鎖上了，讀鎖就會要不到。而寫鎖必須要等所有讀鎖都結束才能上。</p>
 <p>每個請求和非同步任務要執行時都會去要一個讀鎖，而遷移這個動作會去要寫鎖；只要拿到寫鎖，那所有請求和非同步任務都會暫停。若是時限內要不到寫鎖，那該次遷移就宣告失敗。</p>
 <h2 id="步驟3：更新路由、重新服務、清除過期數據"><a href="#步驟3：更新路由、重新服務、清除過期數據" class="headerlink" title="步驟3：更新路由、重新服務、清除過期數據"></a>步驟3：更新路由、重新服務、清除過期數據</h2><p>當寫鎖要到，那麼已經可以確認所有請求都暫停了，而目的端資料庫也很快就會完全同步完成，那就可以更新路由表，讓網店的流量轉移至新的Pod。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image1.png?format=webp&v=1632504930"></p>
+<p><img alt="步驟3：更新路由、重新服務、清除過期數據" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image1.png?format=webp&v=1632504930"></p>
 <p>路由表更新完成後就可以把寫鎖釋放，所有的功能都會回歸正常，只是是作用在新Pod。整個遷移過程只有極短的downtime會發生在這期間。</p>
 <p>在這個時間點，舊資料依然會儲存在源資料庫上，Shopify會啟動遷移的驗證流程，確保遷移後的網店功能正常。那麼，就可以把這些舊資料刪除。</p>
-<p><img src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image5.png?format=webp&v=1632504930"></p>
+<p><img alt="步驟3：更新路由、重新服務、清除過期數據" src="https://cdn.shopify.com/s/files/1/0779/4361/files/Shard_Balancing_image5.png?format=webp&v=1632504930"></p>
 <h1 id="結論"><a href="#結論" class="headerlink" title="結論"></a>結論</h1><p>Shopify要能承受大促的極大流量，必須要兼顧擴充性以及彈性(Elasticity)，除了分片平衡之外還有許多工程解決方案，之後會再介紹其他的方案。</p>
 <p>如果不知道擴充性以及彈性怎麼區分，我建議參閱我之前寫過的文章。</p>
 <ul>
@@ -446,7 +446,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

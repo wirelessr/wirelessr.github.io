@@ -298,10 +298,10 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/boost-microservice-testing-with-dns-hijack-61d655748e92">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Boost-Microservice-Testing-with-DNS-Hijack"><a href="#Boost-Microservice-Testing-with-DNS-Hijack" class="headerlink" title="Boost Microservice Testing with DNS Hijack"></a>Boost Microservice Testing with DNS Hijack</h3><h4 id="Use-DNS-spoofing-to-create-mock-services-for-easier-local-integration-tests"><a href="#Use-DNS-spoofing-to-create-mock-services-for-easier-local-integration-tests" class="headerlink" title="Use DNS spoofing to create mock services for easier local integration tests"></a>Use DNS spoofing to create mock services for easier local integration tests</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*WF64EocB0XZdwP69aEugBQ.png"></p>
+<h3 id="Boost-Microservice-Testing-with-DNS-Hijack"><a href="#Boost-Microservice-Testing-with-DNS-Hijack" class="headerlink" title="Boost Microservice Testing with DNS Hijack"></a>Boost Microservice Testing with DNS Hijack</h3><h4 id="Use-DNS-spoofing-to-create-mock-services-for-easier-local-integration-tests"><a href="#Use-DNS-spoofing-to-create-mock-services-for-easier-local-integration-tests" class="headerlink" title="Use DNS spoofing to create mock services for easier local integration tests"></a>Use DNS spoofing to create mock services for easier local integration tests</h4><p><img alt="Boost Microservice Testing with DNS Hijack" src="https://cdn-images-1.medium.com/max/800/1*WF64EocB0XZdwP69aEugBQ.png"></p>
 <p>When developing and testing microservices, we often encounter a common challenge, that is, the functionality of microservices heavily relies on external services. This makes it difficult to conduct functional testing in a closed environment or even a local environment.</p>
 <p>Here is a classic example.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*uK9V8bl-0uGQeF70tx9S7A.png"></p>
+<p><img alt="Boost Microservice Testing with DNS Hijack" src="https://cdn-images-1.medium.com/max/800/1*uK9V8bl-0uGQeF70tx9S7A.png"></p>
 <p>This microservice has numerous dependencies, some being internal databases and others external web services. When doing integration testing, especially when running locally, we encounter a serious problem, most tests either fail or become difficult to execute.</p>
 <p>There are several common challenging scenarios.</p>
 <ol>
@@ -316,7 +316,7 @@
 <p>The most classic example occurs when using public Wi-Fi, where the DNS server is hijacked to a malicious DNS. When you visit specific websites, your connection is redirected to phishing sites. This leads you to unknowingly enter your credentials, resulting in credential leakage.</p>
 <p>However, DNS Hijack can also be a highly useful tool, particularly during integration testing in development environments, where it significantly boosts development and testing efficiency.</p>
 <p>Let’s continue using the example above to illustrate.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*_ciaNQC_pGnM69z8deJx2w.png"></p>
+<p><img alt="DNS Hijack" src="https://cdn-images-1.medium.com/max/800/1*_ciaNQC_pGnM69z8deJx2w.png"></p>
 <p>For the microservices we’re developing, it remains completely unaware. Everything proceeds as usual, continuing to request services A, B, and C. However, these services have actually been hijacked and redirected to a mock service.</p>
 <p>This mock service is highly customizable, capable of consistently returning a 200 OK status or even generating different responses based on the service path and payload.</p>
 <p>As a result, microservices can complete various integration tests without being interfered with or even noticing any changes.</p>
@@ -334,7 +334,7 @@
 </ol>
 <p>The entire process is straightforward. The app first sends a hostname query to the DNS proxy to obtain the IP address. Since this is merely a proxy, the DNS proxy then queries the actual DNS server for the IP.</p>
 <p>If the DNS server recognizes the hostname, it returns the real IP address; otherwise, the query fails. When the DNS proxy fails to obtain the IP, it returns the IP address of the mock server to the app.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*5TNYmwh8ojr3Cn0NljrOJg.png"></p>
+<p><img alt="How-to" src="https://cdn-images-1.medium.com/max/800/1*5TNYmwh8ojr3Cn0NljrOJg.png"></p>
 <p>Although it’s non-intrusive for the app, we did make a minor modification to it. However, this change is at the infrastructure layer, not at the code level.</p>
 <p>The key to achieving DNS hijacking lies in manually specifying the app’s DNS server and configuring it as a DNS proxy. Details can be found in the <code>docker-compose.yml</code> file.</p>
 <figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">app:</span>  </span><br><span class="line">  <span class="attr">image:</span> <span class="string">nginx:alpine</span>  <span class="comment"># Placeholder - will be replaced with actual application image  </span></span><br><span class="line">  <span class="attr">container_name:</span> <span class="string">dns-hijack-app</span>  </span><br><span class="line">  <span class="attr">networks:</span>  </span><br><span class="line">    <span class="attr">dns-hijack-net:</span>  </span><br><span class="line">      <span class="attr">ipv4_address:</span> <span class="number">172.19</span><span class="number">.0</span><span class="number">.10</span>  </span><br><span class="line">  <span class="attr">dns:</span>  </span><br><span class="line">    <span class="bullet">-</span> <span class="number">172.19</span><span class="number">.0</span><span class="number">.20</span>  <span class="comment"># Use DNS proxy as primary DNS server</span></span><br></pre></td></tr></table></figure>
@@ -427,7 +427,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

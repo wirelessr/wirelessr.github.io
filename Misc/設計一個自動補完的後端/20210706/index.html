@@ -319,12 +319,12 @@
 <li>如果當使用者輸入1到M個字元而我們要顯示最熱門的N個推薦，那麼N和M的值會決定整個設計走向。舉例來說，當<code>N = M = 5</code>，如果我們決定預先計算所有推薦，那我們只需要使用(26 + 262 + 263 + 264 + 265) * 5 * <code>avg_len_of_word</code>的空間，約小於0.5GB，這樣的使用量可以輕鬆被保存在記憶體中。另一方面，當<code>N = M = 10</code>，這就需要超過1K TB的空間，這也就是說我們需要很多機器來將這些資料保存在記憶體。</li>
 </ul>
 <h3 id="作法"><a href="#作法" class="headerlink" title="作法"></a>作法</h3><p>其中一種可行的架構看起來會像：</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*bKV98GAVXE5uCjWO.png"></p>
+<p><img alt="作法" src="https://cdn-images-1.medium.com/max/800/0*bKV98GAVXE5uCjWO.png"></p>
 <h4 id="K-V-pairs"><a href="#K-V-pairs" class="headerlink" title="K-V pairs"></a>K-V pairs</h4><p>因為有延遲限制的前提，所以動態產生推薦清單不太實際。我們需要預先計算結果，並將其用鍵值對的方式儲存起來；鍵是使用者輸入的前綴，而值是最熱門的推薦清單。例如：<code>(&quot;mic&quot;, [&quot;michael jordan&quot;, &quot;microsoft&quot;])</code>，這表示當前綴是mic的時候，有兩個最熱門的推薦：michael jordan和microsoft。選用鍵值對而不是其他更省空間的作法，如<a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Trie">Trie</a>的理由是，鍵值對更方便保存&#x2F;利用。</p>
 <h4 id="Search-log"><a href="#Search-log" class="headerlink" title="Search log"></a>Search log</h4><p>搜尋記錄保留使用者產生的原始資料，這些資料來源是可信任的，之後會被用來計算鍵值對。用上述的例子，如果使用者輸入mic，並且使用者最後要的結果是microsoft，這表示另一個使用者輸入mic也有可能是想要microsoft，這背後的演算法是*貝葉斯推斷(Bayesian inference)*。</p>
 <h4 id="Offline-Job"><a href="#Offline-Job" class="headerlink" title="Offline Job"></a>Offline Job</h4><p>我們需要一個背景任務來將搜尋記錄轉換成鍵值對，這通常是運行一個<code>map-reduce</code>形式的批次處理任務。接著我們將產生的鍵值對推送到一個分散式存儲，例如：Redis或HBase；我們也需要將鍵值對推送到前方的伺服器來更新他們的快取。實務上，我們可以透過<code>MQ</code>如Kafka來可靠的推送結果。我們需要直接更新伺服器的理由是，這樣可以減少熱門資量在資料庫上的負載。</p>
 <h4 id="Servers"><a href="#Servers" class="headerlink" title="Servers"></a>Servers</h4><p>這些伺服器負責快取那些預先計算的結果和處理所有來自使用者的查詢。當輸入的字段沒有命中自己的本地快取，伺服器就查詢後端的分散式鍵值存儲。如果資料量超過一台機器的記憶體所能承受，我們就需要透過雜湊的方式將那些前綴分片在不同機器上，並且，為了能兼顧擴容，我們需要像下圖般維護複本；這個設計很常見也與其他設計問題相似。你可以在我其他文章內找到更多關於分片&#x2F;複本的介紹。</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*l1_QxkqKPZW51ri7.png"></p>
+<p><img alt="作法" src="https://cdn-images-1.medium.com/max/800/0*l1_QxkqKPZW51ri7.png"></p>
 <p>在上圖中，我們使用第一個字母來做分片(這可能導致分片不平衡)。我們儲存所有首字母是a的鍵值對在節點一和節點二，首字母是b的放在節點二和三，而首字母是c的則是放在節點一和三，並且我們將這些資訊放在一個註冊表中。實務上，這個註冊表可以放在支援<code>Paxos-like</code>協定的任何伺服器群集(包含<code>Zab</code>和<code>Raft</code>)。路由層隱藏所有資料分片的複雜度；首先讀取&#x2F;快取註冊表，接著透過輪詢的方式發送請求到對應節點，例如：將a開頭的搜尋關鍵字依序送到節點一和二。</p>
 <h4 id="個人化資料"><a href="#個人化資料" class="headerlink" title="個人化資料"></a>個人化資料</h4><p>在這個架構中，我們並沒有處理個人化資料。如果使用者在Google中搜尋，搜尋結果可能會參考個人興趣，這可以透過結合過去的搜尋歷史來產生。</p>
 <h4 id="CDN"><a href="#CDN" class="headerlink" title="CDN"></a>CDN</h4><p>另一個設計選擇是，我們通常會導入CDN來減少延遲。我在這篇文章先忽略這個討論，你可以參考另一篇<a target="_blank" rel="noopener" href="https://www.imperva.com/learn/performance/what-is-cdn-how-it-works/?utm_campaign=Incapsula-moved">文章</a>來了解為什麼需要CDN。</p>
@@ -399,7 +399,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

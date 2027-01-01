@@ -299,7 +299,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/consistency-between-cache-and-database-part-1-f64f4a76720">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Consistency-between-Cache-and-Database-Part-1"><a href="#Consistency-between-Cache-and-Database-Part-1" class="headerlink" title="Consistency between Cache and Database, Part 1"></a>Consistency between Cache and Database, Part 1</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*wfvcwb8VGPW7N1ZH.png"></p>
+<h3 id="Consistency-between-Cache-and-Database-Part-1"><a href="#Consistency-between-Cache-and-Database-Part-1" class="headerlink" title="Consistency between Cache and Database, Part 1"></a>Consistency between Cache and Database, Part 1</h3><p><img alt="Consistency between Cache and Database, Part 1" src="https://cdn-images-1.medium.com/max/800/0*wfvcwb8VGPW7N1ZH.png"></p>
 <ul>
 <li>Part 1: <a target="_blank" rel="noopener" href="https://lazypro.medium.com/consistency-between-cache-and-database-part-1-f64f4a76720">Read Aside Caching</a></li>
 <li>Part 2: <a target="_blank" rel="noopener" href="https://lazypro.medium.com/consistency-between-cache-and-database-part-2-e28fc7f8a7c3">Enhanced Approaches</a></li>
@@ -371,9 +371,9 @@
 </ul>
 <p><strong>Potential Problems</strong></p>
 <p>Such read and write paths look fine, but there are a few corner cases that can’t be avoided.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*dPnVCTxrsXgsJdOtXUN3IA.png"></p>
+<p><img alt="Read Aside" src="https://cdn-images-1.medium.com/max/800/1*dPnVCTxrsXgsJdOtXUN3IA.png"></p>
 <p><code>A</code> wants to update the data, but <code>B</code> wants to read the data at the same time. Individually, both <code>A</code> and <code>B</code> have the right process, but when both of them happen together, there may be a problem. In the above example, <code>B</code> has already read the data from the cache before <code>A</code> clears the cache, so the data that <code>B</code> gets at that moment will be old.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*yyq6QF-JhPSQxxjVUWrn4A.png"></p>
+<p><img alt="Read Aside" src="https://cdn-images-1.medium.com/max/800/1*yyq6QF-JhPSQxxjVUWrn4A.png"></p>
 <p>When <code>A</code> is updating the data, the database is already finished updating, but it is killed due to “some reason”. At this moment, the data in the cache will remain inconsistent for a while until the next time the database is updated or a TTL occurs.</p>
 <p>Getting killed may sound serious and rare, but it’s actually more likely to happen than you might think. There are several scenarios where a kill can occur.</p>
 <ol>
@@ -381,7 +381,7 @@
 <li>When scale-in, the redundant application will be recycled and will also be killed.</li>
 <li>Lastly, it is the most common, when the application crashes, it will inevitably be killed.</li>
 </ol>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*68BT1_-j09AlAkx-PqNYpw.png"></p>
+<p><img alt="Read Aside" src="https://cdn-images-1.medium.com/max/800/1*68BT1_-j09AlAkx-PqNYpw.png"></p>
 <p>When <code>A</code> wants to read the data and <code>B</code> wants to update the data, again, both of them have the right individual process, but the error occurs.</p>
 <p>First <code>A</code> is trying to read data because no corresponding result is found in the cache, so he reads from the database; at the same time, <code>B</code> is trying to update the data so he clears the cache after the database operation. Then, <code>A</code> writes the data to the cache, and the inconsistency occurs, and the inconsistency will remain for a while.</p>
 <p><strong>How to Improve</strong></p>
@@ -403,7 +403,7 @@
 </ul>
 <p>This process is the opposite of the original <em>Read Aside</em>.</p>
 <p><strong>Potential Problems</strong></p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*TwDOLUw9pRSgpgNFfLuDJw.png"></p>
+<p><img alt="Read Aside Variant" src="https://cdn-images-1.medium.com/max/800/1*TwDOLUw9pRSgpgNFfLuDJw.png"></p>
 <p>Although the original Case 1 and Case 2 are solved, a new problem is created.</p>
 <p>When <code>A</code> tries to update the data, and <code>B</code> wants to read the data, <code>A</code> clears the cache first; then <code>B</code> cannot read the data, so it reads from the database instead, and <code>A</code> continues to update the database. Finally, <code>B</code> writes the read data back to the cache. The inconsistency is occurred.</p>
 <p><strong>How to Improve</strong></p>
@@ -484,7 +484,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

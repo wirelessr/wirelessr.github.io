@@ -35,8 +35,8 @@
 <meta property="article:published_time" content="2022-12-11T17:52:44.000Z">
 <meta property="article:modified_time" content="2022-12-11T17:52:44.000Z">
 <meta property="article:author" content="CT Wu">
-<meta property="article:tag" content="Performance">
 <meta property="article:tag" content="API">
+<meta property="article:tag" content="Performance">
 <meta property="article:tag" content="Profiling">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://cdn-images-1.medium.com/max/800/0*78o50Oz16WdfGi3Z">
@@ -299,7 +299,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/how-to-know-api-is-slowing-down-2957b9e1341d">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="How-to-Determine-API-Slow-Downs"><a href="#How-to-Determine-API-Slow-Downs" class="headerlink" title="How to Determine API Slow Downs"></a>How to Determine API Slow Downs</h3><h4 id="A-statistical-solution-to-know-if-its-time-to-refactor-your-code"><a href="#A-statistical-solution-to-know-if-its-time-to-refactor-your-code" class="headerlink" title="A statistical solution to know if its time to refactor your code"></a>A statistical solution to know if its time to refactor your code</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*78o50Oz16WdfGi3Z"></p>
+<h3 id="How-to-Determine-API-Slow-Downs"><a href="#How-to-Determine-API-Slow-Downs" class="headerlink" title="How to Determine API Slow Downs"></a>How to Determine API Slow Downs</h3><h4 id="A-statistical-solution-to-know-if-its-time-to-refactor-your-code"><a href="#A-statistical-solution-to-know-if-its-time-to-refactor-your-code" class="headerlink" title="A statistical solution to know if its time to refactor your code"></a>A statistical solution to know if its time to refactor your code</h4><p><img alt="How to Determine API Slow Downs" src="https://cdn-images-1.medium.com/max/800/0*78o50Oz16WdfGi3Z"></p>
 <p>API slowdown has a great impact on the user experience or even loss of trust, so we always want to know the latency as early as possible.</p>
 <p>Therefore, it is common to integrate performance tests and measurement benchmarks into automation testing.</p>
 <p>But the concept of slow is very difficult to evaluate.</p>
@@ -321,7 +321,7 @@
 <li>to be able to issue alarms</li>
 </ol>
 <p>First, let’s look at a diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*tMj_LdNdjVQMAMAY.png"></p>
+<p><img alt="It’s time for statistics to come into play" src="https://cdn-images-1.medium.com/max/800/0*tMj_LdNdjVQMAMAY.png"></p>
 <ul>
 <li>The horizontal axis indicates each test, which can be considered as time or release version, or even if integrated into CI&#x2F;CD pipeline, that is each commit.</li>
 <li>The vertical axis is the latency of the target tests.</li>
@@ -334,11 +334,11 @@
 <p>Through linear regression, we can know the overall trend of the data set is up. However, this is not enough, because just knowing that the trend is up does not mean we can judge whether it is normal or abnormal.</p>
 <p>The group of dense data points in the front is also up, so how can we determine that the trend is abnormal and the front is normal?</p>
 <p>Let’s look at another diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*2xL-leRQxaIq25eB.png"></p>
+<p><img alt="It’s time for statistics to come into play" src="https://cdn-images-1.medium.com/max/800/0*2xL-leRQxaIq25eB.png"></p>
 <p>Question: Is the latency of this diagram normal or abnormal?</p>
 <p>It looks very similar to the previous diagram, there is a clear upward trend, so it should be abnormal, right? Really?</p>
 <p>Let’s add some reference points and zoom out a bit.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*tlEi8HA7jn8aX-MG.png"></p>
+<p><img alt="It’s time for statistics to come into play" src="https://cdn-images-1.medium.com/max/800/0*tlEi8HA7jn8aX-MG.png"></p>
 <p>Have you found? The diagram above is actually a normal part of the original diagram, just a slow rise.</p>
 <p>By simply doing linear regression analysis on a single data set, we may get wrong conclusions because we have no benchmark for comparison and cannot tell whether it is a natural phenomenon caused by increased features or a problem caused by defects.</p>
 <h3 id="Solution"><a href="#Solution" class="headerlink" title="Solution"></a>Solution</h3><p>Back to our question, how can we detect the problem as early as possible without false positives?</p>
@@ -346,7 +346,7 @@
 <p>The slope of the red line and the green line is used to calculate the angle as the judgment basis. In other words, when the angle between the red line and the green line is larger, then it is more likely to be abnormal.</p>
 <p>Therefore, the threshold for setting an alarm is neither the latency itself nor the slope, but the angle of the two lines.</p>
 <p>Given the slopes of the two lines are k1 and k2, then the formula for the angle θ is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*yVcX05DNgFQgVvX1yJQEtw.png"></p>
+<p><img alt="Solution" src="https://cdn-images-1.medium.com/max/800/1*yVcX05DNgFQgVvX1yJQEtw.png"></p>
 <p>In Python, it would be:</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> math  </span><br><span class="line">thera = math.degrees(math.atan2(<span class="built_in">abs</span>(k2 - k1), <span class="built_in">abs</span>(<span class="number">1</span> + k1 * k2)))  </span><br><span class="line"><span class="comment"># atan2 does not need to handle denominator zero error cases  </span></span><br><span class="line"><span class="comment"># If we use atan  </span></span><br><span class="line"><span class="comment"># we need to solve the case where k1 * k2 is equal to -1 first</span></span><br></pre></td></tr></table></figure>
 
@@ -387,19 +387,19 @@
             <div class="popular-posts-title"><a href="/Architecture/Accelerating-API-Responses-with-Smart-Architecture/20240310/" rel="bookmark">Accelerating API Responses with Smart Architecture</a></div>
             </li>
             <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/Microservice/Implementing-API-Versioning/20230806/" rel="bookmark">Implementing API Versioning</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/AI/Stop-AI-Overthinking-Save-API-Token-Costs/20260914/" rel="bookmark">Stop AI Overthinking: Save API Token Costs</a></div>
+            </li>
+            <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/8-Ways-to-Crank-Up-Speed-in-Software-Development/20230927/" rel="bookmark">8個提昇軟體開發速度的妙方</a></div>
-            </li>
-            <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Analyze-How-to-Scale-Web-Services-From-Various-Perspectives/20220529/" rel="bookmark">Analyze How to Scale Web Services From Various Perspectives</a></div>
-            </li>
-            <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Elasticsearch/Boosting-Elasticsearch-Cluster-Performance-3-Proven-Tips/20230521/" rel="bookmark">Boosting Elasticsearch Cluster Performance: 3 Proven Tips</a></div>
             </li>
         </ul>
 
           <div class="post-tags">
-              <a href="/tags/Performance/" rel="tag"># Performance</a>
               <a href="/tags/API/" rel="tag"># API</a>
+              <a href="/tags/Performance/" rel="tag"># Performance</a>
               <a href="/tags/Profiling/" rel="tag"># Profiling</a>
           </div>
 
@@ -436,7 +436,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

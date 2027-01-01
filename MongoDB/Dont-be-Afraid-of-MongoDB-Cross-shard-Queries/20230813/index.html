@@ -301,7 +301,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/dont-be-afraid-of-mongodb-cross-shard-queries-2a7797a96528">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h4 id="Empower-Sharding-Strategy-to-Handle-Cross-Shard-Queries-with-Confidence"><a href="#Empower-Sharding-Strategy-to-Handle-Cross-Shard-Queries-with-Confidence" class="headerlink" title="Empower Sharding Strategy to Handle Cross-Shard Queries with Confidence"></a>Empower Sharding Strategy to Handle Cross-Shard Queries with Confidence</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*QoHaVDd5TEP3YrNY"></p>
+<h4 id="Empower-Sharding-Strategy-to-Handle-Cross-Shard-Queries-with-Confidence"><a href="#Empower-Sharding-Strategy-to-Handle-Cross-Shard-Queries-with-Confidence" class="headerlink" title="Empower Sharding Strategy to Handle Cross-Shard Queries with Confidence"></a>Empower Sharding Strategy to Handle Cross-Shard Queries with Confidence</h4><p><img alt="Don’t be Afraid of MongoDB Cross-shard Queries" src="https://cdn-images-1.medium.com/max/800/0*QoHaVDd5TEP3YrNY"></p>
 <p>Before discussing sharding, let’s first talk about scaling. We all know that there are two types of scaling, one is vertical scaling, also known as scale-up, and the other is horizontal scaling, aka scale-out.</p>
 <p>As for scaling, there are different ways for different purposes. For MongoDB, if we want to improve query performance, then vertical scaling is to improve the machine specs, while horizontal scaling is to increase the number of replicas so that the query can be executed on the idle replicas.</p>
 <p>On the other hand, to increase the amount of data stored, for MongoDB, vertical scaling is still about improving the specs of the machine (in this case, the size of the hard drives), while horizontal scaling is about sharding, which is the main topic of this article.</p>
@@ -312,12 +312,12 @@
 <p><em>Why so sure?</em></p>
 </blockquote>
 <p>The formula for query time in database is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*fwXYJlWF33j83fwDEzK0uw.png"></p>
+<p><img alt="Why specifically mention cross-shard queries in the title?" src="https://cdn-images-1.medium.com/max/800/1*fwXYJlWF33j83fwDEzK0uw.png"></p>
 <p><em>T</em>total &#x3D; <em>T</em>s + <em>T</em>x</p>
 <p><em>T</em>s is the retrieval time of the database itself, either by index or by scanning the full collection.<br><em>T</em>x is the return time of the query result.</p>
 <p>In addition, <em>T</em>s and <em>T</em>x have the following properties.<br><em>T</em>s ∝ total data volume<br><em>T</em>x ∝ result size</p>
 <p>When we migrate this collection to a sharded cluster, then the above diagram will change a bit.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*BwtktGWTYoPm7YD_i9MemQ.png"></p>
+<p><img alt="Why specifically mention cross-shard queries in the title?" src="https://cdn-images-1.medium.com/max/800/1*BwtktGWTYoPm7YD_i9MemQ.png"></p>
 <p>The formula will also change a little bit, but the principle is the same.</p>
 <p><em>T</em>clusteredTotal &#x3D; Max( <em>T</em>1s + <em>T</em>1x , <em>T</em>2s + <em>T</em>2x )</p>
 <p>Even if there is data skew happening, I believe we all agree the following conditions are true.</p>
@@ -333,17 +333,17 @@
 <p>I have already provided the ideal formula and described the details in my previous article.</p>
 <p>Therefore, in this article, I will only outline which three types of bad cases must be avoided.</p>
 <h3 id="Low-Cardinality"><a href="#Low-Cardinality" class="headerlink" title="Low Cardinality"></a>Low Cardinality</h3><p>Suppose we choose an enum field as the shard key, and the range is fixed to [1, 2, 3].</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*DPQxL-Q556v-sQs5nxrHNQ.png"></p>
+<p><img alt="Low Cardinality" src="https://cdn-images-1.medium.com/max/800/1*DPQxL-Q556v-sQs5nxrHNQ.png"></p>
 <p>Then even if we write 2 to the max, we still can’t start rebalance, and the maximum number of shards is 3.</p>
 <h3 id="Ascending"><a href="#Ascending" class="headerlink" title="Ascending"></a>Ascending</h3><p>If we use a continuously incrementing field as the shard key, then we can ensure the chunks are evenly distributed, but it will continuously trigger a rebalance, and the performance will be horrible.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*77cfvZBiI__SSyfmmq-Sng.png"></p>
+<p><img alt="Ascending" src="https://cdn-images-1.medium.com/max/800/1*77cfvZBiI__SSyfmmq-Sng.png"></p>
 <p>Furthermore, the data we need to query frequently is usually new, in other words, the query and the rebalance will often mix together, making the situation even worse.</p>
 <h3 id="Random-or-Hash-Value"><a href="#Random-or-Hash-Value" class="headerlink" title="Random or Hash Value"></a>Random or Hash Value</h3><p>Another common choice is to use a random field (or hashing) as the shard key, which also ensures the chunks are evenly distributed and does not trigger frequent rebalances, but the rebalance overhead is increased.</p>
 <p>MongoDB’s storage engine, WiredTiger, uses a storage distribution similar to MySQL’s InnoDB, i.e., the primary key (<code>_id</code>) is used as the storage unit (block), and similar primary keys are placed in the same block.</p>
 <p>If we use random shard key, it will trigger random access instead of sequential access when we do rebalance.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*bFbHcivvKbOf4_9qoEiFxw.png"></p>
+<p><img alt="Random or Hash Value" src="https://cdn-images-1.medium.com/max/800/1*bFbHcivvKbOf4_9qoEiFxw.png"></p>
 <p>For instance, when a chunk is full and needs to be rebalanced, the data needs to be migrated across three blocks, and the entire rebalance time will be longer. This is far worse than the performance of a single block to complete the rebalance, as shown in the following diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*nKH8OXMX0LGnjPNe8b8tBg.png"></p>
+<p><img alt="Random or Hash Value" src="https://cdn-images-1.medium.com/max/800/1*nKH8OXMX0LGnjPNe8b8tBg.png"></p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>When we encounter a new problem, we often feel hesitant or even scared because it is unfamiliar.</p>
 <p>What we need to do is to take a deep breath and return to the nature of the problem, analyze the core of the problem, and don’t be confused by the external appearance. Taking cross-shard queries as an example, when we use the database perspective instead of MongoDB to unpack the problem, the answer will be obvious.</p>
 <p>Software engineering is already a stable field, most of the problems are similar in nature, so don’t panic, think carefully, most of the answers are not complicated.</p>
@@ -417,7 +417,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

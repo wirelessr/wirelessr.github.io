@@ -302,7 +302,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/message-queue-in-redis-9efe0de2c39c">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Message-Queue-in-Redis"><a href="#Message-Queue-in-Redis" class="headerlink" title="Message Queue in Redis"></a>Message Queue in Redis</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*tCQ0jBqMoZYPbRem"></p>
+<h3 id="Message-Queue-in-Redis"><a href="#Message-Queue-in-Redis" class="headerlink" title="Message Queue in Redis"></a>Message Queue in Redis</h3><p><img alt="Message Queue in Redis" src="https://cdn-images-1.medium.com/max/800/0*tCQ0jBqMoZYPbRem"></p>
 <p>My organization has done the technical selection recently, and we want to build an event-driven system. However, the budget is limited. We cannot choose a classic queuing service like RabbitMQ or a streaming process like Kafka. We have to find an affordable solution that can meet our needs. Currently, all we have is Redis. Therefore, we will build a message queue in Redis.</p>
 <p>In this article, I will introduce some properties of a message queue and describe how Redis can be used to build a message queue.</p>
 <h3 id="Message-Queue"><a href="#Message-Queue" class="headerlink" title="Message Queue"></a>Message Queue</h3><p>There are many aspects to consider when choosing a message queue, such as propagation, delivery, persistence, and consumer groups. In this section, I will explain them briefly.</p>
@@ -312,7 +312,7 @@
 <li>1-to-many (fan-out)</li>
 </ul>
 <p>One-to-one is quite simple. The producer sends a message to the queue, and this message is received by only one consumer. On the other hand, one-to-many is a message that can be delivered to multiple consumers. It’s worth mentioning that the producer just sent a message, but the message can be transferred to many receivers. Such behavior is also called fan-out.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*J90JkLxFZDtdkrserWp-SA.png"></p>
+<p><img alt="Propagation" src="https://cdn-images-1.medium.com/max/800/1*J90JkLxFZDtdkrserWp-SA.png"></p>
 <h3 id="Delivery"><a href="#Delivery" class="headerlink" title="Delivery"></a>Delivery</h3><p>Delivery is interesting. Most queuing systems have their delivery guarantees. There are three common guarantees,</p>
 <ul>
 <li>At-most-once</li>
@@ -331,7 +331,7 @@
 <p>We all know what they means. But the interesting thing is, is it slower to persist messages in disk? No, not really. It depends on how persistence is implemented. Kafka uses LSM-tree to achieve a lot of throughput; in addition, it is better than RabbitMQ who uses memory. There is another example in Cassandra, Cassandra has very fast writing speed and uses LSM-tree as well.</p>
 <p>Hybrid is a special case combined with in-memory and in-disk. In order to improve the writing performance, the queuing system writes to the memory first, and then flush into the disk. RabbitMQ is a typical example in hybrid. However, RabbitMQ is also able to be configured as in-disk.</p>
 <h3 id="Consumer-Group"><a href="#Consumer-Group" class="headerlink" title="Consumer Group"></a>Consumer Group</h3><p>In my opinion, consumer group is the most important feature in a queuing system. Processing a message usually takes time, so that we have to use more consumers to deal with messages, aka scale-out. In consumer group scenes, both the target of one-to-one and one-to-many become a group of consumers instead of a single consumer.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*6BPlsfNqN6AVnl-2xAW7Jg.png"></p>
+<p><img alt="Consumer Group" src="https://cdn-images-1.medium.com/max/800/1*6BPlsfNqN6AVnl-2xAW7Jg.png"></p>
 <h3 id="Redis-Queue"><a href="#Redis-Queue" class="headerlink" title="Redis Queue"></a>Redis Queue</h3><p>After talking about the properties in a queuing system, let’s talk about how Redis be a message queue. There are 3 ways to do it,</p>
 <ul>
 <li>Pub&#x2F;Sub</li>
@@ -339,7 +339,7 @@
 <li>Stream</li>
 </ul>
 <p>We will introduce one by one, and then give a comprehensive summary.</p>
-<h3 id="Pub-Sub"><a href="#Pub-Sub" class="headerlink" title="Pub&#x2F;Sub"></a>Pub&#x2F;Sub</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*C_jjZQ-aa5bXQ0bsuttziA.png"></p>
+<h3 id="Pub-Sub"><a href="#Pub-Sub" class="headerlink" title="Pub&#x2F;Sub"></a>Pub&#x2F;Sub</h3><p><img alt="Pub/Sub" src="https://cdn-images-1.medium.com/max/800/1*C_jjZQ-aa5bXQ0bsuttziA.png"></p>
 <p>Pub&#x2F;Sub is a widely known solution for notifying, this feature was born almost at the same time as Redis. The consumer <code>SUBSCRIBE</code> a topic, aka a key, and then receive the data after a client <code>PUBLISH</code> messages to the same topic. As a traditional Pub&#x2F;Sub feature, it also can fan-out a message to multiple consumers. Moreover, A certain degree of messaging routing can also be achieved through <code>PSUBSCRIBE</code>.</p>
 <p>But Pub&#x2F;Sub in Redis are not popular for most use cases. The biggest problem is the message will delivery at most once. When a message is published, if the consumer doesn’t receive it right now, the message disappears. Furthermore, Redis doesn’t persist messages. All messages are gone away if Redis is shutdown.</p>
 <p>Let’s summarize Pub&#x2F;Sub:</p>
@@ -349,7 +349,7 @@
 <li>no persistence</li>
 <li>no consumer group</li>
 </ul>
-<h3 id="List"><a href="#List" class="headerlink" title="List"></a>List</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*27N6WQ2Oas82SitCl10A8g.png"></p>
+<h3 id="List"><a href="#List" class="headerlink" title="List"></a>List</h3><p><img alt="List" src="https://cdn-images-1.medium.com/max/800/1*27N6WQ2Oas82SitCl10A8g.png"></p>
 <p>List is a useful data structure in Redis, and we can accomplish a FIFO queue easily by using it. The trick is we can use <code>BLPOP</code> to wait for a message in blocking mode. However, adding a timeout is recommended.</p>
 <p>According to the figure, we can see if there are multiple consumers wait for the same list, they are becoming a consumer group. Without configuring anything, the consumer group can be spontaneously formed by consumers. On the other hand, list cannot fan-out a message. If a message is <code>BLPOP</code> by a consumer, others can not be retrieved this message anymore, even the message is lost in that consumer.</p>
 <p>Nevertheless, Redis list can persist messages in memory. In addition, if you are enabling <code>AOF</code> or <code>RDB</code>, messages can be backed up into the disk. I have to say, following <a target="_blank" rel="noopener" href="https://lazypro.medium.com/data-persistence-in-redis-2780c11d1623">my previous article</a>, this approach is not entirely data persistence.</p>
@@ -369,7 +369,7 @@
 <li>consumer group works</li>
 </ul>
 <p>As a result, Stream solves all issues in Pub&#x2F;Sub and List and enhances a lot, for e.g., at-least-once delivery.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*UTwE0z5imsbukNG_mEnSvw.png"></p>
+<p><img alt="Stream" src="https://cdn-images-1.medium.com/max/800/1*UTwE0z5imsbukNG_mEnSvw.png"></p>
 <p>The diagram is like Pub&#x2F;Sub, but the workflow is closer to List. The producer can generate messages at any time, and then <code>XADD</code> to Redis Stream. You can consider Stream as a list maintains all incoming messages. Consumers can also retrieve messages at any time via <code>XREAD</code>. The identifier in <code>XREAD</code> command represents where you want to read the message from.</p>
 <ul>
 <li><code>$</code>: No matter what messages are in Stream before, only retrieve from now on.</li>
@@ -377,7 +377,7 @@
 <li><code>&lt;id&gt;</code>: Start from the specific message id.</li>
 </ul>
 <p>Apart from supporting one-to-one mapping, Stream supports consumer groups as follows:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*IOg5-gQnDynx8HjDe7YuRg.png"></p>
+<p><img alt="Stream" src="https://cdn-images-1.medium.com/max/800/1*IOg5-gQnDynx8HjDe7YuRg.png"></p>
 <p>To achieve at-least-once guarantee, like most queuing systems, the consumer must acknowledge Stream after processing a message by using <code>XACK</code>.</p>
 <p>The use of the special identifier, <code>&lt;</code>, here is to start reading from a position that no one has read in the group.</p>
 <p>After the above explanation, I provide a real example to show a consumer’s bootstrap in Node.js.</p>
@@ -410,7 +410,7 @@
 </blockquote>
 <p>The <code>~</code> sign means the maximum length is about 1000, it might be 900 or even 1300. Redis will pick a good time to strip a good size for it.</p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Let me summarize these three approaches.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*o68_P7KksDT9gt13nouN_g.png"></p>
+<p><img alt="Conclusion" src="https://cdn-images-1.medium.com/max/800/1*o68_P7KksDT9gt13nouN_g.png"></p>
 <p>There is an unfamiliar property complexity, which refers to the complexity of a technology but also the complexity of implementing a consumer.</p>
 <p>From my point of view, these three approaches have their pros and cons and also have their own applicable scenarios.</p>
 <ul>
@@ -442,13 +442,13 @@
             <div class="popular-posts-title"><a href="/Redis/Cardinality-Counting-in-Redis/20211212/" rel="bookmark">Cardinality Counting in Redis</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
-            </li>
-            <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-2/20220710/" rel="bookmark">Consistency between Cache and Database, Part 2</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Redis/Data-Persistence-in-Redis/20211031/" rel="bookmark">Data Persistence in Redis</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
             </li>
         </ul>
 
@@ -491,7 +491,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

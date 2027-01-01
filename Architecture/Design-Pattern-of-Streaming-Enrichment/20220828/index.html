@@ -297,7 +297,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/design-pattern-of-streaming-enrichment-17a9eb065eca">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h4 id="Understanding-the-concept-of-streaming-architecture"><a href="#Understanding-the-concept-of-streaming-architecture" class="headerlink" title="Understanding the concept of streaming architecture"></a>Understanding the concept of streaming architecture</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*gwm6shsOymkXvJPF"></p>
+<h4 id="Understanding-the-concept-of-streaming-architecture"><a href="#Understanding-the-concept-of-streaming-architecture" class="headerlink" title="Understanding the concept of streaming architecture"></a>Understanding the concept of streaming architecture</h4><p><img alt="Design Pattern of Streaming Enrichment" src="https://cdn-images-1.medium.com/max/800/0*gwm6shsOymkXvJPF"></p>
 <p>Last time, we <a target="_blank" rel="noopener" href="https://lazypro.medium.com/stream-processing-introduction-796f15061880">introduced streaming processing</a>. In order to be able to handle batch and real-time data with a more pure infrastructure, we introduced Kafka and the streaming framework.</p>
 <p>In this article, we will introduce a common design pattern for streaming, enrichment, and examine what benefits the streaming framework can bring.</p>
 <p>What is enrichment? Briefly, it is the implementation of extending the original events to meet the new feature requirements.</p>
@@ -314,7 +314,7 @@
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">&#123;  </span><br><span class="line">    eventType: &quot;PageView&quot;,  </span><br><span class="line">    timestamp: 1660270009,  </span><br><span class="line">    viewerId: 1234,  </span><br><span class="line">    viewedId: 5678  </span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
 <p>This event includes the time of occurrence and who viewed who. Then we just need to create a stream that collects all view events to analyze the features we need.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*TirXw-Z-2iyoHmgd.png"></p>
+<p><img alt="Who visits me &amp; Others are also viewing" src="https://cdn-images-1.medium.com/max/800/0*TirXw-Z-2iyoHmgd.png"></p>
 <p>In the above diagram, suppose my user id is 4567, then it is easy to find two users who have viewed me from the event stream, which are 2345 and 1234.</p>
 <p>Further from the stream record, we can also understand that 2345 has viewed 1234, while 1234 has viewed 5678 and 2345.</p>
 <p>Putting this information together, we can answer.</p>
@@ -334,7 +334,7 @@
 <p>Moreover, what to do if we want to add new features? In addition to the job, the feature requires a new title, age, and so on. Then the issues mentioned above will happen again and again.</p>
 <p>Therefore, we know this is not a good approach.</p>
 <h3 id="Query-from-external-datastores"><a href="#Query-from-external-datastores" class="headerlink" title="Query from external datastores"></a>Query from external datastores</h3><p>Since modifying the original event is not a good approach, we will query the required data from elsewhere as soon as we receive the event.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*RO4y1Z5g8mZWnMY4.png"></p>
+<p><img alt="Query from external datastores" src="https://cdn-images-1.medium.com/max/800/0*RO4y1Z5g8mZWnMY4.png"></p>
 <p>Although it is stated in the diagram as a database, it can also be a microservice or any platform that can provide information.</p>
 <p>Basically, this is the most typical implementation of an event-driven architecture. When workers take events from the message queue, they process the data, either by getting the necessary information from other data sources or by storing the results in a data store, and finally by sending the enriched events to the next one.</p>
 <p>This implementation is fine in a message queue architecture. However, in a streaming framework, such an implementation creates a performance bottleneck. Let’s say a streaming framework has an average throughput of more than ten times of a database. If every event had to rely on external data sources, the overall throughput would become <code>1/10</code>.</p>
@@ -343,7 +343,7 @@
 <p>Once the worker cluster is repaired and all workers are online, all workers will start digesting the message at full speed and a spike will hit the data source and most likely shut it down.</p>
 <p>Own failure affects other services in a cascading manner. This tight coupling is to be avoided in the system design. Therefore, such a solution is not good enough.</p>
 <h3 id="Merge-events"><a href="#Merge-events" class="headerlink" title="Merge events"></a>Merge events</h3><p>No new metadata into the event and can not be queried from external sources, then how to deal with the enrichment? This is the streaming framework to deliver the advantages.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*Ap2LAwIOIrq_r3Ob.png"></p>
+<p><img alt="Merge events" src="https://cdn-images-1.medium.com/max/800/0*Ap2LAwIOIrq_r3Ob.png"></p>
 <p>In this example, we have chosen Apache Samza as an illustration, but in fact there are many good alternatives, such as Apache Flink.</p>
 <p>In addition to changing the handler mentioned in the previous section to a stream processing framework, there is a new event source, <code>ProfileEdit</code>.</p>
 <p>This modification event can either come from the Change Data Capture (CDC) of the database, or the modification event can be sent from the user service, but the details are not the focus of this article.</p>
@@ -425,7 +425,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

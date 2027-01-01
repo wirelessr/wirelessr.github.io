@@ -300,9 +300,9 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/data-pipeline-from-etl-to-el-plus-t-4cbf3d5a6c1e">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Data-Pipeline-From-ETL-to-EL-Plus-T"><a href="#Data-Pipeline-From-ETL-to-EL-Plus-T" class="headerlink" title="Data Pipeline: From ETL to EL Plus T"></a>Data Pipeline: From ETL to EL Plus T</h3><h4 id="New-challenges-lead-to-new-tools-then-new-challenges"><a href="#New-challenges-lead-to-new-tools-then-new-challenges" class="headerlink" title="New challenges lead to new tools, then new challenges?"></a>New challenges lead to new tools, then new challenges?</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*bJUifR2TtbI7hmA7"></p>
+<h3 id="Data-Pipeline-From-ETL-to-EL-Plus-T"><a href="#Data-Pipeline-From-ETL-to-EL-Plus-T" class="headerlink" title="Data Pipeline: From ETL to EL Plus T"></a>Data Pipeline: From ETL to EL Plus T</h3><h4 id="New-challenges-lead-to-new-tools-then-new-challenges"><a href="#New-challenges-lead-to-new-tools-then-new-challenges" class="headerlink" title="New challenges lead to new tools, then new challenges?"></a>New challenges lead to new tools, then new challenges?</h4><p><img alt="Data Pipeline: From ETL to EL Plus T" src="https://cdn-images-1.medium.com/max/800/0*bJUifR2TtbI7hmA7"></p>
 <p>In the data pipeline, we often talk about ETL, aka Extract-Transform-Load, which is actually a very simple process as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*r_MNWhwg7nVKZm-_B-2JtA.png"></p>
+<p><img alt="Data Pipeline: From ETL to EL Plus T" src="https://cdn-images-1.medium.com/max/800/1*r_MNWhwg7nVKZm-_B-2JtA.png"></p>
 <p>Given an application extracts data from a source and saves it to another data storage after some processing and conversion, this is what ETL does. This is a complete ETL process, and to be honest, most non-ETL applications are doing something like that.</p>
 <p>Let me use a simple Python example to demonstrate the implementation of ETL.</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"># Open the CSV file containing the data  </span><br><span class="line">with open(&quot;orders.csv&quot;, &quot;r&quot;) as file:  </span><br><span class="line">  # Use the CSV module to read the data  </span><br><span class="line">  reader = csv.DictReader(file)  </span><br><span class="line">  </span><br><span class="line">  # Iterate over the rows in the CSV file  </span><br><span class="line">  for row in reader:  </span><br><span class="line">    # Extract the data from the row  </span><br><span class="line">    order_id = row[&quot;order_id&quot;]  </span><br><span class="line">    customer_name = row[&quot;customer_name&quot;]  </span><br><span class="line">    order_date = row[&quot;order_date&quot;]  </span><br><span class="line">    order_total = row[&quot;order_total&quot;]  </span><br><span class="line">    # Insert the data into the database  </span><br><span class="line">    cursor = db.cursor()  </span><br><span class="line">    cursor.execute(  </span><br><span class="line">      &quot;INSERT INTO orders (order_id, customer_name, order_date, order_total) VALUES (%s, %s, %s, %s)&quot;,  </span><br><span class="line">      (order_id, customer_name, order_date, order_total)  </span><br><span class="line">    )  </span><br><span class="line">    db.commit()</span><br></pre></td></tr></table></figure>
@@ -323,24 +323,24 @@
 <p>For the data source part, we rely heavily on <a target="_blank" rel="noopener" href="https://debezium.io/">Debezium</a> to capture data changes (CDC).</p>
 <p>The process underlying Debezium is that a group of workers extracts the binlogs of various databases, restores the binlogs to the original data, and identifies the contents of the schema to be passed on to the next data storage.</p>
 <p>In other words, each data source must have a group of Debezium workers to be responsible for it.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*iMSO6zO4Wh1RgowDIeVbgA.png"></p>
+<p><img alt="From ETL to EL plus T" src="https://cdn-images-1.medium.com/max/800/1*iMSO6zO4Wh1RgowDIeVbgA.png"></p>
 <p>When the number of data sources is large, it is a huge effort just to build and maintain the corresponding Debezium. After all, the software does not work properly when left alone, but also requires a complete monitoring and alerting mechanism, which will eventually create a huge operation overhead.</p>
 <p>In fact, E and L in ETL are the most worthless things in a pipeline. For a pipeline to be effective, the most important thing is to produce effective data based on business logic, and T should be the part we should be focusing on.</p>
 <p>However, we have to take a lot of time on E and L in the operation of the pipeline, which is not what we expect.</p>
 <p>So, is there a solution to this dilemma?</p>
 <p>Yes, absolutely, <a target="_blank" rel="noopener" href="https://airbyte.com/">Airbyte</a>, and there are many similar solutions, but Airbyte is open source and relatively easy to use.</p>
 <p>Let’s take MongoDB to Kafka as an example, as soon as the setup is done it will be like the example below.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*m2lRwue0sdFazt45.png"></p>
+<p><img alt="From ETL to EL plus T" src="https://cdn-images-1.medium.com/max/800/0*m2lRwue0sdFazt45.png"></p>
 <p>Airbyte can sync automatically or manually according to the settings, and it can choose incremental sync or full sync. Each sync record is listed, and the sync process can be seen after expanding logs.</p>
 <p>As a result, the creation of data pipelines is effectively simplified, and data storage can be integrated smoothly through Airbyte’s Web UI.</p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>This article is not to promote Airbyte, nor is it to introduce the Airbyte architecture in depth, but from the standpoint of an architect, we will find that in the domain of big data, we will face various challenges, and each challenge has a corresponding solution, but also requires high learning costs.</p>
 <p>In fact, Airbyte also has its limitations, for example, the synchronization period must specify a regular time interval, such as every hour, even though it can use <a target="_blank" rel="noopener" href="https://crontab.guru/">cron representation</a>, but still limited by the fixed time, can not do the real streaming, i.e., once the data is triggered.</p>
 <p>In addition, when relying on additional tools, it can be frustrating to encounter this problem.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*bGwrLDPiDy3z6igO.png"></p>
+<p><img alt="Conclusion" src="https://cdn-images-1.medium.com/max/800/0*bGwrLDPiDy3z6igO.png"></p>
 <p>Once the problem occurs, where to start to troubleshoot, and how to clarify the scope of the disaster, all need to experience and in-depth learning before there is a way to deal with.</p>
 <p>Learning these tools is also the biggest challenge for data engineers and data architects, there are many tools to solve many problems. However, big data is really big, and learning all tools is almost impossible.</p>
 <p>Finally, let me conclude with a picture.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*5i9hq78ueoNhPD1d.jpg"></p>
+<p><img alt="Conclusion" src="https://cdn-images-1.medium.com/max/800/0*5i9hq78ueoNhPD1d.jpg"></p>
 <p>What’s the next?</p>
 <blockquote>
 <p>Originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/data-pipeline-from-etl-to-el-plus-t-4cbf3d5a6c1e">Medium</a></p>
@@ -394,7 +394,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

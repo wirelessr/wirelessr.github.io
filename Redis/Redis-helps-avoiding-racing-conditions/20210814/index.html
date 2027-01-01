@@ -301,7 +301,7 @@
 </blockquote>
 <p>In the <a target="_blank" rel="noopener" href="https://lazypro.medium.com/how-to-avoid-the-race-condition-and-the-negative-value-3f397b2b08e4">previous article</a>, we had introduced how to ensure the integrity of transferring money. However, it’s not good enough to prevent going wrong. That approach will probably take time to retry many times to make things be done, so that it consumes client’s time as well as occupying the database resource.</p>
 <h3 id="User-Scenario"><a href="#User-Scenario" class="headerlink" title="User Scenario"></a>User Scenario</h3><p>Suppose there is a table for maintaining the lottery tickets, and each ticket has its own owner, serial number and a flag, remain, of whether it is used or not. In addition, there is another table to keep winning records.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*6zJnpGt56SCgRNUyK7x_zA.png"><img src="https://cdn-images-1.medium.com/max/800/1*bXMjPAc-2XOawumO4Db9uA.png"></p>
+<p><img alt="User Scenario" src="https://cdn-images-1.medium.com/max/800/1*6zJnpGt56SCgRNUyK7x_zA.png"><img alt="User Scenario" src="https://cdn-images-1.medium.com/max/800/1*bXMjPAc-2XOawumO4Db9uA.png"></p>
 <p>For instance, <em>A</em> had 3 tickets but used one. And then, <em>B</em> got one ticket. Besides, the used ticket wins 100 dollars for <em>A</em>.</p>
 <h3 id="Simple-Design"><a href="#Simple-Design" class="headerlink" title="Simple Design"></a>Simple Design</h3><p>According the our previous introduction, we will design the <code>remain</code> flag in an unsigned integer with the default value: 1. When consuming this ticket, we uses the atomic update to increase the remain by -1. If a user has only one ticket but wants to draw twice, the second attempt will fail due to the negative value of <code>remain</code>.</p>
 <p>Represent in the psudo code is like:</p>
@@ -330,14 +330,14 @@
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">`START TRANSACTION`  </span><br><span class="line">`update tickets set remain = remain - 1 where id = A_ticket`  </span><br><span class="line">reward = bingo()  </span><br><span class="line">`insert into rewards (id, reward) values ($&#123;A_ticket&#125;, $&#123;reward&#125;)`  </span><br><span class="line">`COMMIT`  </span><br><span class="line">`DEL A_owned_tickets`</span><br></pre></td></tr></table></figure>
 
 <p>In the above example, we use uppercase to indicate Redis’ instructions. Let’s use the sequential diagram to get a deeper look at what’s going on.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*gWVoWfWzyRm6pq8pOJPqkA.png"></p>
+<p><img alt="Good approach" src="https://cdn-images-1.medium.com/max/800/1*gWVoWfWzyRm6pq8pOJPqkA.png"></p>
 <p>The above is an ideal situation. Although <em>A1</em> and <em>A2</em> occur simultaneously, <em>A1</em> is slightly earlier than <em>A2</em>, so there will be two complete sequences in Redis, <code>[4, 3, 4, 3]</code>. If <em>A1</em> and <em>A2</em> occur almost at the same time, it will be the following situation:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*J2ncLvugpOY-SyD8wKQYHw.png"></p>
+<p><img alt="Good approach" src="https://cdn-images-1.medium.com/max/800/1*J2ncLvugpOY-SyD8wKQYHw.png"></p>
 <p>From the above figure, even if <em>A1</em> and <em>A2</em> occur almost simultaneously, it will not affect the accuracy. So what happens if <em>A1</em> finishes its job faster, COMMIT the result and deletes the list?</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*s4kodbsn4aggopSRP1MhRQ.png"></p>
+<p><img alt="Good approach" src="https://cdn-images-1.medium.com/max/800/1*s4kodbsn4aggopSRP1MhRQ.png"></p>
 <p>We can see <em>A2</em> got a <code>nil</code> at the first time, so he therefore had to retrieve the tickets from MySQL and push again to proceed the process. Even so, it is more efficient than the original commit failure after all the processes are run.</p>
 <p>The worst case will happen when there is high concurrency, some clients are very fast and some clients are very slow, which will cause several retries and still fail. The flow as shown below.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*PhgYEVZrH6dnOdhL6GWxJQ.png"></p>
+<p><img alt="Good approach" src="https://cdn-images-1.medium.com/max/800/1*PhgYEVZrH6dnOdhL6GWxJQ.png"></p>
 <p>If this is the case, you can adopt an alternative approach. Do not actively <code>DEL</code> the list, but use <code>EXPIRE</code> to delete. Choosing a reasonable timeout will relieve symptoms. However, it comes another problem, the validity of expired data. This is a trade-off, you can take the approach that suits your user scenario.</p>
 <p>At last, if the amount of coming requests is greater than the owned tickets, the original schema design still works to reject the invalid operations(<code>remain</code> cannot be negative).</p>
 <blockquote>
@@ -358,13 +358,13 @@
             <div class="popular-posts-title"><a href="/Redis/Cardinality-Counting-in-Redis/20211212/" rel="bookmark">Cardinality Counting in Redis</a></div>
             </li>
             <li class="popular-posts-item">
-            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
-            </li>
-            <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-2/20220710/" rel="bookmark">Consistency between Cache and Database, Part 2</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Redis/Data-Persistence-in-Redis/20211031/" rel="bookmark">Data Persistence in Redis</a></div>
+            </li>
+            <li class="popular-posts-item">
+            <div class="popular-posts-title"><a href="/Architecture/Consistency-between-Cache-and-Database-Part-1/20220703/" rel="bookmark">Consistency between Cache and Database, Part 1</a></div>
             </li>
             <li class="popular-posts-item">
             <div class="popular-posts-title"><a href="/Redis/Explain-Redlock-in-Depth/20220612/" rel="bookmark">Explain Redlock in Depth</a></div>
@@ -409,7 +409,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

@@ -303,39 +303,39 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/temporal-coupling-in-code-e74899f7a48f">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Understand-Temporal-Coupling-in-Code"><a href="#Understand-Temporal-Coupling-in-Code" class="headerlink" title="Understand Temporal Coupling in Code"></a>Understand Temporal Coupling in Code</h3><h4 id="We-often-talk-about-coupling-what-exactly-is-coupling"><a href="#We-often-talk-about-coupling-what-exactly-is-coupling" class="headerlink" title="We often talk about coupling, what exactly is coupling?"></a><em>We often talk about coupling, what exactly is coupling?</em></h4><p><img src="https://cdn-images-1.medium.com/max/800/0*UrvZqN0L9uK6XzO4"></p>
+<h3 id="Understand-Temporal-Coupling-in-Code"><a href="#Understand-Temporal-Coupling-in-Code" class="headerlink" title="Understand Temporal Coupling in Code"></a>Understand Temporal Coupling in Code</h3><h4 id="We-often-talk-about-coupling-what-exactly-is-coupling"><a href="#We-often-talk-about-coupling-what-exactly-is-coupling" class="headerlink" title="We often talk about coupling, what exactly is coupling?"></a><em>We often talk about coupling, what exactly is coupling?</em></h4><p><img alt="Understand Temporal Coupling in Code" src="https://cdn-images-1.medium.com/max/800/0*UrvZqN0L9uK6XzO4"></p>
 <p>Generally, there are three types of component coupling.</p>
 <ol>
 <li>Afferent coupling: The task of the A component must depend on the implementation of B, C, and D.</li>
 </ol>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*SSCMX0zM8-8Gws4VXwep5g.png"></p>
+<p><img alt="Understand Temporal Coupling in Code" src="https://cdn-images-1.medium.com/max/800/1*SSCMX0zM8-8Gws4VXwep5g.png"></p>
 <ol start="2">
 <li>Efferent coupling: After the task of the A component is completed, B, C, D must be executed.</li>
 </ol>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*rLqf9u2kJOHIGL8LcEBgVg.png"></p>
+<p><img alt="Understand Temporal Coupling in Code" src="https://cdn-images-1.medium.com/max/800/1*rLqf9u2kJOHIGL8LcEBgVg.png"></p>
 <ol start="3">
 <li>Temporal coupling: After the task of the A component is completed, B and C must be executed. In addition, B is earlier than C.</li>
 </ol>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*tjkqnGevNGSW5zLVn-sJkw.png"></p>
+<p><img alt="Understand Temporal Coupling in Code" src="https://cdn-images-1.medium.com/max/800/1*tjkqnGevNGSW5zLVn-sJkw.png"></p>
 <p>The components mentioned here can be source code level, module level or even service level based on the granularity.</p>
 <p>In this article we will dive into the temporal coupling in particular, because this is the most common and most overlooked pitfall. First we describe in Node.js as follows:</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*toZFte37Li_5D7I_g203bw.png"></p>
+<p><img alt="Understand Temporal Coupling in Code" src="https://cdn-images-1.medium.com/max/800/1*toZFte37Li_5D7I_g203bw.png"></p>
 <p>At this point, we found that this is really generic. Almost all of our code looks like this. It is normal to do three things in sequence in a method, isn’t it?</p>
 <p>Let’s take a more concrete example. Suppose we have an e-commerce with a function, <code>purchase</code>. Therefore, we begin to code in a simple way.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*Bq3Btv9FvTOmWN0h4hKuMQ.png"></p>
+<p><img alt="Understand Temporal Coupling in Code" src="https://cdn-images-1.medium.com/max/800/1*Bq3Btv9FvTOmWN0h4hKuMQ.png"></p>
 <p>First summarize the price of all items in the cart. And then call the payment service to deal with the credit card. Simple, right?</p>
 <p>Alright, the marketing team wants to let people who spend over 1,000 dollars get a discount coupon, so we continue to modify our <code>purchase</code>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*LlZYz55Pw54uoS6Zsy2CaA.png"></p>
+<p><img alt="Understand Temporal Coupling in Code" src="https://cdn-images-1.medium.com/max/800/1*LlZYz55Pw54uoS6Zsy2CaA.png"></p>
 <p>This feature is also quite common, and then the sales team found that coupon is a good promotion method, so they proposed that people who reached 5,000 dollars could get a lottery chance. This <code>purchase</code> keeps growing.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*izql41NdZm2gQhxaFdCGyQ.png"></p>
+<p><img alt="Understand Temporal Coupling in Code" src="https://cdn-images-1.medium.com/max/800/1*izql41NdZm2gQhxaFdCGyQ.png"></p>
 <p>This is a temporal coupling. Either <code>giveCoupon</code> or <code>lottery</code> actually depend on <code>purchase</code>, which must be done within the life cycle of <code>purchase</code>. Once the feature requirement becomes larger and larger, the performance of the entire <code>purchase</code> will be continuously dragged down. Especially, the <code>lottery</code> usually requires huge calculations, and the <code>purchase</code> is forced to wait for the <code>lottery</code> success to be considered a success.</p>
 <h3 id="De-couple-timing-by-domain-events"><a href="#De-couple-timing-by-domain-events" class="headerlink" title="De-couple timing by domain events"></a>De-couple timing by domain events</h3><p>From the previous section, we learned that <code>purchase</code> should only need to process payments, the rest of the behavior is additional, and should not be in the same life cycle as <code>purchase</code>. In other words, even if the <code>giveCoupon</code> fails, it should not affect <code>purchase</code> or <code>lottery</code>.</p>
 <p>There is a method in domain-driven development called domain events. When a task is completed, it will issue an event, and the handler that cares about the event can take the corresponding action after receiving the event. By the way, this approach is also called the <em>Observer Pattern</em> in the design pattern. In domain-driven development, the “notification” contains the domain’s ubiquitous language, hence the notification is named domain events.</p>
 <p>Therefore, let’s modify <code>purchase</code> a little bit in the Node’s way.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*0lcfBJKz0ywUgRvhfb-kFg.png"></p>
+<p><img alt="De-couple timing by domain events" src="https://cdn-images-1.medium.com/max/800/1*0lcfBJKz0ywUgRvhfb-kFg.png"></p>
 <p>With events, we can completely decouple <code>giveCoupon</code> and <code>lottery</code> from <code>purchase</code>. Even if any one of the handler fails, it does not impact the original payment flow.</p>
 <p>Whereas <code>purchase</code> only needs to concentrate on the payment process. When the payment is successful, emit the event and let other functions take over.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*6UY2qnE1kDwMGvAvxIij7w.png"></p>
+<p><img alt="De-couple timing by domain events" src="https://cdn-images-1.medium.com/max/800/1*6UY2qnE1kDwMGvAvxIij7w.png"></p>
 <p>If there are more needs in the future, there is no need to change the original <code>purchase</code>, just add a new handler. And this is the concept of decoupling. Here we remove the code-level coupling and timing-level coupling.</p>
 <h3 id="How-to-handle-event-loss"><a href="#How-to-handle-event-loss" class="headerlink" title="How to handle event loss"></a>How to handle event loss</h3><p>In <a target="_blank" rel="noopener" href="https://towardsdev.com/resilient-caching-in-redis-a5b3c1a49f14">my previous article</a>, we mentioned that whenever failures can happen, we have to expect them and handle them gracefully. This is called <a target="_blank" rel="noopener" href="https://www.bmc.com/blogs/resilience-engineering/">resilience engineering</a>.</p>
 <p>When we decouple the coupons and lottery through domain events, we will immediately face a problem. What if the event is lost? The payment is finish, but the coupon has not been issued, which is definitely a big problem for the customer.</p>
@@ -412,7 +412,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

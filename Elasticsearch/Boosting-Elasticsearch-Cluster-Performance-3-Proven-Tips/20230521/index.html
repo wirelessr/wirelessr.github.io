@@ -302,7 +302,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/boosting-elasticsearch-cluster-performance-3-proven-tips-9b718a9114bc">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Boosting-Elasticsearch-Cluster-Performance-3-Proven-Tips"><a href="#Boosting-Elasticsearch-Cluster-Performance-3-Proven-Tips" class="headerlink" title="Boosting Elasticsearch Cluster Performance: 3 Proven Tips"></a>Boosting Elasticsearch Cluster Performance: 3 Proven Tips</h3><h4 id="Tuning-Elasticsearch-configuration-for-improved-resource-utilization"><a href="#Tuning-Elasticsearch-configuration-for-improved-resource-utilization" class="headerlink" title="Tuning Elasticsearch configuration for improved resource utilization"></a>Tuning Elasticsearch configuration for improved resource utilization</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*z2L5pXZQ31wrAbZa"></p>
+<h3 id="Boosting-Elasticsearch-Cluster-Performance-3-Proven-Tips"><a href="#Boosting-Elasticsearch-Cluster-Performance-3-Proven-Tips" class="headerlink" title="Boosting Elasticsearch Cluster Performance: 3 Proven Tips"></a>Boosting Elasticsearch Cluster Performance: 3 Proven Tips</h3><h4 id="Tuning-Elasticsearch-configuration-for-improved-resource-utilization"><a href="#Tuning-Elasticsearch-configuration-for-improved-resource-utilization" class="headerlink" title="Tuning Elasticsearch configuration for improved resource utilization"></a>Tuning Elasticsearch configuration for improved resource utilization</h4><p><img alt="Boosting Elasticsearch Cluster Performance: 3 Proven Tips" src="https://cdn-images-1.medium.com/max/800/0*z2L5pXZQ31wrAbZa"></p>
 <p>This article will explain what the application does better from the underlying Elasticsearch implementation, but I’m not going to dive into too much detail in a very obscure way, so I’ll try to use a simplified process.</p>
 <p>Before we get started, let’s go over a few important Elasticsearch terminologies.</p>
 <ul>
@@ -324,7 +324,7 @@
 <li>number_of_replicas &#x3D; 2</li>
 </ul>
 <p>These are the index settings, which clearly indicate how many shards and replica are required, and the following diagram shows how Elasticsearch looks internally.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*-CUpJ39HS6Ob8uF-BkUh-g.png"></p>
+<p><img alt="Boosting Elasticsearch Cluster Performance: 3 Proven Tips" src="https://cdn-images-1.medium.com/max/800/1*-CUpJ39HS6Ob8uF-BkUh-g.png"></p>
 <p>The red block represents the shard, and the normal block is the replica; the user, or application, will access both nodes to manipulate the corresponding data.</p>
 <h3 id="Tip-1-The-number-of-shards-should-align-to-the-number-of-nodes"><a href="#Tip-1-The-number-of-shards-should-align-to-the-number-of-nodes" class="headerlink" title="Tip #1: The number of shards should align to the number of nodes"></a>Tip #1: The number of shards should align to the number of nodes</h3><p>This tip is limited to those large indexes, because we know the more shards are used, the more evenly the data is distributed, and if the data in each shard is only a little bit and distributed in many nodes, it will cause more search overhead.</p>
 <p>According to the official recommendation, the data volume of a shard should be less than 50GB.</p>
@@ -339,11 +339,11 @@
 <li>number_of_replicas &#x3D; 3</li>
 </ul>
 <p>Then the user’s read operations will be evenly distributed on each node, but the write operations will be concentrated on a single node.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*4GZ6w5qXha429b-0WSuxpA.png"></p>
+<p><img alt="Tip #1: The number of shards should align to the number of nodes" src="https://cdn-images-1.medium.com/max/800/1*4GZ6w5qXha429b-0WSuxpA.png"></p>
 <p>In the case of a large volume of writes, such a setting can create a performance bottleneck on a single node and affect every operation on that node.</p>
 <p>Since Elasticsearch 5.x started to support <a target="_blank" rel="noopener" href="https://www.elastic.co/blog/hot-warm-architecture-in-elasticsearch-5-x">hot warm architecture</a>, if a cluster has hot warm architecture enabled, then the number of shards should align to the number of hot nodes.</p>
 <h3 id="Tip-2-The-document-should-be-routed"><a href="#Tip-2-The-document-should-be-routed" class="headerlink" title="Tip #2: The document should be routed"></a>Tip #2: The document should be routed</h3><p>Let’s continue with the top example, assuming a two-node cluster, and index <code>A</code> has two shards and one replica each.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*JwANelKigIQwIK4u2gKrJw.png"></p>
+<p><img alt="Tip #2: The document should be routed" src="https://cdn-images-1.medium.com/max/800/1*JwANelKigIQwIK4u2gKrJw.png"></p>
 <p>When a user writes to a document, which node does he write to?</p>
 <p>This is determined by Elasticsearch’s built-in routing rules, briefly, by the following formula.</p>
 <blockquote>
@@ -351,10 +351,10 @@
 </blockquote>
 <p>The <code>_id</code> is automatically dispatched by Elasticsearch, but can of course be specified by the user. As for the hash algorithm, it is <code>murmur3</code>, which is not a consistent hash, so a specific shard will be calculated.</p>
 <p>So, the worst case would look like the following diagram.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*NWanLXbsPTjlekLlmHSG9Q.png"></p>
+<p><img alt="Tip #2: The document should be routed" src="https://cdn-images-1.medium.com/max/800/1*NWanLXbsPTjlekLlmHSG9Q.png"></p>
 <p>When one user starts a bulk operation, writing a large volume of documents to the cluster, and at the same time, one user is searching, the two users’ operations interfere with each other.</p>
 <p>If there is a way to keep the data of a single user in a single node, then the above case can be effectively avoided. At most, one user’s search performance will be affected when he writes a lot. This is called custom routing.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*eOKyiLeM17wdaNfLzbutEg.png"></p>
+<p><img alt="Tip #2: The document should be routed" src="https://cdn-images-1.medium.com/max/800/1*eOKyiLeM17wdaNfLzbutEg.png"></p>
 <p>Elasticsearch is able to add a <code>routing</code> parameter to read and write operations, so that the formula mentioned earlier becomes</p>
 <blockquote>
 <p><em>shard &#x3D; hash(routing) % number_of_shards</em></p>
@@ -364,7 +364,7 @@
 <h3 id="Tip-3-Turn-off-replica-and-refresh-when-doing-a-large-volume-of-writes"><a href="#Tip-3-Turn-off-replica-and-refresh-when-doing-a-large-volume-of-writes" class="headerlink" title="Tip #3: Turn off replica and refresh when doing a large volume of writes"></a>Tip #3: Turn off <code>replica</code> and <code>refresh</code> when doing a large volume of writes</h3><p>When doing a large volume of writes, stop replication first to reduce resource consumption, and then turn on replication when the large volume of writes is complete. This can significantly reduce write consumption and improve the performance of the cluster.</p>
 <p>Disabling <code>replica</code> is easy to understand, but what about disabling <code>refresh</code>?</p>
 <p>Before we explain, let’s understand the mechanism of <code>refresh</code>.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*O_PsPEIHWR_rOeJCZz3AbA.png"></p>
+<p><img alt="Tip #3: Turn off replica and refresh when doing a large volume of writes" src="https://cdn-images-1.medium.com/max/800/1*O_PsPEIHWR_rOeJCZz3AbA.png"></p>
 <p>When a user writes data to the shard, it is first written to the memory buffer, and the data is invisible to the search operation at this time. Then, Elasticsearch writes the data in the memory buffer to the hard drive via <code>refresh</code> and converts it into <code>Lucene</code> format, and then it is really searchable.</p>
 <p>There are two ways to <code>refresh</code>.</p>
 <ol>
@@ -376,7 +376,7 @@
 <p>So, you may wonder, won’t turning off <code>refresh</code> cause data loss?</p>
 <p>No, it won’t.</p>
 <p>The reason is that Elasticsearch’s persistence model relies on more than just <code>refresh</code>. Let’s dig a little deeper.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*-j9Nnp1xHknLlOcXZfIAxg.png"></p>
+<p><img alt="Tip #3: Turn off replica and refresh when doing a large volume of writes" src="https://cdn-images-1.medium.com/max/800/1*-j9Nnp1xHknLlOcXZfIAxg.png"></p>
 <p>From the above diagram, we can see even the process of writing from the memory buffer to the hard drive is not really on the hard drive yet, it still needs to go through <code>flush</code> before it is really persisted.</p>
 <p>However, this is a pretty long path, which is totally unreliable for a database, so in fact, when writing data, it will write to two places at the same time: the memory buffer and the transaction log.</p>
 <p>In the event of a disaster, the entire written dataset can still be recovered through the transaction log. But of course, there is a price to pay for this. There is no insurance mechanism, and if the transaction log is corrupted, the data will really be lost. Nevertheless, I believe the chance is definitely much lower, and the loss is only for the data during this bulk writing period.</p>
@@ -454,7 +454,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

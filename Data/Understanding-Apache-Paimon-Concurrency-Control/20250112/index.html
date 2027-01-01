@@ -298,12 +298,12 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/understanding-apache-paimon-concurrency-control-a7363b30c2a0">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h4 id="Designing-and-testing-Apache-Paimon-concurrency-control-to-reveal-common-conflict-scenarios"><a href="#Designing-and-testing-Apache-Paimon-concurrency-control-to-reveal-common-conflict-scenarios" class="headerlink" title="Designing and testing Apache Paimon concurrency control to reveal common conflict scenarios"></a>Designing and testing Apache Paimon concurrency control to reveal common conflict scenarios</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*wzRgiCG3OHdi5jRNsmzoRQ.png"></p>
+<h4 id="Designing-and-testing-Apache-Paimon-concurrency-control-to-reveal-common-conflict-scenarios"><a href="#Designing-and-testing-Apache-Paimon-concurrency-control-to-reveal-common-conflict-scenarios" class="headerlink" title="Designing and testing Apache Paimon concurrency control to reveal common conflict scenarios"></a>Designing and testing Apache Paimon concurrency control to reveal common conflict scenarios</h4><p><img alt="Understanding Apache Paimon Concurrency Control" src="https://cdn-images-1.medium.com/max/800/1*wzRgiCG3OHdi5jRNsmzoRQ.png"></p>
 <p><a target="_blank" rel="noopener" href="https://medium.com/@lazypro/apache-paimon-with-flink-trino-a-streaming-lakehouse-playground-17efdbc713c9">Previously</a>, we tried Apache Paimon at the playground. In the conclusion I mentioned that I would like to know what scenarios <a target="_blank" rel="noopener" href="https://paimon.apache.org/docs/1.0/concepts/concurrency-control/">concurrency control</a> is designed to handle and what happens when there is a conflict.</p>
 <p>This article will design an experiment environment that actually shows what snapshot conflict and files conflict are.</p>
 <p>First, use this more complicated playground.</p>
 <p>If you already have a main branch, you can just checkout to the <strong>jdbc</strong> branch.</p>
-<h3 id="Experiment-Design"><a href="#Experiment-Design" class="headerlink" title="Experiment Design"></a>Experiment Design</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*RHxqh1F6v-c-HNg5qdwrkQ.png"></p>
+<h3 id="Experiment-Design"><a href="#Experiment-Design" class="headerlink" title="Experiment Design"></a>Experiment Design</h3><p><img alt="Experiment Design" src="https://cdn-images-1.medium.com/max/800/1*RHxqh1F6v-c-HNg5qdwrkQ.png"></p>
 <p>We will start two Flink tasks and keep receiving data from Kafka and writing to the same Paimon table.</p>
 <p>The two Flink tasks use different consumer groups, so the amount of data written should be equal.</p>
 <p>Therefore, we run the following script in Flink SQL.</p>
@@ -316,12 +316,12 @@
 <h3 id="Experiment-Result"><a href="#Experiment-Result" class="headerlink" title="Experiment Result"></a>Experiment Result</h3><p>In the scene where <code>file</code> is used as a metastore, it is easy to see that Flink’s task is constantly restarting.</p>
 <p>There are two types of error cases mentioned in the document.</p>
 <p>The first one is snapshot conflict.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*JxYOrevDKk81UycX.png"></p>
+<p><img alt="Experiment Result" src="https://cdn-images-1.medium.com/max/800/0*JxYOrevDKk81UycX.png"></p>
 <p>This will result in a direct data loss, which will be reflected in the following error on Flink.</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">java.lang.RuntimeException: Exception occurs when committing snapshot #19 (path s3://warehouse/flink/default.db/Orders/snapshot/snapshot-19) by user 2439e7bb-506d-4ff3-a204-ab66610dd75d with identifier 3265 and kind APPEND. Cannot clean up because we can&#x27;t determine the success.  </span><br><span class="line">	at org.apache.paimon.operation.FileStoreCommitImpl.tryCommitOnce(FileStoreCommitImpl.java:986)  </span><br><span class="line">	at org.apache.paimon.operation.FileStoreCommitImpl.tryCommit(FileStoreCommitImpl.java:715)  </span><br><span class="line">	at org.apache.paimon.operation.FileStoreCommitImpl.commit(FileStoreCommitImpl.java:301)  </span><br><span class="line">  </span><br><span class="line">the rest omitted</span><br></pre></td></tr></table></figure>
 
 <p>Another scenario is files conflict.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*B33PEiAHQKEPp-KI.png"></p>
+<p><img alt="Experiment Result" src="https://cdn-images-1.medium.com/max/800/0*B33PEiAHQKEPp-KI.png"></p>
 <p>This will also cause the Flink task to restart with the following error.</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">java.lang.RuntimeException: This exception is intentionally thrown after committing the restored checkpoints. By restarting the job we hope that writers can start writing based on these new commits.  </span><br><span class="line">	at org.apache.paimon.flink.sink.RestoreAndFailCommittableStateManager.recover(RestoreAndFailCommittableStateManager.java:84)  </span><br><span class="line">	at org.apache.paimon.flink.sink.RestoreAndFailCommittableStateManager.initializeState(RestoreAndFailCommittableStateManager.java:77)  </span><br><span class="line">	at org.apache.paimon.flink.sink.CommitterOperator.initializeState(CommitterOperator.java:153)  </span><br><span class="line">      </span><br><span class="line">the rest omitted</span><br></pre></td></tr></table></figure>
 
@@ -404,7 +404,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

@@ -299,7 +299,7 @@
 <h3 id="Trunk-based-Development-Can-Help"><a href="#Trunk-based-Development-Can-Help" class="headerlink" title="Trunk-based Development Can Help"></a>Trunk-based Development Can Help</h3><p><a target="_blank" rel="noopener" href="https://www.amazon.com/DevOps-Handbook-World-Class-Reliability-Organizations/dp/1942788002">The DevOps Handbook</a> tells using trunk-based development can improve the efficiency of developing software. Thus, what is the magic of trunk-based development make us to abandon our familiar git-related workflow?</p>
 <h3 id="Git-workflow"><a href="#Git-workflow" class="headerlink" title="Git workflow"></a>Git workflow</h3><p>It should start from the git-related workflow. Whether it is <code>git workflow</code>, <code>github workflow</code> or even <code>gitlab workflow</code>, in general, the entire development process is completed by using feature branches, development branches, and main branches. However, from this point of view, we find that to complete a feature development, at least three branches are involved. Each branch have to be merged into another branch. In addition to resolving conflicts during the merge, when to merge is also important.</p>
 <p>Engineers in the same team must be fully aware of the status of each branch, which not only brings cognitive load, but also brings management troubles. Besides, when many major functions are developed, the online code base will be very different from the code under development. Therefore, these several workflows tell us to divide a feature into some small changes and continue to integrate them.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*sxES7Oh9Mmn0G3Tg.png"></p>
+<p><img alt="Git workflow" src="https://cdn-images-1.medium.com/max/800/0*sxES7Oh9Mmn0G3Tg.png"></p>
 <p>The above figure is a typical <code>gitlab workflow</code>. It is not difficult to see that it is very complicated. There are many interactions between various branches, and there are many rules to be followed. Of course, with these rules, comes many restrictions.</p>
 <h3 id="Trunk-based-workflow"><a href="#Trunk-based-workflow" class="headerlink" title="Trunk-based workflow"></a>Trunk-based workflow</h3><p><a target="_blank" rel="noopener" href="https://www.amazon.com/Extreme-Programming-Explained-Embrace-Change/dp/0321278658">Extreme Programming Explained</a> advocates getting feedback as soon as possible. Instead of testing slowly in the test environment and staging environment, it is better to go directly to the production to receive faster results. Since git-related workflows have already suggested small changes and continuous integration, why not just take away those branches with many management burdens, leaving only one branch: the main branch?</p>
 <blockquote>
@@ -308,7 +308,7 @@
 <p>In fact, there are many problems to be executed in this most ideal way. After all, no one wants to destroy the formal environment because of a small change, so there are still various test environments. At this time, it is still necessary to have a mechanism to correspond the trunk to each test environment. In practice, the most commonly used method that will not violate the spirit of trunk-based is to use tags on the trunk branch to identify the version. If there are urgent bugs that must be dealt with, a hotfix branch must still be generated from the tag. Nevertheless, unlike git workflow, this hotfix branch that belongs to a specific tag has its life cycle. When the next tag is released in the environment that originally used this tag, this hotfix branch should be eliminated.</p>
 <p>Therefore, although there will be release branches or hotfix branches that branch from the main trunk, these two types of branches will not return to the main trunk. In other words, all fixes first enter the main branch and then enter the hotfix branch through cherry-pick. This produces a benefit, the environment that is released after the hotfix can immediately receive the effects of the hotfix.</p>
 <p>The workflow is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/0*a5-Ie5Oiz7ziJRKw.png"></p>
+<p><img alt="Trunk-based workflow" src="https://cdn-images-1.medium.com/max/800/0*a5-Ie5Oiz7ziJRKw.png"></p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>In order to drive this development process well, we must have some “good” practices, and the most frequently mentioned is the feature toggle. Because all submitted pieces have to enter the main trunk and will be released at any time, it is necessary to be able to isolate and conditionally control the testing scope for unprepared code. Feature toggle benefits this need.</p>
 <p>On the other hand, if it is a very efficient development team, there is no need to have a release branch or a hotfix branch, i.e., online problems can be solved in a forward fix. That is to say the entire software system must have complete telemetries and monitoring systems to find out the online defects faster.</p>
 <p>All these good practices are described in The DevOps Handbook, so I really recommend this book.</p>
@@ -378,7 +378,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

@@ -300,12 +300,12 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/optimizing-elasticsearch-reindex-without-downtime-0f70cb4949d6">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Optimizing-Elasticsearch-Reindex-without-Downtime"><a href="#Optimizing-Elasticsearch-Reindex-without-Downtime" class="headerlink" title="Optimizing Elasticsearch Reindex without Downtime"></a>Optimizing Elasticsearch Reindex without Downtime</h3><h4 id="A-Guide-to-achieving-zero-downtime-high-efficiency-and-successful-migration-updates"><a href="#A-Guide-to-achieving-zero-downtime-high-efficiency-and-successful-migration-updates" class="headerlink" title="A Guide to achieving zero downtime, high efficiency, and successful migration updates"></a>A Guide to achieving zero downtime, high efficiency, and successful migration updates</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*gxwIDp8PlQ1rtRIz"></p>
+<h3 id="Optimizing-Elasticsearch-Reindex-without-Downtime"><a href="#Optimizing-Elasticsearch-Reindex-without-Downtime" class="headerlink" title="Optimizing Elasticsearch Reindex without Downtime"></a>Optimizing Elasticsearch Reindex without Downtime</h3><h4 id="A-Guide-to-achieving-zero-downtime-high-efficiency-and-successful-migration-updates"><a href="#A-Guide-to-achieving-zero-downtime-high-efficiency-and-successful-migration-updates" class="headerlink" title="A Guide to achieving zero downtime, high efficiency, and successful migration updates"></a>A Guide to achieving zero downtime, high efficiency, and successful migration updates</h4><p><img alt="Optimizing Elasticsearch Reindex without Downtime" src="https://cdn-images-1.medium.com/max/800/0*gxwIDp8PlQ1rtRIz"></p>
 <p>When using Elasticsearch, there are always times we need to modify the index mapping, and when it happens, we can only do <code>_reindex</code>. In fact, it is a pretty expensive operation because it can take up to several hours to make a complete replication of an index, depending on the amount of data and the amount of shards.</p>
 <p>The time spent is not a big problem, but more seriously, it can affect the performance and even the functionality of the production environment.</p>
 <p>I believe we all understand that data migration consumes a lot of hard drive resources, it definitely affects performance, but what about functionality?</p>
 <p>Let’s take a regular <code>_reindex</code> as an example. Suppose we have created an alias on the index. If we don’t have an alias, we’re in big trouble.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*3acOcjSOnkYeio6x4cQvPw.png"></p>
+<p><img alt="Optimizing Elasticsearch Reindex without Downtime" src="https://cdn-images-1.medium.com/max/800/1*3acOcjSOnkYeio6x4cQvPw.png"></p>
 <p>A regular <code>_reindex</code> procedure is divided into two steps.</p>
 <ol>
 <li>Call the <code>_reindex</code> command to start data migration.</li>
@@ -313,11 +313,11 @@
 </ol>
 <p>After step 2, the new index is officially operational, and will be responsible for all read and write requests. However, this is a perfect ideal scenario, in reality, things won’t work out that way.</p>
 <p>Here is a normal scenario.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*FB8pFsZPCb3dy3Tjw8Da4g.png"></p>
+<p><img alt="Optimizing Elasticsearch Reindex without Downtime" src="https://cdn-images-1.medium.com/max/800/1*FB8pFsZPCb3dy3Tjw8Da4g.png"></p>
 <p>Actually, during the data migration period or before switching aliases, the client will continue to write data to the original index, and these new changes will not be migrated to the new index, which leads to data inconsistency.</p>
 <p>For the client, the feeling is that after changing the alias, all the changes just made will disappear. Furthermore, as I just mentioned, a big index migration can take hours, so the client’s feeling must be obvious.</p>
 <p>So what to do?</p>
-<h3 id="The-correct-flow-of-Reindex"><a href="#The-correct-flow-of-Reindex" class="headerlink" title="The correct flow of Reindex"></a>The correct flow of Reindex</h3><p><img src="https://cdn-images-1.medium.com/max/800/1*B_mmpCbY7HoGvOo8Q9GavQ.png"></p>
+<h3 id="The-correct-flow-of-Reindex"><a href="#The-correct-flow-of-Reindex" class="headerlink" title="The correct flow of Reindex"></a>The correct flow of Reindex</h3><p><img alt="The correct flow of Reindex" src="https://cdn-images-1.medium.com/max/800/1*B_mmpCbY7HoGvOo8Q9GavQ.png"></p>
 <p>The above flow makes two changes to the original flow.</p>
 <ol>
 <li><code>_reindex</code> must use <strong>external</strong> type.</li>
@@ -335,7 +335,7 @@
 
 <p>A redo of <code>_reindex</code> will find <code>2 &gt; 1</code>, so it will be overwritten with <code>Hello Search</code>.</p>
 <p>Then, what if the second <code>_reindex</code> has someone modifying the documents in the new index? For example, if someone changes <code>Hello Elatic</code> to <code>Hello Elasticsearch</code> in the new index, will it be overwritten with the old value? The whole process would look like below.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*-na9YWkaUD8Ht6eqxyM4OQ.png"></p>
+<p><img alt="The correct flow of Reindex" src="https://cdn-images-1.medium.com/max/800/1*-na9YWkaUD8Ht6eqxyM4OQ.png"></p>
 <p>The answer is no, because the original version has to be greater than the new version to be overwritten, if they are equal (both 2) then they are not affected.</p>
 <h3 id="One-more-problem"><a href="#One-more-problem" class="headerlink" title="One more problem."></a>One more problem.</h3><p>Although we will do a second <code>_reindex</code> to patch the data, if the patch time is very long, it will still be inconsistent for the users. There are two ways to shorten the reindexing time.</p>
 <ol>
@@ -349,7 +349,7 @@
 <li><code>number_of_replicas = 0</code></li>
 </ol>
 <p>It’s quite straightforward. First of all, the purpose of turning off <code>refresh_interval</code> is to allow the data migration period to just focus on writing to the <code>Trans log</code> and not spend extra disk IO on Lucene.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*QHksqm1Twzqw8g51yLZF7A.png"></p>
+<p><img alt="One more problem." src="https://cdn-images-1.medium.com/max/800/1*QHksqm1Twzqw8g51yLZF7A.png"></p>
 <p>Secondly, turning off <code>number_of_replicas</code> reduces the additional data replication overhead that the cluster has to deal with.</p>
 <p>On the other hand, in addition to reducing the time of the first <code>_reindex</code>, some data filtering can be used to reduce the amount of data for the second <code>_reindex</code>.</p>
 <p>For example, bringing in the last update time of the data during the <code>_reindex</code> is a possible solution. Assuming that each document has an <code>updated_at</code> field, then adding the following condition to the <code>query</code> of the <code>_reindex</code> would be effective.</p>
@@ -446,7 +446,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

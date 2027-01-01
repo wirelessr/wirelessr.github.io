@@ -299,13 +299,13 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/evolution-of-rag-baseline-rag-graphrag-and-kag-93b6f221bde6">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Evolution-of-RAG-Baseline-RAG-GraphRAG-and-KAG"><a href="#Evolution-of-RAG-Baseline-RAG-GraphRAG-and-KAG" class="headerlink" title="Evolution of RAG: Baseline RAG, GraphRAG, and KAG"></a>Evolution of RAG: Baseline RAG, GraphRAG, and KAG</h3><h4 id="Enhancing-LLM-accuracy-with-structured-knowledge-inverted-indexes-and-dynamic-retrieval"><a href="#Enhancing-LLM-accuracy-with-structured-knowledge-inverted-indexes-and-dynamic-retrieval" class="headerlink" title="Enhancing LLM accuracy with structured knowledge, inverted indexes, and dynamic retrieval"></a>Enhancing LLM accuracy with structured knowledge, inverted indexes, and dynamic retrieval</h4><p><img src="https://cdn-images-1.medium.com/max/800/1*_9x0HKFjvOS049uYQTjfDA.png"></p>
+<h3 id="Evolution-of-RAG-Baseline-RAG-GraphRAG-and-KAG"><a href="#Evolution-of-RAG-Baseline-RAG-GraphRAG-and-KAG" class="headerlink" title="Evolution of RAG: Baseline RAG, GraphRAG, and KAG"></a>Evolution of RAG: Baseline RAG, GraphRAG, and KAG</h3><h4 id="Enhancing-LLM-accuracy-with-structured-knowledge-inverted-indexes-and-dynamic-retrieval"><a href="#Enhancing-LLM-accuracy-with-structured-knowledge-inverted-indexes-and-dynamic-retrieval" class="headerlink" title="Enhancing LLM accuracy with structured knowledge, inverted indexes, and dynamic retrieval"></a>Enhancing LLM accuracy with structured knowledge, inverted indexes, and dynamic retrieval</h4><p><img alt="Evolution of RAG: Baseline RAG, GraphRAG, and KAG" src="https://cdn-images-1.medium.com/max/800/1*_9x0HKFjvOS049uYQTjfDA.png"></p>
 <p>This article focuses on the evolution of RAG, so technical details will be skipped to avoid this article being too geeky.</p>
 <p>Using LLM for chatbot is the most common application nowadays, but the answer of LLM is too generalized to serve specific application scenarios.</p>
 <p>Therefore, Retrieval-Augmented Generation, aka RAG, has been developed.</p>
 <p>Simply put, it is to store the specialization data needed by LLM, so that LLM can refer to it when answering.</p>
 <h3 id="Baseline-RAG"><a href="#Baseline-RAG" class="headerlink" title="Baseline RAG"></a>Baseline RAG</h3><p>A traditional RAG process is as follows.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*nCSW0eDiejtv4awYliL4gw.png"></p>
+<p><img alt="Baseline RAG" src="https://cdn-images-1.medium.com/max/800/1*nCSW0eDiejtv4awYliL4gw.png"></p>
 <p>Indexing in the left side means to process the data that LLM needs to refer to in advance, and the processing flow is to first divide the chunks and then vectorize the chunks into the vector database.</p>
 <p>When the user asks a question, he also needs to vectorize the query and take the first few similar results from the vector database, which is usually the order of vector product. These chunks are fed to the LLM along with the query, and the LLM generates a “good” answer.</p>
 <p>From the above flow, it is obvious that traditional RAG encounters several problems.</p>
@@ -316,7 +316,7 @@
 </ol>
 <p>In order to improve the reasoning ability and overcome the problem, <a target="_blank" rel="noopener" href="https://microsoft.github.io/graphrag/">GraphRAG</a> was born.</p>
 <h3 id="GraphRAG"><a href="#GraphRAG" class="headerlink" title="GraphRAG"></a>GraphRAG</h3><p>To avoid getting into too much in depth theory, let’s look directly at the process.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*alXWL5MvSGdxB26R6s0XGA.png"></p>
+<p><img alt="GraphRAG" src="https://cdn-images-1.medium.com/max/800/1*alXWL5MvSGdxB26R6s0XGA.png"></p>
 <p>From the diagram, we can see that GraphRAG has more Graph support (as the name suggests) than traditional RAG.</p>
 <p>In particular, this Graph consists of these three elements.</p>
 <ul>
@@ -346,11 +346,11 @@
 </ol>
 <p>Therefore, the idea of converting from KG to summarization is not feasible. However, KG itself is a valuable design, as it simulates the process of knowledge generation.</p>
 <p>What if we could make AI work more like the human brain? Therefore, we meet the Knowledge Augmented Generation, also known as KAG.</p>
-<h3 id="KAG"><a href="#KAG" class="headerlink" title="KAG"></a>KAG</h3><p><img src="https://cdn-images-1.medium.com/max/800/0*1PDUF4bX_XSWRRGZ.png"></p>
+<h3 id="KAG"><a href="#KAG" class="headerlink" title="KAG"></a>KAG</h3><p><img alt="KAG" src="https://cdn-images-1.medium.com/max/800/0*1PDUF4bX_XSWRRGZ.png"></p>
 <p>The DIKW pyramid is a famous model that describes the process of wisdom concentration, and it is what we are trying to do to make RAG accurate.</p>
 <p>So, in the GraphRAG implementation, we filter Information from Data, and then try to build a Knowledge Graph. However, <a target="_blank" rel="noopener" href="https://www.atlantis-press.com/article/2276.pdf">the human brain does not think in one direction</a>, any wisdom is generated with multiple references.</p>
 <p>The KAG paper introduces a lot of complex theories, but in short, KAG tries to allow KG to connect back to the original chunk and add more semantic references to the query rather than just vector references, which results in a significant improvement in domain-specific knowledge.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*9b_Z4xZqWX_IQehgtxiCUw.png"></p>
+<p><img alt="KAG" src="https://cdn-images-1.medium.com/max/800/1*9b_Z4xZqWX_IQehgtxiCUw.png"></p>
 <p>In terms of process, KAG adds inverted indexing and full-text search, so it can be more semantically precise. In addition, the extracted KG will become the source of input for LLM, so that LLM can have a more comprehensive knowledge base.</p>
 <p>In GraphRAG, only those summaries are provided to LLM, but KAG does not do summaries, but submits the complete KG together with original text to LLM.</p>
 <p>The ability to accept such a large number of inputs is also due to recent modeling advances, such as Gemini 2.0 Flash.</p>
@@ -430,7 +430,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>

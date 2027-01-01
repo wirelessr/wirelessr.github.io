@@ -297,7 +297,7 @@
         <blockquote>
 <p>This post was originally published on <a target="_blank" rel="noopener" href="https://medium.com/@lazypro/elasticsearch-index-lifecycle-management-in-a-nutshell-278072a9aab6">Medium</a>. Read it there to support the author.</p>
 </blockquote>
-<h3 id="Elasticsearch-Index-Lifecycle-Management-in-a-Nutshell"><a href="#Elasticsearch-Index-Lifecycle-Management-in-a-Nutshell" class="headerlink" title="Elasticsearch Index Lifecycle Management in a Nutshell"></a>Elasticsearch Index Lifecycle Management in a Nutshell</h3><h4 id="Understanding-its-Application-Scenarios-and-Limitations"><a href="#Understanding-its-Application-Scenarios-and-Limitations" class="headerlink" title="Understanding its Application Scenarios and Limitations"></a>Understanding its Application Scenarios and Limitations</h4><p><img src="https://cdn-images-1.medium.com/max/800/0*LQaJhD9iC8n85_qg"></p>
+<h3 id="Elasticsearch-Index-Lifecycle-Management-in-a-Nutshell"><a href="#Elasticsearch-Index-Lifecycle-Management-in-a-Nutshell" class="headerlink" title="Elasticsearch Index Lifecycle Management in a Nutshell"></a>Elasticsearch Index Lifecycle Management in a Nutshell</h3><h4 id="Understanding-its-Application-Scenarios-and-Limitations"><a href="#Understanding-its-Application-Scenarios-and-Limitations" class="headerlink" title="Understanding its Application Scenarios and Limitations"></a>Understanding its Application Scenarios and Limitations</h4><p><img alt="Elasticsearch Index Lifecycle Management in a Nutshell" src="https://cdn-images-1.medium.com/max/800/0*LQaJhD9iC8n85_qg"></p>
 <p>When we develop data-intensive applications, we usually classify data into frequently used and infrequently used, i.e. hot data and cold data. We have different ways of handling data at different “temperatures”, for example, cold data is stored in lower-cost storage, but with a lower access performance.</p>
 <p>If the databases we use have this kind of temperature management built in, then the operation effort will be greatly reduced.</p>
 <p>Fortunately, Elasticsearch has such a feature, called <a target="_blank" rel="noopener" href="https://www.elastic.co/guide/en/elasticsearch/reference/7.17/ilm-index-lifecycle.html">index lifecycle management</a> (ILM).</p>
@@ -305,7 +305,7 @@
 <p>There are two common ways to use Elasticsearch, one is to treat Elasticsearch as an OLTP database, just like a regular database where we CRUD each document. The scenario is we need the search capabilities provided by Elasticsearch, so each document will be a corresponding entity.</p>
 <p>Take an e-commerce website as an example, in order to be able to search for product titles, content, etc., we will add a product as a document to Elasticsearch, and when there are any changes to the product, we will directly find out the corresponding document and modify the fields in it.</p>
 <p>So, the modeling in Elasticsearch will be an index, let’s say <code>products</code>, which contains many documents representing products.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*hiPxw1JZY-AKvbkBCVWWRQ.png"></p>
+<p><img alt="Elasticsearch Index Lifecycle Management in a Nutshell" src="https://cdn-images-1.medium.com/max/800/1*hiPxw1JZY-AKvbkBCVWWRQ.png"></p>
 <p>On the other hand, Elasticsearch can also be used as a time-series database. All data is continuously written to Elasticsearch, and the written documents are rarely modified. A common example of this is logs. We often use Elasticsearch’s powerful search capabilities to find specific patterns in logs. So in Elasticsearch, there may be a time-divided index, such as log-2024–04–01, log-2024–04–02 and so on.</p>
 <p>Elasticsearch’s ILM only benefits from the latter.</p>
 <h3 id="ILM-Concepts"><a href="#ILM-Concepts" class="headerlink" title="ILM Concepts"></a>ILM Concepts</h3><p>Why ILM can only work on time-series data scenarios and not on OLTP scenarios?</p>
@@ -313,7 +313,7 @@
 <p>The whole concept of ILM in Elasticsearch is to label the index with hot, warm and cold. With different labels, there will be different behaviors, for example, a cold index can only be read but not written. In addition, the nodes in the cluster are labeled so that different temperature indexes belong to specific nodes. In this way, the cold index can be placed in a lower cost machine to save cost.</p>
 <p>In addition to ILM, Elasticsearch has another mechanism that is often paired with ILM, which is <code>Rollover</code>. When time-series data is constantly written to an index, the performance of the index will inevitably degrade. Therefore, <code>Rollover</code> allows the index to generate a new index when certain conditions are met, and the original index will no longer accept write requests.</p>
 <p>The principle of Rollover is to have a dedicated alias for writing to the underlying index, e.g. index-000001, and when a new index is generated, the alias is automatically switched to the new index, e.g. index-000002.</p>
-<p><img src="https://cdn-images-1.medium.com/max/800/1*HzH7HTT4hAB7wu1YVoFHfg.png"></p>
+<p><img alt="ILM Concepts" src="https://cdn-images-1.medium.com/max/800/1*HzH7HTT4hAB7wu1YVoFHfg.png"></p>
 <p>Based on the configured ILM policy, index-000001 will be converted from a hot index to a warm index, and then to a cold index, achieving a lifecycle.</p>
 <p>This is the whole concept of data tiering in Elasticsearch.</p>
 <h3 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h3><p>Although Elasticsearch has built-in ILM, there are still many people who misunderstand the concept of ILM. The built-in ILM is indeed a very powerful capability, but it is not a silver bullet as there are limitations on the scenarios it can be applied to.</p>
@@ -407,7 +407,7 @@
 
 <div class="copyright">
   &copy; 2018 – 
-  <span itemprop="copyrightYear">2026</span>
+  <span itemprop="copyrightYear">2027</span>
   <span class="with-love">
     <i class="fa fa-rocket"></i>
   </span>
